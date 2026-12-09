@@ -19,7 +19,12 @@ const vec3 PU = vec3(.533, 0., 1.), PK = vec3(1., 0., .533), LA = vec3(.78, .62,
 const float TAU = 6.2831853;
 float wrapx(float x) { return mod(x + N * .5, N) - N * .5; }
 vec3 colour(vec2 cell) {
-  uint k = texelFetch(cols, ivec2(int(mod(cell.x, N)), int(mod(cell.y, 64.))), 0).r;
+  // integer wrap (fix 12-09): float mod(x, 24.) can return 24. on GPUs
+  // whose division is a reciprocal multiply, reading outside the
+  // texture, so a pearl next to the seam could show the wrong colour,
+  // mostly while a turn crosses it.
+  ivec2 ic = ivec2(floor(cell + .5)); int n = int(N + .5);
+  uint k = texelFetch(cols, ivec2(((ic.x % n) + n) % n, ic.y & 63), 0).r;
   if (k == 255u) return vec3(0.);  // hidden: drawn by the game canvas
   if (pal < .5) return k == 0u ? vec3(1., .93, 1.) * .9 : PU * .55;
   return k == 0u ? PU : (k == 1u ? LA * .8 : PK);
