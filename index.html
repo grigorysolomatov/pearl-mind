@@ -89,7 +89,9 @@
   /* Lists: plain centred text where the order is free (start menu);
      numbered and left-aligned where it matters (levels), the list as a
      whole centred. */
-  #sub { left: 50%; transform: translateX(-50%); width: max-content;
+  /* centred on the tunnel's centre = screen centre (Grigory 12-09) */
+  #sub { left: 50%; top: 50% !important; transform: translate(-50%, -50%);
+    width: max-content;
     align-items: center !important; } /* levels centred (Grigory 12-09; was flex-start) */
   .mark { display: inline-block; min-width: 1.1em; margin-right: 0.25em;
     text-align: right; opacity: 0.8; transition: opacity 650ms ease; }
@@ -115,8 +117,11 @@
     text-shadow: 0 0 8px #000, 0 0 4px #000; }
   #sub .thumb { display: grid; grid-template-columns: repeat(7, 1fr);
     width: clamp(64px, 18vw, 96px); aspect-ratio: 1; gap: 2px;
-    padding: 5px; border-radius: 8px; background: rgba(0,0,0,.82);
-    box-shadow: 0 0 14px 6px rgba(0,0,0,.7); }
+    padding: 5px; border-radius: 8px;
+    /* purple glow instead of the black backing (Grigory 12-09);
+       PREVIEW_GLOW: swap the two lines below back to go dark again */
+    background: radial-gradient(circle, rgba(70,14,110,.92) 40%, rgba(40,6,70,.9));
+    box-shadow: 0 0 18px 6px rgba(150,40,220,.55), 0 0 4px 1px rgba(200,120,255,.6); }
   #sub .thumb i { border-radius: 50%; background: #4a1574; }
   #sub .thumb i.w { background: #f4f0f8;
     box-shadow: 0 0 6px rgba(255,255,255,.5); }
@@ -290,6 +295,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=one1"></script>
+<script type="module" src="src/pearls/main.js?v=ctr1"></script>
 </body>
 </html>
