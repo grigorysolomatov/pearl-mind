@@ -843,7 +843,8 @@ function releaseDrag(d) {
   // a quick swipe (short gesture, as before) also counts as a flick
   const quick = performance.now() - d.t0 < QUICK_MS && Math.abs(h.ang) > 0.05;
   if (quick && !w) w = Math.sign(h.ang) * FLICK * 2;
-  if (Math.abs(w) > FLICK || quick) { // flick: on to the next quarter
+  const flick = Math.abs(w) > FLICK || quick;
+  if (flick) { // flick: on to the next quarter
     const k2 = w > 0 ? Math.ceil(h.ang / Q - 0.05) : Math.floor(h.ang / Q + 0.05);
     k = k2 === 0 ? Math.sign(w) : k2;
   }
@@ -851,7 +852,9 @@ function releaseDrag(d) {
   if (i < 0) return; // already committed by an arrow tap or undo
   active.splice(i, 1);
   active.push({ r: h.r, c: h.c, from: h.ang, to: k * Q,
-    t0: performance.now(), ms: SETTLE_MS });
+    // a swipe finishes at the old swipe's pace (PLAY_MS), not the
+    // quicker snap (Grigory 12-09: swipes felt faster)
+    t0: performance.now(), ms: flick ? PLAY_MS : SETTLE_MS });
   for (let j = 0; j < Math.abs(k) % 4; j++) {
     undoStack.push({ r: h.r, c: h.c, dir: Math.sign(k) });
   }
