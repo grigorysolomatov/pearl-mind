@@ -44,7 +44,7 @@ const ocean = startOcean();
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=tn2')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=tn3')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -192,6 +192,21 @@ const MORPH_MS = 750;
 let diveTimer = 0; let leaving = false;
 const EXIT_FADE_MS = 500; // way back: level fades to dark first
 const LEVEL_DELAY_MS = 1300; // wait for the tunnel dive (DIVE_MS 1400)
+// Level transition (Grigory 12-09): 'morph' = the tunnel stops, all but
+// 49 of its balls fade out and those 49 fly into the level's board (and
+// back out on the way back); 'dive' = the earlier zoom into the dark.
+const LEVEL_TRANSITION = 'morph';
+const STOP_MS = 600;     // tunnel eases to a stop
+const FLY_MS = 1300;     // one ball's flight
+const FLY_STAGGER = 220; // centre balls leave first, the rim up to this late
+const OUT_FADE_MS = 700; // the other tunnel balls fade out / back in
+const RESTART_MS = 1800; // tunnel speeds back up after the way back
+let fly = null; // { t0, dir, items: [{ cx, cy, r, c, v, delay }] }
+let trans = 0; // a morph transition runs (+1 in, -1 out): input blocked
+const morphMode = () => LEVEL_TRANSITION === 'morph' && !!window.tunnelBalls;
+let pendingClose = false; // Back during the way in: close after it
+let hidden = null; // tunnel cells lent to the board: [[cx, cy], ...]
+const eio3 = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 let morph = null; // { t0, dir, done }
 let mg = 1; // board pearl growth now, 0 = dots, 1 = pearls
 function morphAt(now) {
@@ -312,6 +327,8 @@ function draw(now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const d = sprites[0].width / dpr; const h = d / 2;
   mg = morphAt(now);
+  if (fly) { drawFly(now); return; }
+  if (level && !hidden && morphMode()) return; // tunnel still stopping
   if (!level && !MENU_ORBS) return;
   if (level) backDots(d);
   const snap = (v) => Math.round(v * dpr) / dpr;
@@ -428,7 +445,7 @@ function frame(now) {
     const m = morph; morph = null; if (m.done) m.done();
   }
   // Keep animating while twists run or ripples still light the rims.
-  if (CYCLE || morph || active.length || swap || flash || ring
+  if (CYCLE || morph || fly || active.length || swap || flash || ring
     || ocean.live(now / 1000) || warp.live(now)) {
     raf = requestAnimationFrame(frame);
   }
@@ -598,7 +615,7 @@ function swapPairs(from, to) {
   return lightOut.map((a, i) => [...a, ...darkOut[m[i]]]);
 }
 function release() {
-  if (!level || swap || active.length) return;
+  if (!level || swap || trans || active.length) return;
   let target; let pairs;
   do { target = scrambled(); pairs = swapPairs(grid, target); }
   while (!pairs.length);
@@ -709,7 +726,7 @@ function showSteer(r, c) {
 // Taps never wait: a twist still turning is finished at once (snapped
 // into place) and the new one starts, so arrows can be spammed.
 function turn(dir) {
-  if (!level || !pivot || swap || morph) return;
+  if (!level || !pivot || swap || morph || trans) return;
   active.forEach(commit); active = [];
   wiggle(dir);
   ripple(ox + pivot.c * CELL, oy + pivot.r * CELL);
@@ -722,7 +739,7 @@ function turn(dir) {
 // Taps never wait, like turn().
 let undoStack = [];
 function undo() {
-  if (!level || swap || !undoStack.length) return;
+  if (!level || swap || trans || !undoStack.length) return;
   const u = undoStack.pop();
   active.forEach(commit); active = [];
   ripple(ox + u.c * CELL, oy + u.r * CELL);
@@ -752,7 +769,7 @@ function tapAt(x, y) {
   if (inner && onPearl) showSteer(r, c); else hideSteer();
 }
 cv.addEventListener('pointerdown', (e) => {
-  if (!level || swap || morph) return;
+  if (!level || swap || morph || trans) return;
   const px = pivot && ox + pivot.c * CELL; const py = pivot && oy + pivot.r * CELL;
   const onWheel = pivot && Math.hypot(e.clientX - px, e.clientY - py) < SWIPE_R * CELL;
   drag = { x: e.clientX, y: e.clientY, px, py, onWheel, used: false };
@@ -785,7 +802,7 @@ window.pearlsDebug.undo = undo;
 
 function openLevel(id) {
   const lv = LEARN.find((l) => l.id === id);
-  if (!lv || level) return;
+  if (!lv || level || trans) return;
   history.pushState({ level: id }, '');
   // No black fade: the menu's dots stay, the board's dots grow into
   // the level's pearls.
@@ -793,7 +810,7 @@ function openLevel(id) {
   active.forEach(commit); active = [];
   menuGrid = { grid, rows, cols };
   level = lv; ocean.clear();
-  if (window.tunnelDive) { // dive into the dark, all text hidden (12-09)
+  if (window.tunnelDive && !morphMode()) { // dive into the dark (12-09)
     window.tunnelDive(true);
     document.body.classList.add('diving'); clearTimeout(diveTimer);
     diveTimer = setTimeout(() => document.body.classList.remove('diving'),
@@ -804,6 +821,7 @@ function openLevel(id) {
   document.getElementById('levelname').textContent = lv.name;
   document.body.classList.add('in-level');
   build();
+  if (morphMode()) { morph = null; mg = 1; flyIn(); return; }
   // the board appears only once the tunnel has dived into the dark
   // (Grigory 12-09); LEVEL_DELAY_MS = 0 grows it at once
   morph = { t0: performance.now() + (window.tunnelDive ? LEVEL_DELAY_MS : 0), dir: 1 };
@@ -811,6 +829,11 @@ function openLevel(id) {
 }
 function closeLevel() {
   if (!level) return false;
+  if (hidden || trans) { // the board came from the tunnel: fly back
+    if (trans > 0) pendingClose = true;
+    else if (!trans) flyOut();
+    return true;
+  }
   if ((morph && morph.dir < 0) || leaving) return true;
   // Way back (Grigory 12-09): first the level fades to darkness (text
   // and board), then the tunnel zooms back out and the menu returns.
@@ -841,6 +864,135 @@ function leaveLevel() {
   } };
   kick();
 }
+// Morph transition (LEVEL_TRANSITION 'morph'). The tunnel stops; 49
+// visible balls with the board's colours (preferring mid sizes, matched
+// to board cells by least total distance) are hidden in the shader and
+// drawn here at the same spot, size and brightness; the rest fade out
+// and the 49 fly into the board. The way back mirrors it.
+function tunnelSpot(it) { return window.tunnelBallAt(it.cx, it.cy); }
+function drawFly(now) {
+  for (const it of fly.items) {
+    const u = Math.min(1, Math.max(0, (now - fly.t0 - it.delay) / FLY_MS));
+    const e = fly.dir > 0 ? eio3(u) : 1 - eio3(u); // 0 tunnel, 1 board
+    const b = tunnelSpot(it);
+    const bx = ox + it.c * CELL; const by = oy + it.r * CELL;
+    const x = b.x + (bx - b.x) * e; const y = b.y + (by - b.y) * e;
+    const dd = (b.s + (CELL - b.s) * e) * SCALE;
+    ctx.globalAlpha = Math.min(1, b.bright + (1 - b.bright) * e);
+    ctx.drawImage(sprites[it.v], x - dd / 2, y - dd / 2, dd, dd);
+  }
+  ctx.globalAlpha = 1;
+}
+function flyEnd() {
+  return FLY_MS + Math.max(0, ...fly.items.map((it) => it.delay));
+}
+// Least total distance from board cells to tunnel balls of the same
+// colour; size away from ~0.6 cell costs as much as a long path.
+function pickBalls() {
+  const balls = window.tunnelBalls();
+  const cells = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) cells.push([r, c]);
+  const items = [];
+  for (const v of [0, 1]) {
+    const want = cells.filter(([r, c]) => grid[r][c] === v);
+    if (!want.length) continue;
+    let pool = balls.filter((b) => b.k === v && !b.used);
+    if (pool.length < want.length) { // not enough of this colour: borrow
+      pool = pool.concat(balls.filter((b) => b.k !== v && !b.used)
+        .slice(0, want.length - pool.length));
+    }
+    const n = Math.max(want.length, pool.length);
+    const cost = [];
+    for (let i = 0; i < n; i++) {
+      cost.push([]);
+      for (let j = 0; j < n; j++) {
+        if (i >= want.length || j >= pool.length) { cost[i].push(0); continue; }
+        const [r, c] = want[i]; const b = pool[j];
+        const dist = Math.hypot(ox + c * CELL - b.x, oy + r * CELL - b.y);
+        const size = Math.abs(Math.log(b.s / (0.6 * CELL)));
+        cost[i].push(dist + size * CELL * 3);
+      }
+    }
+    const m = assign(cost);
+    want.forEach(([r, c], i) => {
+      const b = pool[m[i]]; b.used = true;
+      items.push({ cx: b.cx, cy: b.cy, r, c, v });
+    });
+  }
+  return items;
+}
+function stagger(items) {
+  const m = (N - 1) / 2; const far = Math.hypot(m, m);
+  for (const it of items) {
+    it.delay = FLY_STAGGER * Math.hypot(it.r - m, it.c - m) / far;
+  }
+}
+function flyIn() {
+  trans = 1; pendingClose = false;
+  document.body.classList.add('diving'); clearTimeout(diveTimer);
+  window.tunnelStop(true, STOP_MS);
+  const go = () => {
+    if (window.tunnelSpeed() > 0) { setTimeout(go, 30); return; }
+    const items = pickBalls(); stagger(items);
+    hidden = items.map((it) => [it.cx, it.cy]);
+    // hidden in the shader and drawn here from the same frame on
+    window.tunnelHide(hidden);
+    // pearlsDebug.holdFly (tests): freeze the hand-off frame
+    const hold = window.pearlsDebug.holdFly;
+    fly = { t0: hold ? Infinity : performance.now(), dir: 1, items };
+    kick(); if (hold) return;
+    window.tunnelFade(false, OUT_FADE_MS);
+    setTimeout(() => { // landed: the board takes over, text fades in
+      fly = null; kick();
+      document.body.classList.remove('diving');
+      trans = 0;
+      if (pendingClose) { pendingClose = false; flyOut(); }
+    }, flyEnd());
+  };
+  setTimeout(go, STOP_MS);
+}
+function flyOut() {
+  trans = -1; pendingClose = false;
+  document.body.classList.add('diving'); clearTimeout(diveTimer);
+  hideSteer();
+  active.forEach(commit); active = [];
+  if (swap) { grid = swap.target; swap = null; }
+  undoStack = [];
+  setTimeout(() => { // text gone: balls fly back to the lent cells
+    const cells = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) cells.push([r, c]);
+    const spots = hidden.map(([cx, cy]) => window.tunnelBallAt(cx, cy));
+    const cost = cells.map(([r, c]) => spots.map((b) =>
+      Math.hypot(ox + c * CELL - b.x, oy + r * CELL - b.y)));
+    const m = assign(cost);
+    const items = cells.map(([r, c], i) => ({ cx: hidden[m[i]][0],
+      cy: hidden[m[i]][1], r, c, v: grid[r][c] }));
+    stagger(items);
+    for (const it of items) it.delay = FLY_STAGGER - it.delay; // rim first
+    fly = { t0: performance.now(), dir: -1, items };
+    kick();
+    setTimeout(() => window.tunnelFade(true, OUT_FADE_MS),
+      Math.max(0, flyEnd() - OUT_FADE_MS));
+    setTimeout(() => { // landed: the shader draws them again
+      window.tunnelShow(items.map((it) => [it.cx, it.cy]),
+        items.map((it) => it.v));
+      hidden = null; fly = null;
+      window.tunnelStop(false, RESTART_MS);
+      level = null; swap = null; active = [];
+      if (menuGrid) ({ grid, rows, cols } = menuGrid);
+      document.body.classList.remove('released', 'in-level');
+      build(); schedule();
+      diveTimer = setTimeout(() => {
+        document.body.classList.remove('diving'); trans = 0;
+      }, RESTART_MS * 0.5);
+    }, flyEnd());
+  }, 400);
+}
+window.pearlsDebug.transition = () => ({ trans, fly: !!fly,
+  hidden: hidden && hidden.length, level: level && level.id });
+window.pearlsDebug.flyBalls = (now = performance.now()) => fly
+  && fly.items.map((it) => ({ ...it, ...tunnelSpot(it) }));
+
 sub.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-level]');
   if (b) openLevel(b.dataset.level);

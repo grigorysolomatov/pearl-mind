@@ -20,6 +20,7 @@ const float TAU = 6.2831853;
 float wrapx(float x) { return mod(x + N * .5, N) - N * .5; }
 vec3 colour(vec2 cell) {
   uint k = texelFetch(cols, ivec2(int(mod(cell.x, N)), int(mod(cell.y, 64.))), 0).r;
+  if (k == 255u) return vec3(0.);  // hidden: drawn by the game canvas
   if (pal < .5) return k == 0u ? vec3(1., .93, 1.) * .9 : PU * .55;
   return k == 0u ? PU : (k == 1u ? LA * .8 : PK);
 }
@@ -70,7 +71,8 @@ function travAt(o, t) {
   return -(Math.floor(t / o.P) + eio((t % o.P) / o.P / 0.4));
 }
 function frame(T, t, extra = 0) {
-  const { o, N, gl, U } = T; const trav = travAt(o, t) - extra;
+  const { o, N, gl, U } = T; const vt = T.vt; const trav = travAt(o, vt) - extra;
+  T.trav = trav; T.roll = o.roll ? o.roll(vt) : 0;
   const turnS = o.turn || 0.9;
   // fresh random rows entering the visible depth range
   const lo = Math.floor(Math.log(0.02) * N / (2 * Math.PI) + trav) - 3;
@@ -83,7 +85,7 @@ function frame(T, t, extra = 0) {
     }
   }
   // start a turn now and then, on a block at mid depth
-  if (t >= T.next && T.turns.length < o.M) {
+  if (t >= T.next && T.turns.length < o.M && T.sp >= 1) {
     const wy = Math.round(Math.log(0.55) * N / (2 * Math.PI) + trav + (Math.random() - 0.5) * 2);
     for (let tries = 0; tries < 10; tries++) {
       const cx = Math.floor(Math.random() * N);
@@ -117,7 +119,7 @@ function frame(T, t, extra = 0) {
   });
   gl.uniform4fv(U('tw'), tw);
   gl.uniform1f(U('trav'), trav);
-  gl.uniform1f(U('roll'), o.roll ? o.roll(t) : 0);
+  gl.uniform1f(U('roll'), T.roll);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
@@ -127,6 +129,42 @@ function frame(T, t, extra = 0) {
 const DIVE_MS = 1400;
 let dive = 0, diveTo = 0, diveExtra = 0;
 const ease = (x) => x * x * (3 - 2 * x);
+
+const run = { u: 1, to: 1, ms: 600 };   // u 1 = full speed, 0 = stopped
+const fade = { v: 1, to: 1, ms: 700 };  // brightness of the tunnel balls
+const view = { w: 1, h: 1, dpr: 1 };    // shader canvas size, device px
+// Screen spot of cell (cx, cy) in CSS px (inverse of the shader's
+// mapping, zoom 1): centre x, y, cell size s, ball radius rad, and the
+// shader's brightness there (gain times the centre vignette).
+function ballAt(T, cx, cy) {
+  const { N, o } = T; const TAU = 2 * Math.PI;
+  const r = Math.exp((cy - T.trav) * TAU / N); const a = cx / N * TAU;
+  const px = r * Math.cos(a); const py = r * Math.sin(a);
+  const c = Math.cos(-T.roll); const sn = Math.sin(-T.roll);
+  const qx = c * px - sn * py; const qy = sn * px + c * py;
+  const { w, h, dpr } = view;
+  const s = r * TAU / N * h / 2 / dpr;
+  const v = Math.min(1, Math.max(0, r / 0.45));
+  return { x: (qx / 2 * h + w / 2) / dpr, y: (h - (qy / 2 * h + h / 2)) / dpr,
+    s, rad: s * 0.36, bright: o.gain * v * v * (3 - 2 * v) };
+}
+// Balls fully on screen, not in a turning block: {cx, cy, k, ...ballAt}.
+function visibleBalls(T) {
+  const { N } = T; const out = [];
+  const W = view.w / view.dpr; const H = view.h / view.dpr;
+  const lo = Math.floor(Math.log(0.02) * N / (2 * Math.PI) + T.trav);
+  const hi = Math.ceil(Math.log(2.6) * N / (2 * Math.PI) + T.trav);
+  for (let cy = lo; cy <= hi; cy++) for (let cx = 0; cx < N; cx++) {
+    const k = at(T, cx, cy); if (k === 255) continue;
+    if (T.turns.some((u) => Math.abs(mod(u.x - cx + N / 2, N) - N / 2) < 2
+      && Math.abs(u.y - cy) < 2)) continue;
+    const b = ballAt(T, cx, cy);
+    if (b.x - b.s / 2 < 0 || b.y - b.s / 2 < 0 || b.x + b.s / 2 > W
+      || b.y + b.s / 2 > H) continue;
+    out.push({ cx: mod(cx, N), cy, k, ...b });
+  }
+  return out;
+}
 
 export function startTunnelBg() {
   const cv = document.createElement('canvas');
@@ -162,7 +200,8 @@ export function startTunnelBg() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   const T = { o, gl, pr, U, N, tex, data: new Uint8Array(N * D),
-    rowOf: new Array(D).fill(null), turns: [], next: 1, dirty: true };
+    rowOf: new Array(D).fill(null), turns: [], next: 1, dirty: true,
+    vt: 0, sp: 1, trav: 0, roll: 0 };
   const t0 = performance.now();
   (function loop(now) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -170,16 +209,43 @@ export function startTunnelBg() {
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); gl.uniform2f(U('R'), w, h);
     const dt = Math.min(0.05, (now - (loop.last || now)) / 1000); loop.last = now;
+    view.w = w; view.h = h; view.dpr = dpr;
     dive += Math.sign(diveTo - dive) * Math.min(Math.abs(diveTo - dive), dt * 1000 / DIVE_MS);
     const e = ease(dive);
     diveExtra += dt * 6 * e;                       // rush in while diving
+    // stop/start ramp and fade of the visible balls (level morph)
+    run.u += Math.sign(run.to - run.u)
+      * Math.min(Math.abs(run.to - run.u), dt * 1000 / run.ms);
+    T.sp = ease(run.u);
+    T.vt += dt * T.sp;
+    fade.v += Math.sign(fade.to - fade.v)
+      * Math.min(Math.abs(fade.to - fade.v), dt * 1000 / fade.ms);
     gl.uniform1f(U('zoom'), Math.exp(-3.2 * e));   // the dark centre fills the screen
-    gl.uniform1f(U('gain'), o.gain * (1 - e));
-    if (dive < 1 || diveTo < 1) frame(T, (now - t0) / 1000, diveExtra);
+    gl.uniform1f(U('gain'), o.gain * (1 - e) * ease(fade.v));
+    if ((dive < 1 || diveTo < 1) && (fade.v > 0 || fade.to > 0 || T.sp > 0))
+      frame(T, (now - t0) / 1000, diveExtra);
     else { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     requestAnimationFrame(loop);
   })(t0);
   window.tunnelDive = (on) => { diveTo = on ? 1 : 0; };
+  // Level morph hooks (Grigory 12-09): stop/start the flight, fade the
+  // tunnel, list the visible balls, hide cells (drawn by the game
+  // canvas meanwhile) and give them back with new colours.
+  window.tunnelStop = (on, ms) => { run.to = on ? 0 : 1; run.ms = ms; };
+  window.tunnelFade = (on, ms) => { fade.to = on ? 1 : 0; fade.ms = ms; };
+  window.tunnelSpeed = () => T.sp;
+  window.tunnelState = () => ({ sp: T.sp, fade: fade.v, fadeTo: fade.to,
+    run: run.u, dive });
+  window.tunnelBallAt = (cx, cy) => ballAt(T, cx, cy);
+  window.tunnelBalls = () => visibleBalls(T);
+  window.tunnelHide = (cells) => {
+    for (const [x, y] of cells) set(T, x, y, 255);
+    T.dirty = true;
+  };
+  window.tunnelShow = (cells, ks) => {
+    cells.forEach(([x, y], i) => set(T, x, y, ks[i]));
+    T.dirty = true;
+  };
   window.tunnelDiveLevel = () => dive;
   window.tunnelOk = gl.getProgramParameter(pr, gl.LINK_STATUS);
   window.tunnelTurns = () => T.turns.length;
