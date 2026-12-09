@@ -1,0 +1,882 @@
+// Minimal build: a full-screen grid of pearls that now and then
+// twists a 3x3 block (the eight outer pearls rotate a quarter turn
+// around the centre one). Nothing else yet. The full game is still in
+// full.html and src/ui/; this file uses none of it.
+
+import { startOcean } from './ocean.js?v=rd1';
+import { startStars } from './stars.js?v=st1';
+import { warp } from './warp.js?v=w2';
+import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
+import { palette } from './palettes.js';
+import { startMenu } from './menu.js?v=ddf9';
+import { glowColor, CYCLE } from './hue.js?v=purple2';
+import { SCREENS, LEARN } from './levels.js?v=ddf9';
+
+const PAL = palette();
+const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+document.documentElement.style.background = hex(PAL.water);
+document.querySelector('meta[name=theme-color]')
+  ?.setAttribute('content', hex(PAL.water));
+
+const MENU_CELL = 46; // cell size in CSS pixels on the menus
+let CELL = MENU_CELL; // a level's 7x7 board uses bigger cells
+const N = 7; // a level's board is N x N
+let level = null; // the open level, or null on the menus
+let ring = null; // white pivot rim: { r, c, t0, t1 (hide time) }
+let swap = null; // a running Release: { t0, pairs: [[r1,c1,r2,c2]], target }
+const SCALE = 0.84; // pearl diameter as a share of the cell
+const DARK_SHARE = 0.5; // half the menu dots are invisible (was 0.75)
+const RATE = 1; // twists per second on average (random waits)
+const TWIST_MS = 900;
+const MAX_ACTIVE = 4;
+
+// Pearl body colours, from the chosen palette (palettes.js).
+const PEARLS = [
+  { body: PAL.light },
+  { body: PAL.dark },
+];
+
+const ocean = startOcean();
+// startStars(); // stars off for now (Grigory 12-09)
+// Background shader trial (Grigory 12-09). bgshader.js is local only
+// (third-party licence, not in git); a missing file just means no
+// background. BG_SHADER = false turns it off.
+const BG_SHADER = true;
+// BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
+const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=tn2')
+  .then((m) => m.startTunnelBg());
+if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
+  .then((m) => m.startSpiralBg());
+if (BG_SHADER && BG === 'iq') import('./bgshader.js?v=bg1')
+  .then((m) => m.startBgShader()).catch(() => {});
+startWarpFx();
+window.pearlsDebug = { ocean }; // for console experiments
+const cv = document.getElementById('pearls');
+const ctx = cv.getContext('2d');
+let W = 0; let H = 0; let dpr = 1; let rows = 0; let cols = 0;
+let ox = 0; let oy = 0; let sprites = [];
+let grid = []; let active = []; let raf = 0; let timer = 0;
+
+const easeOutQuint = (t) => 1 - (1 - t) ** 5;
+const rgb = (c, a = 1) => `rgba(${c.map(Math.round).join(',')},${a})`;
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+
+// One pearl sprite, polished: a smooth shaded body (lit from the top
+// left, deep at the lower right), a pink bounce light along the lower
+// rim (the glow colour reflected from below), and a small crisp
+// specular highlight with a soft sheen around it. SHINE sets the
+// highlight strength, BOUNCE the pink reflection (0 = none).
+const SHINE = 0.95;
+const BOUNCE = 0.45;
+// Tunnel balls (Grigory 12-09): board pearls drawn exactly like the
+// tunnel background's balls (tunnelbg.js orb(): dim flat fill, bright
+// inner rim, soft round glow; light = pale pink-white, dark = deep
+// purple). TUNNEL_BALLS = false brings the polished pearls back.
+const TUNNEL_BALLS = true;
+function tunnelBall(p, d) {
+  const px = Math.max(2, Math.round(d * dpr));
+  const s = document.createElement('canvas');
+  s.width = s.height = px;
+  const g = s.getContext('2d'); const img = g.createImageData(px, px);
+  const dark = p === PEARLS[1];
+  const c = dark ? [0.533 * 0.55, 0, 0.55] : [0.9, 0.837, 0.9];
+  const u = (SCALE / px);            // grid (cell) units per sprite pixel
+  const fw = u;                      // one pixel, as in the shader
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t); };
+  for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+    const dx = (x + 0.5 - px / 2) * u; const dy = (y + 0.5 - px / 2) * u;
+    const dd = Math.hypot(dx, dy) - 0.36;
+    const fill = sm(fw, -fw, dd);
+    const rim = sm(fw, -fw, Math.abs(dd + 0.07) - 0.025);
+    const glowK = Math.exp(-Math.max(dd, 0) * 12) * sm(0.13, 0, dd)
+      * sm(SCALE / 2, SCALE / 2 - 0.03, Math.hypot(dx, dy)); // stay inside the sprite
+    const k = fill * 0.45 + rim * 0.65 + glowK * 0.3;
+    const v = c.map((ch) => Math.min(1, ch * k));
+    const a = Math.max(...v); const i = (y * px + x) * 4;
+    if (a > 0) { img.data[i] = v[0] / a * 255; img.data[i + 1] = v[1] / a * 255;
+      img.data[i + 2] = v[2] / a * 255; img.data[i + 3] = a * 255; }
+  }
+  g.putImageData(img, 0, 0);
+  return s;
+}
+function pearl(p, d) {
+  if (TUNNEL_BALLS) return tunnelBall(p, d);
+  const px = Math.max(2, Math.round(d * dpr));
+  const s = document.createElement('canvas');
+  s.width = s.height = px;
+  const g = s.getContext('2d');
+  const r = px / 2;
+  const body = p.body;
+  const dark = (body[0] + body[1] + body[2]) / 3 < 100;
+  g.save();
+  g.beginPath(); g.arc(r, r, r, 0, Math.PI * 2); g.clip();
+  // Body: light core near the top left, deep edge at the lower right.
+  let gr = g.createRadialGradient(r * 0.72, r * 0.62, 0, r, r, r * 1.05);
+  gr.addColorStop(0, rgb(mix(body, [255, 255, 255], dark ? 0.16 : 0.22)));
+  gr.addColorStop(0.5, rgb(body));
+  gr.addColorStop(0.85, rgb(mix(body, [0, 0, 0], dark ? 0.5 : 0.28)));
+  gr.addColorStop(1, rgb(mix(body, [0, 0, 0], dark ? 0.7 : 0.45)));
+  g.fillStyle = gr; g.fillRect(0, 0, px, px);
+  // Bounce light: the glow colour reflected along the lower rim.
+  gr = g.createRadialGradient(r * 1.1, r * 1.45, r * 0.55, r, r * 1.2, r * 1.1);
+  gr.addColorStop(0, rgb(glow, 0));
+  gr.addColorStop(1, rgb(glow, BOUNCE * (dark ? 1 : 0.6)));
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = gr; g.fillRect(0, 0, px, px);
+  g.globalCompositeOperation = 'source-over';
+  // Sheen: a soft glossy patch around the highlight.
+  gr = g.createRadialGradient(r * 0.62, r * 0.52, 0, r * 0.62, r * 0.52, r * 0.55);
+  gr.addColorStop(0, rgb([255, 255, 255], 0.28 * SHINE));
+  gr.addColorStop(1, rgb([255, 255, 255], 0));
+  g.fillStyle = gr; g.fillRect(0, 0, px, px);
+  // Specular highlight: small, crisp, slightly oval.
+  g.translate(r * 0.6, r * 0.5); g.rotate(-Math.PI / 4); g.scale(1, 0.62);
+  const hr = r * 0.2;
+  gr = g.createRadialGradient(0, 0, 0, 0, 0, hr);
+  gr.addColorStop(0, rgb([255, 255, 255], SHINE));
+  gr.addColorStop(0.6, rgb([255, 255, 255], SHINE * 0.85));
+  gr.addColorStop(1, rgb([255, 255, 255], 0));
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(0, 0, hr, 0, Math.PI * 2); g.fill();
+  g.restore();
+  return s;
+}
+
+// Menu dots (Grigory 12-09, trial): outside a level every pearl is
+// drawn as a small white disk with a purple glow. MENU_DOTS = false
+// brings the pearls back. DOT is the disk radius as a share of the
+// pearl radius.
+const MENU_DOTS = true;
+const MENU_WAVES = false;
+// shader-investigation branch (Grigory 12-09): no spinning orbs on the
+// menus, the background shader carries the screen. true restores.
+const MENU_ORBS = false;
+const DOT = 0.2;
+const DOT_ALPHA = 1; // dot opacity (0.5 tried 12-09)
+function dotSprite(d) {
+  const px = Math.max(2, Math.round(d * dpr));
+  const s = document.createElement('canvas');
+  s.width = s.height = px;
+  const g = s.getContext('2d');
+  const r = px / 2;
+  // Blurry blob (Grigory 12-09): one smooth radial falloff from the
+  // centre, no solid core and no edge between core and glow.
+  g.globalAlpha = DOT_ALPHA;
+  const R = r * DOT * 3; // blob reach
+  const gr = g.createRadialGradient(r, r, 0, r, r, R);
+  gr.addColorStop(0, rgb(glow, 1));
+  gr.addColorStop(0.25, rgb(glow, 0.75));
+  gr.addColorStop(0.55, rgb(glow, 0.3));
+  gr.addColorStop(1, rgb(glow, 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(r, r, R, 0, Math.PI * 2); g.fill();
+  return s;
+}
+
+const levelCell = () => Math.floor(Math.min(W * 0.92, H * 0.62) / N);
+let menuGeo = null; // { ox, oy, rows, cols, br0, bc0 }: board cell (r, c)
+// is menu cell (r + br0, c + bc0)
+let dotSpr = null;
+function menuGeometry() {
+  CELL = levelCell();
+  const bx = (W - (N - 1) * CELL) / 2; const by = (H - (N - 1) * CELL) / 2;
+  const kc = Math.ceil(bx / CELL) + 1; const kr = Math.ceil(by / CELL) + 1;
+  menuGeo = { ox: bx - kc * CELL, oy: by - kr * CELL,
+    rows: 2 * kr + N, cols: 2 * kc + N, br0: kr, bc0: kc };
+  return menuGeo;
+}
+// Morph between menu and level: the board's dots grow into pearls
+// (dir +1) or shrink back into dots (dir -1); every other dot stays.
+const MORPH_MS = 750;
+let diveTimer = 0; let leaving = false;
+const EXIT_FADE_MS = 500; // way back: level fades to dark first
+const LEVEL_DELAY_MS = 1300; // wait for the tunnel dive (DIVE_MS 1400)
+let morph = null; // { t0, dir, done }
+let mg = 1; // board pearl growth now, 0 = dots, 1 = pearls
+function morphAt(now) {
+  if (!morph) return 1;
+  const u = Math.min(1, Math.max(0, (now - morph.t0) / MORPH_MS));
+  const e = 1 - (1 - u) ** 3; // ease-out cubic: fast start, slow end
+  return morph.dir > 0 ? e : 1 - e;
+}
+// Twists ripple space (warp.js) instead of colour; COLOR_RIPPLES = true
+// brings the old colour rings back as well.
+const COLOR_RIPPLES = false;
+const SPACE_RIPPLES = false; // too distracting (Grigory 12-09); true restores
+function ripple(x, y, space = true) {
+  if (COLOR_RIPPLES) ocean.ripple(x, y);
+  if (space && SPACE_RIPPLES) { warp.add(x, y); kick(); }
+}
+function put(v, x, y, d, r, c) { // a board pearl, top left at x, y
+  if (!level || mg >= 1) { ctx.drawImage(sprites[v], x, y, d, d); return; }
+  const h = d / 2; const s = d * (DOT + (1 - DOT) * mg);
+  // the menu dot fades only where the menu showed one (light cells)
+  const G = menuGeo; const mrow = menuGrid && G && r !== undefined
+    && menuGrid.grid[r + G.br0];
+  const shown = !mrow || mrow[c + G.bc0] !== 1;
+  ctx.globalAlpha = 1 - mg; if (shown && MENU_ORBS) ctx.drawImage(dotSpr, x, y, d, d);
+  ctx.globalAlpha = Math.min(1, mg * 3);
+  ctx.drawImage(sprites[v], x + h - s / 2, y + h - s / 2, s, s);
+  ctx.globalAlpha = 1;
+}
+function backDots(d) { // in a level: the menu dots around the board
+  const G = menuGeo; if (!G || !dotSpr || !MENU_ORBS) return;
+  for (let r = 0; r < G.rows; r++) {
+    for (let c = 0; c < G.cols; c++) {
+      const br = r - G.br0; const bc = c - G.bc0;
+      if (br >= 0 && br < N && bc >= 0 && bc < N) continue;
+      // same dots stay visible as on the menu (dark = invisible)
+      if (menuGrid && menuGrid.grid[r] && menuGrid.grid[r][c] === 1) continue;
+      ctx.drawImage(dotSpr, G.ox + c * CELL - d / 2, G.oy + r * CELL - d / 2, d, d);
+    }
+  }
+}
+
+function build() {
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  if (level) { buildLevel(); return; }
+  // The menu grid is the level grid extended over the whole screen
+  // (same cell size, the board's 7x7 cells in the middle), so a level
+  // opens by growing the board's dots into pearls (see morph).
+  const G = menuGeometry();
+  const nr = G.rows; const nc = G.cols;
+  // Keep existing pearls when the window grows; fill new cells at random.
+  const old = grid;
+  grid = [];
+  for (let r = 0; r < nr; r++) {
+    grid.push([]);
+    for (let c = 0; c < nc; c++) {
+      const v = old[r] && old[r][c];
+      grid[r].push(v !== undefined ? v : (Math.random() < DARK_SHARE ? 1 : 0));
+    }
+  }
+  rows = nr; cols = nc;
+  ox = G.ox; oy = G.oy;
+  dotSpr = dotSprite(CELL * SCALE);
+  // Menus: the dark pearls (DARK_SHARE, half) are invisible,
+  // so only the light ones show as dots (Grigory 12-09 trial).
+  const blank = document.createElement('canvas');
+  blank.width = blank.height = dotSpr.width;
+  sprites = PEARLS.map((p, i) => (MENU_DOTS ? (i === 1 ? blank : dotSpr)
+    : pearl(p, CELL * SCALE)));
+  halo = haloSprite(CELL * SCALE);
+  active = active.filter((a) => a.r < rows - 1 && a.c < cols - 1);
+  draw(performance.now());
+}
+
+// Rim glow: a soft ring in the ripple colour, drawn over a pearl's
+// edge with opacity = the strongest ripple glow anywhere on that edge.
+let halo = null;
+const RIM_SAMPLES = 12;
+// Every rim glows all the time at this strength (0..1). rimGlow()
+// (ripple-driven rims) is kept for a quick switch back.
+const RIM_ALWAYS = 0; // off for now (Grigory 12-09); was 0.6
+function haloSprite(d, col = glow) {
+  const pad = 0.35; // room for the blur outside the pearl
+  const px = Math.max(2, Math.round(d * (1 + 2 * pad) * dpr));
+  const s = document.createElement('canvas');
+  s.width = s.height = px;
+  const g = s.getContext('2d');
+  const r = (d / 2) * dpr;
+  g.strokeStyle = rgb(col); g.shadowColor = rgb(col);
+  g.shadowBlur = r * 0.35; g.lineWidth = Math.max(1.5, r * 0.12);
+  for (let i = 0; i < 2; i++) { // twice = stronger glow
+    g.beginPath(); g.arc(px / 2, px / 2, r - g.lineWidth / 2, 0, Math.PI * 2);
+    g.stroke();
+  }
+  s.pad = pad;
+  return s;
+}
+function rimGlow(x, y, rad, t) {
+  let m = 0;
+  for (let i = 0; i < RIM_SAMPLES; i++) {
+    const a = (i / RIM_SAMPLES) * Math.PI * 2;
+    m = Math.max(m, ocean.glowAt(x + rad * Math.cos(a), y + rad * Math.sin(a), t));
+  }
+  return m;
+}
+function drawHalo(x, y, d, a) {
+  if (a < 0.02) return;
+  const D = d * (1 + 2 * halo.pad);
+  ctx.globalAlpha = Math.min(1, a);
+  ctx.drawImage(halo, x - D / 2, y - D / 2, D, D);
+  ctx.globalAlpha = 1;
+}
+
+function draw(now) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const d = sprites[0].width / dpr; const h = d / 2;
+  mg = morphAt(now);
+  if (!level && !MENU_ORBS) return;
+  if (level) backDots(d);
+  const snap = (v) => Math.round(v * dpr) / dpr;
+  const busy = new Set();
+  for (const a of active) {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) busy.add((a.r + dr) * 4096 + a.c + dc);
+    }
+  }
+  if (swap) {
+    for (const [r1, c1, r2, c2] of swap.pairs) {
+      busy.add(r1 * 4096 + c1); busy.add(r2 * 4096 + c2);
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (busy.has(r * 4096 + c)) continue;
+      const px = snap(ox + c * CELL - h); const py = snap(oy + r * CELL - h);
+      put(grid[r][c], px, py, d, r, c);
+      drawHalo(px + h, py + h, d, RIM_ALWAYS);
+    }
+  }
+  for (const a of active) {
+    const t = Math.min(1, (now - a.t0) / a.ms);
+    const th = easeOutQuint(t) * a.dir * Math.PI / 2;
+    const cs = Math.cos(th); const sn = Math.sin(th);
+    const cx = ox + a.c * CELL; const cy = oy + a.r * CELL;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const x = dc * CELL; const y = dr * CELL;
+        const qx = cx + x * cs - y * sn; const qy = cy + x * sn + y * cs;
+        put(grid[a.r + dr][a.c + dc], qx - h, qy - h, d);
+        drawHalo(qx, qy, d, RIM_ALWAYS);
+      }
+    }
+  }
+  drawSwap(now, d);
+  // (the pivot's white rim is now part of the wheel UI, see #wheel .rim)
+}
+
+// Tap flash: the tapped pearl's rim flashes white, rising quickly and
+// fading smoothly over FLASH_MS.
+const FLASH_MS = 700;
+const RING_A = 0.8; // steady white rim strength on the pivot
+let flash = null; let flashHalo = null;
+function drawFlash(now, d) {
+  if (!flashHalo) return;
+  // The selected pivot keeps a steady white rim (fading in, and out
+  // when deselected); the tap flash rides on top of it.
+  let a = 0; let at = flash || ring;
+  if (flash) {
+    const u = (now - flash.t0) / FLASH_MS;
+    if (u >= 1) flash = null;
+    else a = u < 0.15 ? u / 0.15 : RING_A + (1 - RING_A) * (1 - (u - 0.15) / 0.85) ** 2;
+  }
+  if (ring) {
+    at = flash || ring;
+    if (ring.t1) {
+      const v = 1 - (now - ring.t1) / 300;
+      if (v <= 0) ring = null; else a = Math.max(a, RING_A * v);
+    } else a = Math.max(a, RING_A * Math.min(1, (now - ring.t0) / 150));
+  }
+  if (a <= 0 || !at) return;
+  const flashPos = at;
+  const D = d * (1 + 2 * flashHalo.pad);
+  const x = ox + flashPos.c * CELL; const y = oy + flashPos.r * CELL;
+  ctx.globalAlpha = a;
+  ctx.drawImage(flashHalo, x - D / 2, y - D / 2, D, D);
+  ctx.drawImage(flashHalo, x - D / 2, y - D / 2, D, D);
+  ctx.globalAlpha = 1;
+}
+
+// Commit a finished twist to the grid. dir +1 is clockwise on screen.
+function commit(a) {
+  const old = [];
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) old.push(grid[a.r + dr][a.c + dc]);
+  }
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      const nr = a.dir > 0 ? dc : -dc; const nc = a.dir > 0 ? -dr : dr;
+      grid[a.r + nr][a.c + nc] = old[(dr + 1) * 3 + dc + 1];
+    }
+  }
+}
+
+// Follow the drifting glow colour: re-tint the rim halo and the
+// pearls' bounce light when it has moved a little, and the text
+// bubbles through the --glow CSS variable.
+let glow = glowColor(PAL.glow);
+document.documentElement.style.setProperty('--glow', glow.join(', '));
+let tintAt = 0;
+function retint(now) {
+  if (!CYCLE || now - tintAt < 120) return;
+  tintAt = now;
+  const c = glowColor(PAL.glow, now / 1000);
+  document.documentElement.style.setProperty('--glow', c.join(', '));
+  if (Math.max(...c.map((v, i) => Math.abs(v - glow[i]))) < 6) return;
+  glow = c;
+  sprites = PEARLS.map((p) => pearl(p, CELL * SCALE));
+  halo = haloSprite(CELL * SCALE);
+}
+
+function frame(now) {
+  raf = 0;
+  retint(now);
+  const done = active.filter((a) => now - a.t0 >= a.ms);
+  done.forEach(commit);
+  active = active.filter((a) => !done.includes(a));
+  nextRelease(now);
+  draw(now);
+  frameWarpFx(now);
+  if (morph && now - morph.t0 >= MORPH_MS) {
+    const m = morph; morph = null; if (m.done) m.done();
+  }
+  // Keep animating while twists run or ripples still light the rims.
+  if (CYCLE || morph || active.length || swap || flash || ring
+    || ocean.live(now / 1000) || warp.live(now)) {
+    raf = requestAnimationFrame(frame);
+  }
+}
+
+// A pivot whose 3x3 is on screen, clear of other twists, and mixed
+// (a block of one colour would twist invisibly).
+function pickPivot() {
+  for (let i = 0; i < 30; i++) {
+    const r = 1 + Math.floor(Math.random() * (rows - 2));
+    const c = 1 + Math.floor(Math.random() * (cols - 2));
+    if (active.some((a) => Math.abs(a.r - r) < 3 && Math.abs(a.c - c) < 3)) {
+      continue;
+    }
+    let n = 0;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) n += grid[r + dr][c + dc];
+    }
+    if (n > 0 && n < 9) return { r, c };
+  }
+  return null;
+}
+
+function twist() {
+  if (active.length >= MAX_ACTIVE) return;
+  const p = pickPivot();
+  if (!p) return;
+  // no menu ripples (Grigory 12-09); MENU_WAVES = true brings them back
+  ripple(ox + p.c * CELL, oy + p.r * CELL, true);
+  active.push({ ...p, dir: Math.random() < 0.5 ? 1 : -1,
+    t0: performance.now(), ms: TWIST_MS * (0.85 + Math.random() * 0.3) });
+  if (!raf) raf = requestAnimationFrame(frame);
+}
+
+function schedule() {
+  clearTimeout(timer);
+  if (document.hidden || level || !MENU_ORBS) return;
+  const wait = (-Math.log(1 - Math.random()) / RATE) * 1000;
+  timer = setTimeout(() => { twist(); schedule(); }, wait);
+}
+
+window.addEventListener('resize', build);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { clearTimeout(timer); return; }
+  schedule();
+});
+build();
+schedule();
+// Fill a screen with its items (Learn: the tutorial levels) and fade
+// them in once the heading has moved up; clear them on the way back.
+const sub = document.getElementById('sub');
+let subTimer = 0;
+// A level: fade to black, show its unshuffled 7x7 board (the pattern's
+// points as light pearls on dark), fade back in. Back reverses it.
+const fadeEl = document.getElementById('fade');
+const FADE_MS = 500;
+let menuGrid = null; // the menu's pearls, restored on the way back
+function buildLevel() {
+  menuGeometry(); // sets CELL; keeps the dots around the board aligned
+  rows = cols = N;
+  grid = [];
+  for (let r = 0; r < N; r++) grid.push(new Array(N).fill(1));
+  const m = (N - 1) / 2;
+  for (const [dr, dc] of level.pattern) grid[m + dr][m + dc] = 0;
+  ox = (W - (N - 1) * CELL) / 2; oy = (H - (N - 1) * CELL) / 2;
+  // The header is centred in the space above the board.
+  document.getElementById('levelhead').style.top =
+    `${(oy - CELL / 2) / 2}px`;
+  // Release sits just below the board's last row.
+  document.getElementById('shuffle').style.top =
+    `${oy + (N - 1) * CELL + CELL * 0.75}px`;
+  document.getElementById('undo').style.top =
+    `${oy + (N - 1) * CELL + CELL * 0.75}px`;
+  sprites = PEARLS.map((p) => pearl(p, CELL * SCALE));
+  halo = haloSprite(CELL * SCALE);
+  flashHalo = haloSprite(CELL * SCALE, [255, 255, 255]);
+  dotSpr = dotSprite(CELL * SCALE);
+  active = [];
+  draw(performance.now());
+}
+function throughBlack(change) {
+  fadeEl.classList.add('on');
+  setTimeout(() => {
+    ocean.clear(); // no ripple survives the black
+    change();
+    requestAnimationFrame(() => fadeEl.classList.remove('on'));
+  }, FADE_MS);
+}
+// Release: the button fades away and the board jumps to a scrambled
+// state in one motion. The target is RELEASE_N random legal twists
+// (3x3 quarter turns) away, so it is solvable. Only the pearls whose
+// colour must change move: each misplaced light pearl swaps places
+// with a misplaced dark one, paired so the total distance travelled is
+// as small as possible (an optimal assignment, Hungarian method). All
+// pairs swap at once over SWAP_MS, each on a gentle arc so the two
+// pearls pass each other, and each swap sends out a ripple.
+const RELEASE_N = 20;
+const SWAP_MS = 1400;
+
+function twistGrid(g, r, c, dir) { // same maths as commit(), on a copy
+  const old = [];
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) old.push(g[r + dr][c + dc]);
+  }
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      const nr = dir > 0 ? dc : -dc; const nc = dir > 0 ? -dr : dr;
+      g[r + nr][c + nc] = old[(dr + 1) * 3 + dc + 1];
+    }
+  }
+}
+function scrambled() {
+  const g = grid.map((row) => row.slice());
+  let last = null;
+  for (let k = 0; k < RELEASE_N; k++) {
+    let r; let c; let dir;
+    do {
+      r = 1 + Math.floor(Math.random() * (N - 2));
+      c = 1 + Math.floor(Math.random() * (N - 2));
+      dir = Math.random() < 0.5 ? 1 : -1;
+    } while (last && last.r === r && last.c === c && last.dir === -dir);
+    last = { r, c, dir };
+    twistGrid(g, r, c, dir);
+  }
+  return g;
+}
+// Minimum-cost perfect matching of rows to columns of a square cost
+// matrix (Hungarian algorithm, O(n^3)). Returns col index per row.
+function assign(cost) {
+  const n = cost.length; const INF = 1e18;
+  const u = new Array(n + 1).fill(0); const v = new Array(n + 1).fill(0);
+  const p = new Array(n + 1).fill(0); const way = new Array(n + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    p[0] = i; let j0 = 0;
+    const minv = new Array(n + 1).fill(INF); const used = new Array(n + 1).fill(false);
+    do {
+      used[j0] = true; const i0 = p[j0]; let delta = INF; let j1 = 0;
+      for (let j = 1; j <= n; j++) {
+        if (used[j]) continue;
+        const cur = cost[i0 - 1][j - 1] - u[i0] - v[j];
+        if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+        if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+      }
+      for (let j = 0; j <= n; j++) {
+        if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else minv[j] -= delta;
+      }
+      j0 = j1;
+    } while (p[j0] !== 0);
+    do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+  }
+  const res = new Array(n);
+  for (let j = 1; j <= n; j++) res[p[j] - 1] = j - 1;
+  return res;
+}
+function swapPairs(from, to) {
+  const lightOut = []; const darkOut = []; // cells whose colour changes
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      if (from[r][c] === to[r][c]) continue;
+      (from[r][c] === 0 ? lightOut : darkOut).push([r, c]);
+    }
+  }
+  if (!lightOut.length) return [];
+  const cost = lightOut.map(([r1, c1]) =>
+    darkOut.map(([r2, c2]) => Math.hypot(r1 - r2, c1 - c2)));
+  const m = assign(cost);
+  return lightOut.map((a, i) => [...a, ...darkOut[m[i]]]);
+}
+function release() {
+  if (!level || swap || active.length) return;
+  let target; let pairs;
+  do { target = scrambled(); pairs = swapPairs(grid, target); }
+  while (!pairs.length);
+  document.body.classList.add('released');
+  hideSteer(); undoStack = [];
+  swap = { t0: performance.now(), pairs, target };
+  for (const [r1, c1, r2, c2] of pairs) {
+    ripple(ox + (c1 + c2) / 2 * CELL, oy + (r1 + r2) / 2 * CELL, false);
+  }
+  ripple(ox + (N - 1) / 2 * CELL, oy + (N - 1) / 2 * CELL); // one space ring
+  if (!raf) raf = requestAnimationFrame(frame);
+}
+function nextRelease(now) { // finish the swap when its time is up
+  if (swap && now - swap.t0 >= SWAP_MS) { grid = swap.target; swap = null; }
+}
+function drawSwap(now, d) {
+  if (!swap) return;
+  const u = Math.min(1, (now - swap.t0) / SWAP_MS);
+  const e = u * u * (3 - 2 * u); // ease in and out
+  const h = d / 2;
+  for (const [r1, c1, r2, c2] of swap.pairs) {
+    const ax = ox + c1 * CELL; const ay = oy + r1 * CELL;
+    const bx = ox + c2 * CELL; const by = oy + r2 * CELL;
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    const nx = -(by - ay) / len; const ny = (bx - ax) / len; // normal
+    const arc = Math.sin(Math.PI * e) * Math.min(CELL * 0.6, len * 0.25);
+    for (const [sx, sy, tx, ty, v, side] of [
+      [ax, ay, bx, by, 0, 1], [bx, by, ax, ay, 1, -1]]) {
+      const x = sx + (tx - sx) * e + nx * arc * side;
+      const y = sy + (ty - sy) * e + ny * arc * side;
+      ctx.drawImage(sprites[v], x - h, y - h, d, d);
+      drawHalo(x, y, d, RIM_ALWAYS);
+    }
+  }
+}
+document.getElementById('shuffle').addEventListener('click', release);
+
+// Player controls: tap a pearl to pick it as the pivot (it must have a
+// full 3x3 block around it, so not on the board's edge). Two down
+// arrows appear left and right of it, as on a steering wheel: the left
+// one turns the block anticlockwise, the right one clockwise. They
+// stay up for more turns; tapping elsewhere hides them.
+const PLAY_MS = 450;
+const steerL = document.getElementById('steerL');
+const steerR = document.getElementById('steerR');
+const wheel = document.getElementById('wheel');
+let pivot = null;
+// Wheel wiggle: on each turn the outer circle and arrows swing a little
+// with the turn, overshoot back, and settle (damped rotation).
+const WIGGLE_DEG = 16;
+let wiggleAnim = null;
+function wiggle(dir) {
+  const g = wheel.querySelector('.spin');
+  if (wiggleAnim) wiggleAnim.cancel();
+  const a = WIGGLE_DEG * dir;
+  wiggleAnim = g.animate([
+    { transform: 'rotate(0deg)' },
+    { transform: `rotate(${a}deg)`, offset: 0.25 },
+    { transform: `rotate(${-0.4 * a}deg)`, offset: 0.55 },
+    { transform: `rotate(${0.15 * a}deg)`, offset: 0.8 },
+    { transform: 'rotate(0deg)' },
+  ], { duration: 650, easing: 'ease-in-out' });
+}
+function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+function hideSteer() { // arrows glide back into the pivot and fade
+  if (pivot && ring) { ring.t1 = performance.now(); kick(); }
+  pivot = null;
+  steerL.classList.remove('on'); steerR.classList.remove('on');
+  wheel.classList.remove('on');
+}
+function showSteer(r, c) {
+  const was = pivot;
+  pivot = { r, c };
+  flash = { r, c, t0: performance.now() };
+  ring = { r, c, t0: performance.now(), t1: 0 };
+  if (!raf) raf = requestAnimationFrame(frame);
+  const x = ox + c * CELL; const y = oy + r * CELL;
+  wheel.style.left = `${x}px`; wheel.style.top = `${y}px`;
+  wheel.style.width = wheel.style.height = `${CELL * 2.4}px`;
+  // rim hugs the pivot pearl: 100 wheel units = 1 cell
+  wheel.querySelector('.rim').setAttribute('r', String(50 * SCALE - 2)); // stroke ends at the pearl's edge
+  if (was) { // moving to another pearl: a copy shrinks away at the old
+    // pearl while the wheel grows afresh at the new one
+    const ghost = wheel.cloneNode(true);
+    ghost.removeAttribute('id'); ghost.id = 'wheel-ghost';
+    ghost.style.left = `${ox + was.c * CELL}px`;
+    ghost.style.top = `${oy + was.r * CELL}px`;
+    wheel.after(ghost);
+    void ghost.getBoundingClientRect();
+    ghost.classList.remove('on');
+    setTimeout(() => ghost.remove(), 600);
+  }
+  wheel.style.transition = 'none'; wheel.classList.remove('on');
+  wheel.style.left = `${x}px`; wheel.style.top = `${y}px`;
+  void wheel.getBoundingClientRect(); wheel.style.transition = '';
+  wheel.classList.add('on');
+  for (const [el, side] of [[steerL, -1], [steerR, 1]]) {
+    // start inside the pearl, without gliding there first
+    el.style.transition = 'none'; el.classList.remove('on');
+    el.style.left = `${x}px`; el.style.top = `${y}px`;
+    el.style.width = el.style.height = `${CELL}px`; // arc radius = 1 cell
+    el.style.maxWidth = el.style.maxHeight = 'none';
+    el.style.setProperty('--dx', `${side * CELL}px`);
+    void el.offsetWidth; el.style.transition = '';
+    el.classList.add('on');
+  }
+}
+// Taps never wait: a twist still turning is finished at once (snapped
+// into place) and the new one starts, so arrows can be spammed.
+function turn(dir) {
+  if (!level || !pivot || swap || morph) return;
+  active.forEach(commit); active = [];
+  wiggle(dir);
+  ripple(ox + pivot.c * CELL, oy + pivot.r * CELL);
+  active.push({ ...pivot, dir, t0: performance.now(), ms: PLAY_MS });
+  undoStack.push({ r: pivot.r, c: pivot.c, dir });
+  if (!raf) raf = requestAnimationFrame(frame);
+}
+// Undo: turns the last player twist back (same block, other way), as
+// often as there are twists since the level opened or was released.
+// Taps never wait, like turn().
+let undoStack = [];
+function undo() {
+  if (!level || swap || !undoStack.length) return;
+  const u = undoStack.pop();
+  active.forEach(commit); active = [];
+  ripple(ox + u.c * CELL, oy + u.r * CELL);
+  active.push({ r: u.r, c: u.c, dir: -u.dir, t0: performance.now(), ms: PLAY_MS });
+  if (!raf) raf = requestAnimationFrame(frame);
+}
+document.getElementById('undo').addEventListener('pointerdown', (e) => {
+  e.preventDefault(); undo();
+});
+// pointerdown, not click: fires on touch at once, with no wait for a
+// possible double tap.
+steerL.addEventListener('pointerdown', (e) => { e.preventDefault(); turn(-1); });
+steerR.addEventListener('pointerdown', (e) => { e.preventDefault(); turn(1); });
+// Swipe on the wheel: a drag that starts within SWIPE_R cells of the
+// pivot turns the block once, in the direction the swipe goes around
+// the pivot (sign of the cross product of start offset and motion; on
+// screen, positive = clockwise). A short touch without motion is a tap
+// (select another pearl or hide the wheel).
+const SWIPE_R = 1.7;   // swipe area radius, in cells
+const SWIPE_MIN = 14;  // px of motion before a swipe counts
+let drag = null;
+function tapAt(x, y) {
+  const c = Math.round((x - ox) / CELL);
+  const r = Math.round((y - oy) / CELL);
+  const inner = r >= 1 && r <= N - 2 && c >= 1 && c <= N - 2;
+  const onPearl = Math.hypot(x - ox - c * CELL, y - oy - r * CELL) < CELL / 2;
+  if (inner && onPearl) showSteer(r, c); else hideSteer();
+}
+cv.addEventListener('pointerdown', (e) => {
+  if (!level || swap || morph) return;
+  const px = pivot && ox + pivot.c * CELL; const py = pivot && oy + pivot.r * CELL;
+  const onWheel = pivot && Math.hypot(e.clientX - px, e.clientY - py) < SWIPE_R * CELL;
+  drag = { x: e.clientX, y: e.clientY, px, py, onWheel, used: false };
+  try { cv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!drag || !drag.onWheel || drag.used) return;
+  const mx = e.clientX - drag.x; const my = e.clientY - drag.y;
+  if (Math.hypot(mx, my) < SWIPE_MIN) return;
+  let rx = drag.x - drag.px; let ry = drag.y - drag.py;
+  if (Math.hypot(rx, ry) < CELL * 0.25) { // started on the pivot itself:
+    rx = e.clientX - drag.px; ry = e.clientY - drag.py; // use where it went
+  }
+  const cross = rx * my - ry * mx;
+  drag.used = true;
+  if (Math.abs(cross) > 1e-6) turn(cross > 0 ? 1 : -1);
+});
+const endDrag = (e) => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.used && Math.hypot(e.clientX - d.x, e.clientY - d.y) < SWIPE_MIN) {
+    tapAt(d.x, d.y);
+  }
+};
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', () => { drag = null; });
+window.pearlsDebug.turn = turn;
+window.pearlsDebug.release = release;
+window.pearlsDebug.undo = undo;
+
+function openLevel(id) {
+  const lv = LEARN.find((l) => l.id === id);
+  if (!lv || level) return;
+  history.pushState({ level: id }, '');
+  // No black fade: the menu's dots stay, the board's dots grow into
+  // the level's pearls.
+  clearTimeout(timer);
+  active.forEach(commit); active = [];
+  menuGrid = { grid, rows, cols };
+  level = lv; ocean.clear();
+  if (window.tunnelDive) { // dive into the dark, all text hidden (12-09)
+    window.tunnelDive(true);
+    document.body.classList.add('diving'); clearTimeout(diveTimer);
+    diveTimer = setTimeout(() => document.body.classList.remove('diving'),
+      LEVEL_DELAY_MS);
+  }
+  swap = null; document.body.classList.remove('released'); hideSteer();
+  undoStack = [];
+  document.getElementById('levelname').textContent = lv.name;
+  document.body.classList.add('in-level');
+  build();
+  // the board appears only once the tunnel has dived into the dark
+  // (Grigory 12-09); LEVEL_DELAY_MS = 0 grows it at once
+  morph = { t0: performance.now() + (window.tunnelDive ? LEVEL_DELAY_MS : 0), dir: 1 };
+  kick();
+}
+function closeLevel() {
+  if (!level) return false;
+  if ((morph && morph.dir < 0) || leaving) return true;
+  // Way back (Grigory 12-09): first the level fades to darkness (text
+  // and board), then the tunnel zooms back out and the menu returns.
+  leaving = true; clearTimeout(diveTimer);
+  document.body.classList.add('diving', 'leaving'); hideSteer();
+  setTimeout(leaveLevel, EXIT_FADE_MS);
+  return true;
+}
+function leaveLevel() {
+  leaving = false;
+  // The pearls shrink back into dots, then the menu grid takes over.
+  active.forEach(commit); active = [];
+  if (swap) { grid = swap.target; swap = null; }
+  hideSteer(); ocean.clear();
+  document.body.classList.remove('released');
+  document.body.classList.remove('in-level');
+  if (window.tunnelDive) window.tunnelDive(false); // back out of the dark
+  // menu text returns once the tunnel is mostly back
+  diveTimer = setTimeout(() => document.body.classList.remove('diving'), 900);
+  // reversing mid-grow: start the shrink where its curve equals mg
+  const t0 = morph ? performance.now() - (1 - Math.cbrt(mg)) * MORPH_MS
+    : performance.now();
+  morph = { t0, dir: -1, done() {
+    level = null; swap = null; active = [];
+    if (menuGrid) ({ grid, rows, cols } = menuGrid);
+    build(); schedule();
+    document.body.classList.remove('leaving');
+  } };
+  kick();
+}
+sub.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-level]');
+  if (b) openLevel(b.dataset.level);
+});
+window.pearlsDebug.openLevel = openLevel;
+
+startMenu({
+  onPop: closeLevel,
+  onEnter(screen) {
+    clearTimeout(subTimer);
+    sub.innerHTML = '';
+    for (const it of SCREENS[screen] || []) {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.className = 'bubble'; b.dataset.level = it.id;
+      b.append(it.name); // no numbers (Grigory 12-09)
+      li.append(b); sub.append(li);
+    }
+    sub.getBoundingClientRect(); // start the fade from 0
+    subTimer = setTimeout(() => sub.classList.add('on'), 250);
+  },
+  onLeave() {
+    clearTimeout(subTimer);
+    sub.classList.remove('on');
+    subTimer = setTimeout(() => { sub.innerHTML = ''; }, 450);
+  },
+});
+
+// Shimmer overlay text (Grigory 12-09): each .bubble mirrors its text in
+// data-t for the ::after band; kept in sync as texts and menus change.
+function syncShimmer() {
+  for (const el of document.querySelectorAll('.bubble')) {
+    const t = el.innerText;
+    if (el.dataset.t !== t) el.dataset.t = t;
+  }
+}
+new MutationObserver(syncShimmer).observe(document.body,
+  { childList: true, subtree: true, characterData: true });
+syncShimmer();

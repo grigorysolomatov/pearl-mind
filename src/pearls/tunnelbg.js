@@ -1,0 +1,187 @@
+// Tunnel background (Grigory 12-09, option 2 of tunnel4-gallery.html,
+// calmed down): flying into a tunnel of round light and dark pearls,
+// 24 around, slowly rolling; now and then a 3x3 block makes a quarter
+// turn (the game's move) and the pearls stay where it put them.
+// Original code. TUNNEL tunes speed and how often moves happen.
+
+const TUNNEL = { N: 24, pal: 0, speed: 0.45, roll: (t) => 0.05 * t,
+  P: 2.6, M: 2, turn: 1.3, gain: 0.85, hl: 0.4 };
+const D = 64; // rows kept in the ring buffer
+const VS = `#version 300 es
+in vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }`;
+const FS = `#version 300 es
+precision highp float;
+uniform vec2 R; uniform float N, trav, roll, pal, gain, hl, zoom;
+uniform highp usampler2D cols;   // N x 64 pearl colours (ring of rows)
+uniform vec4 tw[3];              // turns: centre x, y, angle, glow
+out vec4 o;
+const vec3 PU = vec3(.533, 0., 1.), PK = vec3(1., 0., .533), LA = vec3(.78, .62, 1.);
+const float TAU = 6.2831853;
+float wrapx(float x) { return mod(x + N * .5, N) - N * .5; }
+vec3 colour(vec2 cell) {
+  uint k = texelFetch(cols, ivec2(int(mod(cell.x, N)), int(mod(cell.y, 64.))), 0).r;
+  if (pal < .5) return k == 0u ? vec3(1., .93, 1.) * .9 : PU * .55;
+  return k == 0u ? PU : (k == 1u ? LA * .8 : PK);
+}
+// a round pearl in its cell; its glow fades to nothing at the cell edge,
+// so a turning cell never shows a square
+float FW;  // one screen pixel in grid units, computed once per pixel
+vec3 orb(vec2 s, vec3 c) {
+  float d = length(s) - .36; float fw = FW;
+  float fill = smoothstep(fw, -fw, d);
+  float rim = smoothstep(fw, -fw, abs(d + .07) - .025);
+  float glow = exp(-max(d, 0.) * 12.) * smoothstep(.13, .0, d);
+  return c * (fill * .45 + rim * .65 + glow * .3);
+}
+void main() {
+  vec2 p = (gl_FragCoord.xy - .5 * R) / R.y * 2. * zoom;
+  float cr = cos(roll), sr = sin(roll); p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
+  float r = length(p);
+  FW = N / (TAU * max(r, 1e-3)) * 2. / R.y;
+  // log-polar: round pearls stay round at every depth
+  vec2 w = vec2(atan(p.y, p.x) / TAU * N, log(r + 1e-4) * N / TAU + trav);
+  vec3 col = vec3(0.);
+  vec2 cell = floor(w + .5);
+  bool moving = false;
+  for (int k = 0; k < 3; k++) {
+    if (tw[k].w < 0.) continue;
+    vec2 q = w - tw[k].xy; q.x = wrapx(q.x);
+    vec2 qc = cell - tw[k].xy; qc.x = wrapx(qc.x);
+    if (max(abs(qc.x), abs(qc.y)) < 1.5) moving = true;  // its pearl is turning
+    float a = tw[k].z, c = cos(a), s = sin(a);
+    vec2 qr = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
+    vec2 cc = floor(qr + .5);
+    if (max(abs(cc.x), abs(cc.y)) < 1.5)
+      col = max(col, orb(qr - cc, colour(tw[k].xy + cc)) * (1. + hl * tw[k].w));
+  }
+  if (!moving) col = max(col, orb(w - cell, colour(cell)));
+  col *= smoothstep(0., .45, r) * gain;
+  o = vec4(min(col, 1.), 1.);
+}`;
+const eio = (x) => { x = Math.min(1, Math.max(0, x));
+  return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2; };
+
+const mod = (a, n) => ((a % n) + n) % n;
+const at = (T, x, y) => T.data[mod(y, D) * T.N + mod(x, T.N)];
+const set = (T, x, y, v) => { T.data[mod(y, D) * T.N + mod(x, T.N)] = v; };
+function travAt(o, t) {
+  // negative: rows move outward from the centre = flying into the tunnel
+  if (!o.step) return -o.speed * t;
+  return -(Math.floor(t / o.P) + eio((t % o.P) / o.P / 0.4));
+}
+function frame(T, t, extra = 0) {
+  const { o, N, gl, U } = T; const trav = travAt(o, t) - extra;
+  const turnS = o.turn || 0.9;
+  // fresh random rows entering the visible depth range
+  const lo = Math.floor(Math.log(0.02) * N / (2 * Math.PI) + trav) - 3;
+  const hi = Math.ceil(Math.log(2.6) * N / (2 * Math.PI) + trav) + 3;
+  for (let y = lo; y <= hi; y++) {
+    if (T.rowOf[mod(y, D)] === y) continue;
+    T.rowOf[mod(y, D)] = y; T.dirty = true;
+    for (let x = 0; x < N; x++) {
+      const h = Math.random(); set(T, x, y, o.pal ? (h < 0.45 ? 0 : h < 0.75 ? 1 : 2) : (h < 0.5 ? 0 : 1));
+    }
+  }
+  // start a turn now and then, on a block at mid depth
+  if (t >= T.next && T.turns.length < o.M) {
+    const wy = Math.round(Math.log(0.55) * N / (2 * Math.PI) + trav + (Math.random() - 0.5) * 2);
+    for (let tries = 0; tries < 10; tries++) {
+      const cx = Math.floor(Math.random() * N);
+      const clash = T.turns.some((u) => Math.abs(mod(u.x - cx + N / 2, N) - N / 2) < 3
+        && Math.abs(u.y - wy) < 3);
+      if (!clash) { T.turns.push({ x: cx, y: wy, dir: Math.random() < 0.5 ? -1 : 1, t0: t }); break; }
+    }
+    T.next = o.step ? (Math.floor(t / o.P) + 1.45) * o.P : t + o.P / o.M * (0.7 + Math.random() * 0.6);
+  }
+  // finished turns move the pearls in the grid for good
+  T.turns = T.turns.filter((u) => {
+    if (t - u.t0 < turnS) return true;
+    const a = u.dir * Math.PI / 2; const c = Math.round(Math.cos(a)); const s = Math.round(Math.sin(a));
+    const old = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) old.push(at(T, u.x + dx, u.y + dy));
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const sx = c * dx - s * dy; const sy = s * dx + c * dy; // same map as the shader
+      set(T, u.x + dx, u.y + dy, old[(sy + 1) * 3 + (sx + 1)]);
+    }
+    T.dirty = true; return false;
+  });
+  if (T.dirty) {
+    gl.bindTexture(gl.TEXTURE_2D, T.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, N, D, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, T.data);
+    T.dirty = false;
+  }
+  const tw = new Float32Array(12).fill(-1);
+  T.turns.forEach((u, k) => {
+    const x = (t - u.t0) / turnS;
+    tw.set([u.x, u.y, u.dir * eio(x) * Math.PI / 2, Math.sin(Math.PI * Math.min(1, x))], k * 4);
+  });
+  gl.uniform4fv(U('tw'), tw);
+  gl.uniform1f(U('trav'), trav);
+  gl.uniform1f(U('roll'), o.roll ? o.roll(t) : 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+// Dive (Grigory 12-09): opening a level zooms the tunnel into its dark
+// centre until the screen is black; going back zooms out again.
+// DIVE_MS is the length of the dive; dive 0 = menus, 1 = dark.
+const DIVE_MS = 1400;
+let dive = 0, diveTo = 0, diveExtra = 0;
+const ease = (x) => x * x * (3 - 2 * x);
+
+export function startTunnelBg() {
+  const cv = document.createElement('canvas');
+  cv.id = 'bgshader'; cv.setAttribute('aria-hidden', 'true');
+  Object.assign(cv.style, { position: 'fixed', inset: '0', width: '100%',
+    height: '100%', zIndex: '-1', pointerEvents: 'none' });
+  const ocean = document.getElementById('ocean');
+  if (ocean) ocean.after(cv); else document.body.prepend(cv);
+  const gl = cv.getContext('webgl2');
+  if (!gl) return null;
+  const sh = (type, src) => { const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+      console.error('tunnelbg', gl.getShaderInfoLog(s));
+    return s; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+    gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'v');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = (n) => gl.getUniformLocation(pr, n);
+  const o = TUNNEL; const N = o.N;
+  gl.uniform1f(U('N'), N); gl.uniform1f(U('pal'), o.pal);
+  gl.uniform1f(U('hl'), o.hl); gl.uniform1f(U('gain'), o.gain);
+  gl.uniform1i(U('cols'), 0);
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  const T = { o, gl, pr, U, N, tex, data: new Uint8Array(N * D),
+    rowOf: new Array(D).fill(null), turns: [], next: 1, dirty: true };
+  const t0 = performance.now();
+  (function loop(now) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(innerWidth * dpr); const h = Math.round(innerHeight * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    gl.viewport(0, 0, w, h); gl.uniform2f(U('R'), w, h);
+    const dt = Math.min(0.05, (now - (loop.last || now)) / 1000); loop.last = now;
+    dive += Math.sign(diveTo - dive) * Math.min(Math.abs(diveTo - dive), dt * 1000 / DIVE_MS);
+    const e = ease(dive);
+    diveExtra += dt * 6 * e;                       // rush in while diving
+    gl.uniform1f(U('zoom'), Math.exp(-3.2 * e));   // the dark centre fills the screen
+    gl.uniform1f(U('gain'), o.gain * (1 - e));
+    if (dive < 1 || diveTo < 1) frame(T, (now - t0) / 1000, diveExtra);
+    else { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    requestAnimationFrame(loop);
+  })(t0);
+  window.tunnelDive = (on) => { diveTo = on ? 1 : 0; };
+  window.tunnelDiveLevel = () => dive;
+  window.tunnelOk = gl.getProgramParameter(pr, gl.LINK_STATUS);
+  window.tunnelTurns = () => T.turns.length;
+  return cv;
+}

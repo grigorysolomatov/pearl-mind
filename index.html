@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport"
+  content="width=device-width, initial-scale=1, maximum-scale=1,
+  user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Pearl Mind</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  html { background: #000000; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  /* Cinzel Decorative Bold (SIL Open Font License), self-hosted. */
+  @font-face { font-family: 'Cinzel Decorative'; font-weight: 700;
+    font-display: block;
+    src: url(fonts/cinzel-decorative-700-latin.woff2) format('woff2'); }
+  /* Text bubble, for all text in the game: a blurry, semi-transparent
+     patch of Sleipnyr pink (turquoise was rgba(40, 190, 170, 0.82), cyan was rgba(0, 184, 217, 0.82), pink was rgba(255, 0, 136, 0.72), yellow rgba(255, 214, 0, 0.9)) behind the words that fades out past
+     their edges. Add class="bubble" to any text element. */
+  .bubble { position: relative; isolation: isolate; }
+  /* Faint purple glow hugging each letter, like the menu dots' glow
+     (Grigory 12-09). */
+  /* Chroma drift (Grigory 12-09, option 7 of letters-gallery.html): a
+     pink and violet edge split that slowly breathes, over the glow.
+     CHROMA off: delete the animation line. */
+  @keyframes chroma {
+    from { text-shadow: 0 0 0 rgba(255, 0, 110, 0.85),
+      0 0 0 rgba(90, 40, 255, 0.85), 0 0 0.05em rgb(var(--glow, 136, 0, 255)),
+      0 0 0.12em rgb(var(--glow, 136, 0, 255)),
+      0 0 0.25em rgb(var(--glow, 136, 0, 255)),
+      0 0 0.45em rgba(var(--glow, 136, 0, 255), 0.8); }
+    to { text-shadow: -0.08em 0 0 rgba(255, 0, 110, 0.85),
+      0.08em 0 0 rgba(90, 40, 255, 0.85), 0 0 0.05em rgb(var(--glow, 136, 0, 255)),
+      0 0 0.12em rgb(var(--glow, 136, 0, 255)),
+      0 0 0.25em rgb(var(--glow, 136, 0, 255)),
+      0 0 0.45em rgba(var(--glow, 136, 0, 255), 0.8); } }
+  .bubble { text-shadow: 0 0 0.05em rgb(var(--glow, 136, 0, 255)),
+    0 0 0.12em rgb(var(--glow, 136, 0, 255)),
+    0 0 0.25em rgb(var(--glow, 136, 0, 255)),
+    0 0 0.45em rgba(var(--glow, 136, 0, 255), 0.8);
+    /* chroma drift (option 7) parked; restore: */
+    /* animation: chroma 2.25s ease-in-out infinite alternate; */ }
+  /* Shimmer (Grigory 12-09, option 2 of letters-gallery.html, as in
+     the preview): letters stay white with their purple glow; a band of
+     pink-white light sweeps across, lighting up the glow around the
+     letters. An overlay copy of the text (::after, text from data-t,
+     kept in sync by main.js) carries the bright glow, masked to a
+     moving band. SHIMMER off: delete this rule. */
+  @keyframes shimmer { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+    to { -webkit-mask-position: 0% 0; mask-position: 0% 0; } }
+  /* shimmer off (Grigory 12-09): delete the next line to restore */
+  .bubble::after { display: none !important; }
+  .bubble::after { content: attr(data-t); position: absolute; inset: -0.4em;
+    padding: 0.4em; box-sizing: border-box; white-space: pre-line;
+    color: rgba(255, 240, 255, 0.6); pointer-events: none;
+    text-shadow: 0 0 0.05em #fff, 0 0 0.12em #ffc8ff, 0 0 0.25em #ff9cff,
+      0 0 0.45em #ff80ff, 0 0 0.7em rgba(255, 120, 255, 0.8);
+    --band: linear-gradient(100deg, transparent 0%, transparent 38%,
+      #000 47%, #000 53%, transparent 62%, transparent 100%);
+    -webkit-mask-image: var(--band); mask-image: var(--band);
+    -webkit-mask-size: 300% 100%; mask-size: 300% 100%;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    animation: shimmer 4s linear infinite; }
+  /* no text backgrounds (Grigory 12-09 trial): delete to restore */
+  .bubble::before { display: none; }
+  .bubble::before { content: ''; position: absolute; z-index: -1;
+    /* Grigory 12-09: opaque behind the words, rounded, and one smooth
+       fade on every side: a solid rounded pill, blurred as a whole, so
+       there is no edge between the solid core and the fade. The pill
+       reaches past the text by more than the blur, so the words stay
+       on fully solid colour. */
+    inset: -0.3em -0.6em; border-radius: 0.9em;
+    /* semi-transparent purple as originally (0.78), rounded (Grigory
+       12-09; opaque purple and black tried) */
+    /* semi-transparent black trial (Grigory 12-09); purple was
+       rgba(var(--glow, 136, 0, 255), 0.78) */
+    background: rgba(0, 0, 0, 0.78);
+    filter: blur(0.18em); }
+  #title { position: fixed; left: 50%; transform: translateX(-50%);
+    top: 16vh; margin: 0; white-space: nowrap;
+    text-align: center; pointer-events: none; user-select: none;
+    font: 700 clamp(44px, 14vw, 92px)/1.0 'Cinzel Decorative', serif;
+    color: #fff; }
+  /* Start menu: three items under the title, same font, each on its
+     own pink bubble. A tap turns the item into the
+     screen's heading (src/pearls/menu.js). */
+  /* Lists: plain centred text where the order is free (start menu);
+     numbered and left-aligned where it matters (levels), the list as a
+     whole centred. */
+  #sub { left: 50%; transform: translateX(-50%); width: max-content;
+    align-items: center !important; } /* levels centred (Grigory 12-09; was flex-start) */
+  .mark { display: inline-block; min-width: 1.1em; margin-right: 0.25em;
+    text-align: right; opacity: 0.8; transition: opacity 650ms ease; }
+  .heading .mark { opacity: 0; }
+  #menu { position: fixed; left: 0; right: 0; top: 52vh; margin: 0;
+    padding: 0; list-style: none; display: flex; flex-direction: column;
+    align-items: center; gap: 4.5vh; }
+  #menu button { font: 700 clamp(28px, 8.5vw, 52px)/1.1
+      'Cinzel Decorative', serif;
+    color: #fff; background: none; border: 0; padding: 0.05em 0.3em;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transform-origin: center; }
+  /* Items inside a screen (e.g. Learn's levels): built by main.js,
+     fade in where the start menu was. */
+  #sub { position: fixed; top: 40vh; margin: 0;
+    padding: 0; list-style: none; display: flex; flex-direction: column;
+    align-items: center; gap: 4vh; }
+  #sub li { opacity: 0; transition: opacity 450ms ease; }
+  #sub.on li { opacity: 1; }
+  #sub button { font: 700 clamp(26px, 8vw, 46px)/1.1
+      'Cinzel Decorative', serif;
+    color: #fff; background: none; border: 0; padding: 0.05em 0.3em;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  /* Back button: bottom of every screen, hidden on the start menu. */
+  #back { position: fixed; left: 50%; bottom: 7vh;
+    transform: translateX(-50%); opacity: 0; pointer-events: none;
+    font: 700 clamp(24px, 7vw, 40px)/1.1 'Cinzel Decorative', serif;
+    color: #fff; background: none; border: 0; padding: 0.05em 0.3em;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  /* Level view: fade through black, menu text hidden, Back stays. */
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0;
+    pointer-events: none; transition: opacity 500ms ease; z-index: 5; }
+  #fade.on { opacity: 1; pointer-events: auto; }
+  body.in-level #title, body.in-level #menu, body.in-level #sub {
+    opacity: 0 !important; pointer-events: none !important; }
+  #back { z-index: 6; }
+  /* Dive (Grigory 12-09): while the tunnel dives into the dark, all
+     text fades out; the level's text and board emerge after it (main.js
+     removes .diving after LEVEL_DELAY_MS). Delete to undo. */
+  #title, #menu, #sub, #back, #levelhead, #shuffle, #undo {
+    transition: opacity 600ms ease; }
+  body.diving #title, body.diving #menu, body.diving #sub, body.diving #back,
+  body.diving #levelhead, body.diving #shuffle, body.diving #undo {
+    opacity: 0 !important; pointer-events: none !important;
+    transition: opacity 350ms ease !important; }
+  #pearls { transition: opacity 400ms ease; }
+  body.leaving #pearls { opacity: 0; }
+  /* Release (was Shuffle): text button right under a level's board (placed by
+     main.js), shown only inside a level. Not wired yet. */
+  #shuffle { position: fixed; left: 50%; transform: translateX(-50%);
+    opacity: 0; pointer-events: none; transition: opacity 450ms ease;
+    font: 700 clamp(24px, 7vw, 40px)/1.1 'Cinzel Decorative', serif;
+    color: #fff; background: none; border: 0; padding: 0.05em 0.3em;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  body.in-level #shuffle { opacity: 1; pointer-events: auto; }
+  body.in-level.released #shuffle { opacity: 0; pointer-events: none; }
+  /* Undo: text button in Release's spot under the board once the level
+     is released (Release is gone then); undoes the last twist. */
+  #undo { position: fixed; left: 50%; transform: translateX(-50%);
+    opacity: 0; pointer-events: none; transition: opacity 450ms ease;
+    font: 700 clamp(24px, 7vw, 40px)/1.1 'Cinzel Decorative', serif;
+    color: #fff; background: none; border: 0; padding: 0.05em 0.3em;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; user-select: none; }
+  body.in-level.released #undo { opacity: 1; pointer-events: auto; }
+  /* Steering arrows: appear left and right of the tapped pearl. Both
+     point down, like hands on a steering wheel: left = turn
+     anticlockwise, right = clockwise. */
+  /* They glide out from the tapped pearl to one pearl away (--dx set
+     by main.js) and glide back into it when hidden. */
+  .steer { position: fixed; z-index: 4; --dx: 0px;
+    transform: translate(-50%, -50%) translateX(0);
+    font: 700 clamp(30px, 9vw, 48px)/1 serif; color: #fff;
+    background: none; border: 0; padding: 0.15em 0.3em; opacity: 0;
+    pointer-events: none;
+    transition: opacity 320ms ease, transform 450ms cubic-bezier(.2,.8,.2,1),
+      scale 120ms ease;
+    -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  .steer { touch-action: manipulation; user-select: none; }
+  /* swipes replace the arrow taps: the triangles stay as hints only */
+  .steer, .steer.on { pointer-events: none !important; }
+  #pearls { touch-action: none; }
+  /* Plain white down-pointing triangles, no glow, so the pearl under
+     them stays visible. The button is larger than the triangle so it
+     is easy to hit. Hidden = shrunk into the pivot. */
+  .steer { width: 15vw; max-width: 64px; height: 15vw; max-height: 64px;
+    display: grid; place-items: center;
+    transform: translate(-50%, -50%) translateX(0) scale(0.3); }
+  /* Arrow: a down-pointing head on a short arc of the circle the block
+     turns along (incoming above, outgoing below). Glows white like the
+     selected pearl's rim; the glow hugs the lines only, no backdrop. */
+  .steer svg { width: 100%; height: 100%; overflow: visible;
+    filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px rgba(255,255,255,0.9))
+      drop-shadow(0 0 14px rgba(255,255,255,0.6)); }
+  .steer .arc { fill: none; stroke: #fff; stroke-width: 6;
+    stroke-linecap: round; }
+  .steer .head { fill: #fff; stroke: #fff; stroke-width: 2;
+    stroke-linejoin: round; }
+  #steerR svg { transform: scaleX(-1); } /* mirror: arc opens left */
+  .steer.on { opacity: 1; pointer-events: auto;
+    transform: translate(-50%, -50%) translateX(var(--dx)) scale(1); }
+  .steer:active { scale: 0.9; }
+  /* Level header: the game's name as a logo, the level's name under
+     it. Shown only inside a level. */
+  #levelhead { position: fixed; left: 50%; top: 4vh;
+    transform: translate(-50%, -50%); margin: 0; text-align: center;
+    white-space: nowrap; color: #fff; opacity: 0; pointer-events: none;
+    font-family: 'Cinzel Decorative', serif; font-weight: 700; }
+  #levelhead .logo { display: block; font-size: clamp(30px, 9vw, 54px);
+    line-height: 1.1; }
+  #levelhead .sub { display: inline-block; margin-top: 0.5em;
+    font-size: clamp(20px, 6vw, 32px); line-height: 1.1; }
+  body.in-level #levelhead { opacity: 1; }
+  /* Wheel: a full glowing white circle through the two arrow spots
+     (radius one pearl), with down-pointing triangles where it can be
+     touched to turn left or right. Grows out of the pivot, shrinks
+     back. The .steer buttons are now invisible tap targets on it. */
+  #wheel, #wheel-ghost { position: fixed; z-index: 3; pointer-events: none;
+    overflow: visible; opacity: 0;
+    transform: translate(-50%, -50%) scale(0);
+    /* hiding: shrink into the pearl (ease-in), fade only at the end */
+    transition: transform 380ms cubic-bezier(.5,0,.75,0),
+      opacity 120ms ease 260ms;
+    filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px rgba(255,255,255,0.9))
+      drop-shadow(0 0 14px rgba(255,255,255,0.6)); }
+  #wheel.on, #wheel-ghost.on { opacity: 1; transform: translate(-50%, -50%) scale(1);
+    /* showing: visible at once, grows out of the pearl and settles */
+    transition: transform 480ms cubic-bezier(.2,.9,.3,1), opacity 90ms ease; }
+  #wheel circle, #wheel-ghost circle { fill: none; stroke: #fff; stroke-width: 5; }
+  #wheel .rim, #wheel-ghost .rim { stroke-width: 4; }
+  /* outer circle + arrows wiggle on each turn (main.js) */
+  #wheel .spin { transform-box: fill-box; transform-origin: center; }
+  #wheel path, #wheel-ghost path { fill: #fff; stroke: #fff; stroke-width: 3;
+    stroke-linejoin: round; }
+  .steer, .steer.on { opacity: 0 !important; }
+  .steer.on { opacity: 0.001 !important; }
+  /* Grigory 12-09: no triangles on the wheel for now (delete to restore) */
+  #wheel path, #wheel-ghost path { display: none; }
+</style>
+</head>
+<body>
+<canvas id="pearls" aria-hidden="true"></canvas>
+<h1 id="title" class="bubble">Pearl<br>Mind</h1>
+<ul id="menu">
+  <li><button class="bubble" data-go="learn">Learn</button></li>
+  <li><button class="bubble" data-go="play">Play</button></li>
+  <li><button class="bubble" data-go="daily">Daily</button></li>
+</ul>
+<ul id="sub"></ul>
+<header id="levelhead"><span class="logo bubble">Pearl Mind</span>
+  <span class="sub bubble" id="levelname"></span></header>
+<button id="shuffle" class="bubble">Release</button>
+<button id="steerL" class="steer" aria-label="Turn left"></button>
+<button id="steerR" class="steer" aria-label="Turn right"></button>
+<svg id="wheel" viewBox="-120 -120 240 240" aria-hidden="true">
+  <g class="spin"><circle r="100"/>
+  <path d="M -122 -14 L -78 -14 L -100 20 Z"/>
+  <path d="M 78 -14 L 122 -14 L 100 20 Z"/></g>
+  <circle class="rim" r="44"/></svg>
+<div id="fade"></div>
+<button id="undo" class="bubble">Undo</button>
+<button id="back" class="bubble">Back</button>
+<script type="module" src="src/pearls/main.js?v=back1"></script>
+</body>
+</html>
