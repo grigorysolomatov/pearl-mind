@@ -10,7 +10,7 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=ddf9';
 import { glowColor, CYCLE } from './hue.js?v=purple2';
-import { SCREENS, LEARN } from './levels.js?v=one1';
+import { SCREENS, LEARN } from './levels.js?v=head1';
 
 const PAL = palette();
 const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
@@ -599,11 +599,12 @@ function buildLevel() {
   // Solution first, Undo under it (Grigory 12-09; was Undo first)
   document.getElementById('peek').style.top =
     `${oy + (N - 1) * CELL + CELL * 0.75}px`;
+  const slot = HEAD_PAIR ? 0 : 1.5; // no Solution: Undo moves up
   document.getElementById('undo').style.top =
-    `${oy + (N - 1) * CELL + CELL * 0.75 + 1.5 * parseFloat(
+    `${oy + (N - 1) * CELL + CELL * 0.75 + slot * parseFloat(
       getComputedStyle(document.getElementById('undo')).fontSize)}px`;
   document.getElementById('submit').style.top =
-    `${oy + (N - 1) * CELL + CELL * 0.75 + 3 * parseFloat(
+    `${oy + (N - 1) * CELL + CELL * 0.75 + (slot + 1.5) * parseFloat(
       getComputedStyle(document.getElementById('undo')).fontSize)}px`;
   solved = pic(level.target || level.pattern); peekOn = 0; peekA = 0;
   sprites = PEARLS.map((p) => pearl(p, CELL * SCALE));
@@ -965,6 +966,10 @@ window.pearlsDebug.board = () => ({ ox, oy, CELL, pivot, undo: undoStack.length,
   active: active.map((x) => ({ ang: x.ang, to: x.to, dir: x.dir })) });
 
 const NO_RELEASE = true;
+// No Solution button: the header shows start = target instead
+// (Grigory 12-09). HEAD_PAIR = false brings back name + Solution.
+const HEAD_PAIR = true;
+if (HEAD_PAIR) document.documentElement.classList.add('head-pair');
 // A tiny board for the level list: purple pearls, white picture.
 function thumb(pts) {
   const t = document.createElement('span'); t.className = 'thumb';
@@ -998,7 +1003,15 @@ function openLevel(id) {
   // brings the Release (random shuffle) button back.
   if (NO_RELEASE) document.body.classList.add('released');
   undoStack = []; syncUndo();
-  document.getElementById('levelname').textContent = lv.name;
+  // Header shows start = target instead of the level name (Grigory
+  // 12-09); levels without pictures keep their name.
+  const ln = document.getElementById('levelname'); ln.textContent = '';
+  if (HEAD_PAIR && lv.start && lv.target) {
+    const eq = document.createElement('span'); eq.className = 'eq bubble';
+    eq.dataset.t = '='; eq.textContent = '=';
+    ln.append(thumb(lv.start), eq, thumb(lv.target));
+    ln.classList.add('pair');
+  } else { ln.textContent = lv.name; ln.classList.remove('pair'); }
   document.body.classList.add('in-level');
   build();
   if (morphMode()) { morph = null; mg = 1; flyIn(); return; }

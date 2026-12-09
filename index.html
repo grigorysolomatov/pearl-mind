@@ -247,6 +247,20 @@
   #levelhead .sub { display: inline-block; margin-top: 0.5em;
     font-size: clamp(20px, 6vw, 32px); line-height: 1.1; }
   body.in-level #levelhead { opacity: 1; }
+  /* start = target in the header, same look as the Learn list (12-09) */
+  #levelhead .sub.pair { display: inline-flex; align-items: center;
+    gap: 0.35em; }
+  #levelhead .thumb, #sub .thumb { display: grid;
+    grid-template-columns: repeat(7, 1fr); aspect-ratio: 1; gap: 2px;
+    padding: 5px; border-radius: 8px; background: #000;
+    box-shadow: 0 0 18px 6px rgba(150,40,220,.55),
+      0 0 4px 1px rgba(200,120,255,.6); }
+  #levelhead .thumb { width: clamp(56px, 15vw, 84px); }
+  #levelhead .thumb i { border-radius: 50%; background: #4a1574; }
+  #levelhead .thumb i.w { background: #f4f0f8;
+    box-shadow: 0 0 6px rgba(255,255,255,.5); }
+  #levelhead .eq { font: 700 clamp(44px, 13vw, 70px)/1 'Cinzel Decorative', serif; }
+  html.head-pair #peek { display: none; }
   /* Wheel: a full glowing white circle through the two arrow spots
      (radius one pearl), with down-pointing triangles where it can be
      touched to turn left or right. Grows out of the pivot, shrinks
@@ -298,6 +312,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=undo2"></script>
+<script type="module" src="src/pearls/main.js?v=head1"></script>
 </body>
 </html>
