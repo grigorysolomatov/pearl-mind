@@ -593,6 +593,7 @@ function buildLevel() {
   // The header is centred in the space above the board.
   document.getElementById('levelhead').style.top =
     `${(oy - CELL / 2) / 2}px`;
+  requestAnimationFrame(centreHeadPair);
   // Release sits just below the board's last row.
   document.getElementById('shuffle').style.top =
     `${oy + (N - 1) * CELL + CELL * 0.75}px`;
@@ -969,6 +970,19 @@ const NO_RELEASE = true;
 // No Solution button: the header shows start = target instead
 // (Grigory 12-09). HEAD_PAIR = false brings back name + Solution.
 const HEAD_PAIR = true;
+// The start = target pair sits midway between the "Pearl Mind" title
+// and the board's top edge (Grigory 12-09). Only shifts the pair.
+function centreHeadPair() {
+  const ln = document.getElementById('levelname');
+  ln.style.transform = '';
+  if (!level || !ln.classList.contains('pair')) return;
+  const lb = document.querySelector('#levelhead .logo')
+    .getBoundingClientRect().bottom;
+  const r = ln.getBoundingClientRect();
+  const bt = oy - CELL / 2;
+  const want = lb + (bt - lb - r.height) / 2;
+  ln.style.transform = `translateY(${Math.max(lb - r.top, want - r.top)}px)`;
+}
 if (HEAD_PAIR) document.documentElement.classList.add('head-pair');
 // A tiny board for the level list: purple pearls, white picture.
 function thumb(pts) {
@@ -1012,6 +1026,7 @@ function openLevel(id) {
     ln.append(thumb(lv.start), eq, thumb(lv.target));
     ln.classList.add('pair');
   } else { ln.textContent = lv.name; ln.classList.remove('pair'); }
+  requestAnimationFrame(centreHeadPair);
   document.body.classList.add('in-level');
   build();
   if (morphMode()) { morph = null; mg = 1; flyIn(); return; }
