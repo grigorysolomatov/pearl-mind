@@ -74,9 +74,12 @@ function frame(T, t, extra = 0) {
   const { o, N, gl, U } = T; const vt = T.vt; const trav = travAt(o, vt) - extra;
   T.trav = trav; T.roll = o.roll ? o.roll(vt) : 0;
   const turnS = o.turn || 0.9;
-  // fresh random rows entering the visible depth range
-  const lo = Math.floor(Math.log(0.02) * N / (2 * Math.PI) + trav) - 3;
-  const hi = Math.ceil(Math.log(2.6) * N / (2 * Math.PI) + trav) + 3;
+  // fresh random rows entering the visible depth range; the range
+  // follows the dive zoom, otherwise rows seen deep in the dive were
+  // filled late and their pearls changed colour on screen (fix 12-09)
+  const z = T.zoom || 1;
+  const lo = Math.floor(Math.log(0.02 * z) * N / (2 * Math.PI) + trav) - 3;
+  const hi = Math.ceil(Math.log(2.6 * z) * N / (2 * Math.PI) + trav) + 3;
   for (let y = lo; y <= hi; y++) {
     if (T.rowOf[mod(y, D)] === y) continue;
     T.rowOf[mod(y, D)] = y; T.dirty = true;
@@ -220,6 +223,7 @@ export function startTunnelBg() {
     T.vt += dt * T.sp;
     fade.v += Math.sign(fade.to - fade.v)
       * Math.min(Math.abs(fade.to - fade.v), dt * 1000 / fade.ms);
+    T.zoom = Math.exp(-3.2 * e);
     gl.uniform1f(U('zoom'), Math.exp(-3.2 * e));   // the dark centre fills the screen
     gl.uniform1f(U('gain'), o.gain * (1 - e) * ease(fade.v));
     if ((dive < 1 || diveTo < 1) && (fade.v > 0 || fade.to > 0 || T.sp > 0))
