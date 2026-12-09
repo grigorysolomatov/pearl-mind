@@ -371,6 +371,7 @@ function draw(now) {
     }
   }
   drawSwap(now, d);
+  drawPeek(now, d);
   // (the pivot's white rim is now part of the wheel UI, see #wheel .rim)
 }
 
@@ -458,6 +459,7 @@ function frame(now) {
   }
   // Keep animating while twists run or ripples still light the rims.
   if (CYCLE || morph || fly || active.length || swap || flash || ring
+    || peekA !== peekOn
     || ocean.live(now / 1000) || warp.live(now)) {
     raf = requestAnimationFrame(frame);
   }
@@ -512,6 +514,39 @@ const sub = document.getElementById('sub');
 let subTimer = 0;
 // A level: fade to black, show its unshuffled 7x7 board (the pattern's
 // points as light pearls on dark), fade back in. Back reverses it.
+// Solution peek (Grigory 12-09): while the button is held, the solved
+// board cross-fades in over the live one (only cells that differ).
+let solved = null; let peekOn = 0; let peekA = 0; let peekT = 0;
+const PEEK_MS = 220;
+function drawPeek(now, d) {
+  if (peekA !== peekOn) {
+    const dt = Math.min(100, now - (peekT || now)) / PEEK_MS;
+    peekA = peekOn > peekA ? Math.min(1, peekA + dt) : Math.max(0, peekA - dt);
+    peekT = peekA === peekOn ? 0 : now;
+  }
+  if (!peekA || !solved || !level) return;
+  const e = peekA * peekA * (3 - 2 * peekA); const h = d / 2;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    if (grid[r][c] === solved[r][c]) continue;
+    const x = ox + c * CELL; const y = oy + r * CELL;
+    ctx.globalAlpha = e; ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(x, y, CELL * 0.5, 0, 2 * Math.PI); ctx.fill();
+    ctx.drawImage(sprites[solved[r][c]], x - h, y - h, d, d);
+  }
+  ctx.globalAlpha = 1;
+}
+const peekBtn = document.getElementById('peek');
+const peek = (on) => (e) => {
+  e.preventDefault();
+  if (on && !level) return;
+  peekOn = on ? 1 : 0; peekT = performance.now(); kick();
+  if (on) { try { peekBtn.setPointerCapture(e.pointerId); } catch (_) { /* */ } }
+};
+peekBtn.addEventListener('pointerdown', peek(true));
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  peekBtn.addEventListener(ev, peek(false));
+}
+peekBtn.addEventListener('contextmenu', (e) => e.preventDefault());
 const fadeEl = document.getElementById('fade');
 const FADE_MS = 500;
 let menuGrid = null; // the menu's pearls, restored on the way back
@@ -531,6 +566,9 @@ function buildLevel() {
     `${oy + (N - 1) * CELL + CELL * 0.75}px`;
   document.getElementById('undo').style.top =
     `${oy + (N - 1) * CELL + CELL * 0.75}px`;
+  document.getElementById('peek').style.top =
+    `${oy + (N - 1) * CELL + CELL * 0.75}px`;
+  solved = grid.map((row) => row.slice()); peekOn = 0; peekA = 0;
   sprites = PEARLS.map((p) => pearl(p, CELL * SCALE));
   halo = haloSprite(CELL * SCALE);
   flashHalo = haloSprite(CELL * SCALE, [255, 255, 255]);

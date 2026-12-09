@@ -129,10 +129,11 @@
   /* Dive (Grigory 12-09): while the tunnel dives into the dark, all
      text fades out; the level's text and board emerge after it (main.js
      removes .diving after LEVEL_DELAY_MS). Delete to undo. */
-  #title, #menu, #sub, #back, #levelhead, #shuffle, #undo {
+  #title, #menu, #sub, #back, #levelhead, #shuffle, #undo, #peek {
     transition: opacity 600ms ease; }
   body.diving #title, body.diving #menu, body.diving #sub, body.diving #back,
-  body.diving #levelhead, body.diving #shuffle, body.diving #undo {
+  body.diving #levelhead, body.diving #shuffle, body.diving #undo,
+  body.diving #peek {
     opacity: 0 !important; pointer-events: none !important;
     transition: opacity 350ms ease !important; }
   #pearls { transition: opacity 400ms ease; }
@@ -155,6 +156,19 @@
     cursor: pointer; -webkit-tap-highlight-color: transparent;
     touch-action: manipulation; user-select: none; }
   body.in-level.released #undo { opacity: 1; pointer-events: auto; }
+  /* Solution peek (Grigory 12-09, name to be decided): hold to see the
+     solved board over the live one. Shares the row under the board
+     with Undo once released: Undo left, this right. */
+  #peek { position: fixed; transform: translateX(-50%);
+    opacity: 0; pointer-events: none; transition: opacity 450ms ease;
+    font: 700 clamp(24px, 7vw, 40px)/1.1 'Cinzel Decorative', serif;
+    color: #fff; background: none; border: 0; padding: 0.05em 0.3em;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none; }
+  body.in-level.released #peek { opacity: 1; pointer-events: auto; }
+  body.in-level.released #undo { left: 30%; }
+  #peek { left: 70%; }
   /* Steering arrows: appear left and right of the tapped pearl. Both
      point down, like hands on a steering wheel: left = turn
      anticlockwise, right = clockwise. */
@@ -251,7 +265,8 @@
   <circle class="rim" r="44"/></svg>
 <div id="fade"></div>
 <button id="undo" class="bubble">Undo</button>
+<button id="peek" class="bubble">Solution</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=drag2"></script>
+<script type="module" src="src/pearls/main.js?v=peek1"></script>
 </body>
 </html>
