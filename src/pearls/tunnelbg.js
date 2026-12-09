@@ -203,7 +203,7 @@ export function startTunnelBg() {
     rowOf: new Array(D).fill(null), turns: [], next: 1, dirty: true,
     vt: 0, sp: 1, trav: 0, roll: 0 };
   const t0 = performance.now();
-  (function loop(now) {
+  function loop(now) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.round(innerWidth * dpr); const h = Math.round(innerHeight * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -225,8 +225,10 @@ export function startTunnelBg() {
     if ((dive < 1 || diveTo < 1) && (fade.v > 0 || fade.to > 0 || T.sp > 0))
       frame(T, (now - t0) / 1000, diveExtra);
     else { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    loop.t = (now - t0) / 1000;
     requestAnimationFrame(loop);
-  })(t0);
+  }
+  loop(t0);
   window.tunnelDive = (on) => { diveTo = on ? 1 : 0; };
   // Level morph hooks (Grigory 12-09): stop/start the flight, fade the
   // tunnel, list the visible balls, hide cells (drawn by the game
@@ -245,6 +247,15 @@ export function startTunnelBg() {
   window.tunnelShow = (cells, ks) => {
     cells.forEach(([x, y], i) => set(T, x, y, ks[i]));
     T.dirty = true;
+  };
+  // Way back after a dive (Grigory 12-09): jump from the dark dive
+  // straight to a stopped, unzoomed, invisible tunnel, ready for the
+  // board's balls to fly back into it.
+  window.tunnelFromDark = () => {
+    dive = 0; diveTo = 0; run.u = 0; run.to = 0; T.sp = 0;
+    fade.v = 0; fade.to = 0;
+    gl.uniform1f(U('zoom'), 1); gl.uniform1f(U('gain'), 0);
+    frame(T, loop.t || 0, diveExtra);  // positions for tunnelBalls()
   };
   window.tunnelDiveLevel = () => dive;
   window.tunnelOk = gl.getProgramParameter(pr, gl.LINK_STATUS);

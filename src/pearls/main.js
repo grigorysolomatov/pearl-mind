@@ -44,7 +44,7 @@ const ocean = startOcean();
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=tn3')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=tn4')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -195,7 +195,8 @@ const LEVEL_DELAY_MS = 1300; // wait for the tunnel dive (DIVE_MS 1400)
 // Level transition (Grigory 12-09): 'morph' = the tunnel stops, all but
 // 49 of its balls fade out and those 49 fly into the level's board (and
 // back out on the way back); 'dive' = the earlier zoom into the dark.
-const LEVEL_TRANSITION = 'morph';
+// 12-09 later: he chose dive in, rebuild out ('dive-morph').
+const LEVEL_TRANSITION = 'dive-morph'; // 'morph' | 'dive' | 'dive-morph'
 const STOP_MS = 600;     // tunnel eases to a stop
 const FLY_MS = 1300;     // one ball's flight
 const FLY_STAGGER = 220; // centre balls leave first, the rim up to this late
@@ -204,6 +205,8 @@ const RESTART_MS = 1800; // tunnel speeds back up after the way back
 let fly = null; // { t0, dir, items: [{ cx, cy, r, c, v, delay }] }
 let trans = 0; // a morph transition runs (+1 in, -1 out): input blocked
 const morphMode = () => LEVEL_TRANSITION === 'morph' && !!window.tunnelBalls;
+// way back rebuilds the tunnel from the board (also after a dive)
+const morphOut = () => LEVEL_TRANSITION !== 'dive' && !!window.tunnelBalls;
 let pendingClose = false; // Back during the way in: close after it
 let hidden = null; // tunnel cells lent to the board: [[cx, cy], ...]
 const eio3 = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
@@ -835,6 +838,7 @@ function closeLevel() {
     return true;
   }
   if ((morph && morph.dir < 0) || leaving) return true;
+  if (morphOut() && window.tunnelFromDark) { rebuildOut(); return true; }
   // Way back (Grigory 12-09): first the level fades to darkness (text
   // and board), then the tunnel zooms back out and the menu returns.
   leaving = true; clearTimeout(diveTimer);
@@ -950,6 +954,20 @@ function flyIn() {
     }, flyEnd());
   };
   setTimeout(go, STOP_MS);
+}
+// Way back after a dive: the board's 49 balls fly out of the dark into
+// 49 matching balls of a stopped tunnel, the rest fade in around them,
+// then the tunnel speeds up (flyOut with fresh targets).
+function rebuildOut() {
+  morph = null; mg = 1;
+  window.tunnelFromDark();
+  // pick targets from the board's current colours
+  active.forEach(commit); active = [];
+  if (swap) { grid = swap.target; swap = null; }
+  const items = pickBalls();
+  hidden = items.map((it) => [it.cx, it.cy]);
+  window.tunnelHide(hidden);
+  flyOut();
 }
 function flyOut() {
   trans = -1; pendingClose = false;
