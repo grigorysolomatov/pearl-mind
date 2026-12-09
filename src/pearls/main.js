@@ -1228,3 +1228,41 @@ function syncShimmer() {
 new MutationObserver(syncShimmer).observe(document.body,
   { childList: true, subtree: true, characterData: true });
 syncShimmer();
+
+// Hover pop (Grigory 12-09): menu items, level pairs and in-level
+// buttons scale up a little on hover (or while a finger is down) and
+// back on leave, with cubic easing. Uses the separate CSS `scale`
+// property via Web Animations, so the items' own transform / opacity
+// transitions are untouched. HOVER_POP = false turns it off.
+const HOVER_POP = true;
+const POP_SEL = '#menu button, #sub button, #back, #undo, #peek, #submit';
+const POP_SCALE = 1.1;
+if (HOVER_POP) {
+  const pop = (el, on) => {
+    const cur = getComputedStyle(el).scale;
+    const from = cur === 'none' ? 1 : parseFloat(cur);
+    el.getAnimations().forEach((a) => { if (a.id === 'pop') a.cancel(); });
+    const a = el.animate([{ scale: from }, { scale: on ? POP_SCALE : 1 }], {
+      duration: on ? 220 : 280, fill: 'forwards',
+      easing: on ? 'cubic-bezier(.33,1,.68,1)' // ease-out cubic
+                 : 'cubic-bezier(.65,0,.35,1)', // ease-in-out cubic
+    });
+    a.id = 'pop';
+  };
+  const target = (e) => e.target.closest && e.target.closest(POP_SEL);
+  document.addEventListener('pointerover', (e) => {
+    const el = target(e);
+    if (el && e.pointerType === 'mouse' && !el.contains(e.relatedTarget)) pop(el, true);
+  });
+  document.addEventListener('pointerout', (e) => {
+    const el = target(e);
+    if (el && e.pointerType === 'mouse' && !el.contains(e.relatedTarget)) pop(el, false);
+  });
+  document.addEventListener('pointerdown', (e) => {
+    const el = target(e);
+    if (!el || e.pointerType === 'mouse') return;
+    pop(el, true);
+    const up = () => { pop(el, false); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+}
