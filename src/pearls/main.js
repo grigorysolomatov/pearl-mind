@@ -10,7 +10,7 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=ddf9';
 import { glowColor, CYCLE } from './hue.js?v=purple2';
-import { SCREENS, LEARN } from './levels.js?v=pair1';
+import { SCREENS, LEARN } from './levels.js?v=one1';
 
 const PAL = palette();
 const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');

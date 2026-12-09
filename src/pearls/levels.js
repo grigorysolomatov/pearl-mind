@@ -7,6 +7,10 @@ const row = (r) => [-3, -2, -1, 0, 1, 2, 3].map((c) => [r, c]);
 export const LEARN = [
   { id: 'line', name: 'Line', // one turn: vertical to horizontal
     start: [[-1, 0], [0, 0], [1, 0]], target: [[0, -1], [0, 0], [0, 1]] },
+];
+// Parked (Grigory 12-09: Learn keeps only Line for now); add back to
+// LEARN to restore.
+export const PARKED = [
   { id: 'corner', name: 'Corner', // a dot walks across the board
     start: [[-3, -3]], target: [[3, 3]] },
   { id: 'infinity', name: 'Infinity', // a whole column becomes a row
