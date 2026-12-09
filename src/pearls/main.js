@@ -558,6 +558,21 @@ function buildLevel() {
   const m = (N - 1) / 2;
   for (const [dr, dc] of level.pattern) grid[m + dr][m + dc] = 0;
   ox = (W - (N - 1) * CELL) / 2; oy = (H - (N - 1) * CELL) / 2;
+  { // fit header, board, Undo + Solution and Back (short screens):
+    // lift the board, and shrink it if the header would be cut off
+    const fs = parseFloat(getComputedStyle(
+      document.getElementById('undo')).fontSize);
+    const backTop = document.getElementById('back').getBoundingClientRect().top;
+    const headH = document.getElementById('levelhead')
+      .getBoundingClientRect().height;
+    for (let k = 0; k < 30; k++) {
+      ox = (W - (N - 1) * CELL) / 2; oy = (H - (N - 1) * CELL) / 2;
+      const listEnd = oy + (N - 1) * CELL + CELL * 0.75 + 2.7 * fs;
+      const lift = Math.max(0, listEnd + 0.4 * fs - backTop);
+      if (oy - lift - CELL / 2 >= headH + 8) { oy -= lift; break; }
+      CELL *= 0.95;
+    }
+  }
   // The header is centred in the space above the board.
   document.getElementById('levelhead').style.top =
     `${(oy - CELL / 2) / 2}px`;
@@ -566,8 +581,10 @@ function buildLevel() {
     `${oy + (N - 1) * CELL + CELL * 0.75}px`;
   document.getElementById('undo').style.top =
     `${oy + (N - 1) * CELL + CELL * 0.75}px`;
+  // Solution sits one line under Undo (vertical list, 12-09)
   document.getElementById('peek').style.top =
-    `${oy + (N - 1) * CELL + CELL * 0.75}px`;
+    `${oy + (N - 1) * CELL + CELL * 0.75 + 1.5 * parseFloat(
+      getComputedStyle(document.getElementById('undo')).fontSize)}px`;
   solved = grid.map((row) => row.slice()); peekOn = 0; peekA = 0;
   sprites = PEARLS.map((p) => pearl(p, CELL * SCALE));
   halo = haloSprite(CELL * SCALE);

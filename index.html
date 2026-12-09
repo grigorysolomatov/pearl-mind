@@ -158,7 +158,7 @@
   body.in-level.released #undo { opacity: 1; pointer-events: auto; }
   /* Solution peek (Grigory 12-09, name to be decided): hold to see the
      solved board over the live one. Shares the row under the board
-     with Undo once released: Undo left, this right. */
+     with Undo once released: a vertical list, Undo on top. */
   #peek { position: fixed; transform: translateX(-50%);
     opacity: 0; pointer-events: none; transition: opacity 450ms ease;
     font: 700 clamp(24px, 7vw, 40px)/1.1 'Cinzel Decorative', serif;
@@ -167,8 +167,7 @@
     touch-action: none; user-select: none; -webkit-user-select: none;
     -webkit-touch-callout: none; }
   body.in-level.released #peek { opacity: 1; pointer-events: auto; }
-  body.in-level.released #undo { left: 30%; }
-  #peek { left: 70%; }
+  #peek { left: 50%; } /* stacked under Undo (Grigory 12-09) */
   /* Steering arrows: appear left and right of the tapped pearl. Both
      point down, like hands on a steering wheel: left = turn
      anticlockwise, right = clockwise. */
@@ -267,6 +266,6 @@
 <button id="undo" class="bubble">Undo</button>
 <button id="peek" class="bubble">Solution</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=peek1"></script>
+<script type="module" src="src/pearls/main.js?v=peek2"></script>
 </body>
 </html>
