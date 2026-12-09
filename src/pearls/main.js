@@ -995,7 +995,62 @@ function thumb(pts) {
   }
   return t;
 }
+// Level label flight (Grigory 12-09): the start = target pair does not
+// fade with the menu; a copy glides from the Learn list to the level
+// header during the dive, and back again on the way out. The real
+// destination stays hidden until the copy lands on it, then they swap.
+// LABEL_FLY = false brings back the plain fade.
+const LABEL_FLY = true;
+const LABEL_FLY_MS = 1300;
+let flyer = null;
+function pairBox(el) { // union of the pair's parts, on screen
+  const rs = [...el.children].map((c) => c.getBoundingClientRect());
+  const l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
+  return { l, t, w: Math.max(...rs.map((r) => r.right)) - l,
+    h: Math.max(...rs.map((r) => r.bottom)) - t };
+}
+function endFlyer() {
+  if (!flyer) return;
+  clearInterval(flyer.poll); clearTimeout(flyer.safety);
+  flyer.dest.style.visibility = ''; flyer.el.remove(); flyer = null;
+}
+// from, to: elements whose children are thumb, '=', thumb
+function labelFly(from, to) {
+  endFlyer();
+  if (!LABEL_FLY || !from || !to || !from.children.length) return;
+  const a = pairBox(from);
+  const el = document.createElement('div'); el.id = 'labelfly';
+  for (const c of from.children) {
+    const k = c.cloneNode(true); const r = c.getBoundingClientRect();
+    if (c.classList.contains('thumb')) {
+      k.style.width = `${r.width}px`; k.style.height = `${r.height}px`;
+    } else k.style.fontSize = getComputedStyle(c).fontSize;
+    el.append(k);
+  }
+  el.style.left = `${a.l}px`; el.style.top = `${a.t}px`;
+  el.style.gap = getComputedStyle(from).gap;
+  document.body.append(el);
+  to.style.visibility = 'hidden';
+  flyer = { el, dest: to };
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!flyer || flyer.el !== el) return;
+    const b = pairBox(to); const s = b.w / a.w;
+    el.animate([{ transform: 'none' }, { transform:
+      `translate(${b.l - a.l}px, ${b.t + b.h / 2 - (a.t + a.h * s / 2)}px) scale(${s})` }],
+    { duration: LABEL_FLY_MS, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+    // land: swap once the destination's own fade-in is over
+    const t0 = performance.now();
+    flyer.poll = setInterval(() => {
+      if (performance.now() - t0 < LABEL_FLY_MS) return;
+      if (document.body.classList.contains('diving')) return;
+      clearInterval(flyer.poll); flyer.poll = null;
+      flyer.safety = setTimeout(endFlyer, 650);
+    }, 50);
+    flyer.safety = setTimeout(endFlyer, 9000);
+  }));
+}
 function openLevel(id) {
+  const fromPair = document.querySelector(`#sub button[data-level="${id}"]`);
   const lv = LEARN.find((l) => l.id === id);
   if (!lv || level || trans) return;
   history.pushState({ level: id }, '');
@@ -1027,6 +1082,8 @@ function openLevel(id) {
     ln.classList.add('pair');
   } else { ln.textContent = lv.name; ln.classList.remove('pair'); }
   requestAnimationFrame(centreHeadPair);
+  if (ln.classList.contains('pair') && fromPair && fromPair.classList.contains('pair'))
+    requestAnimationFrame(() => labelFly(fromPair, ln));
   document.body.classList.add('in-level');
   build();
   if (morphMode()) { morph = null; mg = 1; flyIn(); return; }
@@ -1037,6 +1094,12 @@ function openLevel(id) {
 }
 function closeLevel() {
   if (!level) return false;
+  if (!leaving && !(morph && morph.dir < 0) && trans >= 0) {
+    const ln = document.getElementById('levelname');
+    const to = document.querySelector(`#sub button[data-level="${level.id}"]`);
+    if (ln.classList.contains('pair') && to && to.classList.contains('pair'))
+      labelFly(flyer ? flyer.el : ln, to);
+  }
   if (hidden || trans) { // the board came from the tunnel: fly back
     if (trans > 0) pendingClose = true;
     else if (!trans) flyOut();
