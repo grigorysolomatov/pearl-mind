@@ -596,10 +596,10 @@ function buildLevel() {
   // Release sits just below the board's last row.
   document.getElementById('shuffle').style.top =
     `${oy + (N - 1) * CELL + CELL * 0.75}px`;
-  document.getElementById('undo').style.top =
-    `${oy + (N - 1) * CELL + CELL * 0.75}px`;
-  // Solution sits one line under Undo (vertical list, 12-09)
+  // Solution first, Undo under it (Grigory 12-09; was Undo first)
   document.getElementById('peek').style.top =
+    `${oy + (N - 1) * CELL + CELL * 0.75}px`;
+  document.getElementById('undo').style.top =
     `${oy + (N - 1) * CELL + CELL * 0.75 + 1.5 * parseFloat(
       getComputedStyle(document.getElementById('undo')).fontSize)}px`;
   document.getElementById('submit').style.top =
@@ -707,7 +707,7 @@ function release() {
   do { target = scrambled(); pairs = swapPairs(grid, target); }
   while (!pairs.length);
   document.body.classList.add('released');
-  hideSteer(); undoStack = [];
+  hideSteer(); undoStack = []; syncUndo();
   swap = { t0: performance.now(), pairs, target };
   for (const [r1, c1, r2, c2] of pairs) {
     ripple(ox + (c1 + c2) / 2 * CELL, oy + (r1 + r2) / 2 * CELL, false);
@@ -818,16 +818,20 @@ function turn(dir) {
   wiggle(dir);
   ripple(ox + pivot.c * CELL, oy + pivot.r * CELL);
   active.push({ ...pivot, dir, t0: performance.now(), ms: PLAY_MS });
-  undoStack.push({ r: pivot.r, c: pivot.c, dir });
+  undoStack.push({ r: pivot.r, c: pivot.c, dir }); syncUndo();
   if (!raf) raf = requestAnimationFrame(frame);
 }
 // Undo: turns the last player twist back (same block, other way), as
 // often as there are twists since the level opened or was released.
 // Taps never wait, like turn().
 let undoStack = [];
+// Undo shows only when there is something to undo (Grigory 12-09).
+function syncUndo() {
+  document.body.classList.toggle('can-undo', undoStack.length > 0);
+}
 function undo() {
   if (!level || swap || trans || !undoStack.length) return;
-  const u = undoStack.pop();
+  const u = undoStack.pop(); syncUndo();
   active.forEach(commit); active = [];
   ripple(ox + u.c * CELL, oy + u.r * CELL);
   active.push({ r: u.r, c: u.c, dir: -u.dir, t0: performance.now(), ms: PLAY_MS });
@@ -931,7 +935,7 @@ function releaseDrag(d) {
     // quicker snap (Grigory 12-09: swipes felt faster)
     t0: performance.now(), ms: flick ? PLAY_MS : SETTLE_MS });
   for (let j = 0; j < Math.abs(k) % 4; j++) {
-    undoStack.push({ r: h.r, c: h.c, dir: Math.sign(k) });
+    undoStack.push({ r: h.r, c: h.c, dir: Math.sign(k) }); syncUndo();
   }
   if (k) wiggle(Math.sign(k));
   kick();
@@ -993,7 +997,7 @@ function openLevel(id) {
   // picture, with Undo / Solution / Submit up. NO_RELEASE = false
   // brings the Release (random shuffle) button back.
   if (NO_RELEASE) document.body.classList.add('released');
-  undoStack = [];
+  undoStack = []; syncUndo();
   document.getElementById('levelname').textContent = lv.name;
   document.body.classList.add('in-level');
   build();
@@ -1148,7 +1152,7 @@ function flyOut() {
   hideSteer();
   active.forEach(commit); active = [];
   if (swap) { grid = swap.target; swap = null; }
-  undoStack = [];
+  undoStack = []; syncUndo();
   setTimeout(() => { // text gone: balls fly back to the lent cells
     const cells = [];
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) cells.push([r, c]);
