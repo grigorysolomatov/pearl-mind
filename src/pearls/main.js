@@ -356,7 +356,9 @@ function draw(now) {
   }
   for (const a of active) {
     const t = Math.min(1, (now - a.t0) / a.ms);
-    const th = easeOutQuint(t) * a.dir * Math.PI / 2;
+    const th = a.ang !== undefined ? a.ang // under the finger
+      : a.to !== undefined ? a.from + (a.to - a.from) * easeOutQuint(t)
+      : easeOutQuint(t) * a.dir * Math.PI / 2;
     const cs = Math.cos(th); const sn = Math.sin(th);
     const cx = ox + a.c * CELL; const cy = oy + a.r * CELL;
     for (let dr = -1; dr <= 1; dr++) {
@@ -406,6 +408,13 @@ function drawFlash(now, d) {
 
 // Commit a finished twist to the grid. dir +1 is clockwise on screen.
 function commit(a) {
+  if (a.ang !== undefined || a.to !== undefined) { // finger drag
+    const k = Math.round((a.to ?? a.ang) / (Math.PI / 2));
+    for (let i = 0; i < Math.abs(k) % 4; i++) {
+      commit({ r: a.r, c: a.c, dir: Math.sign(k) });
+    }
+    return;
+  }
   const old = [];
   for (let dr = -1; dr <= 1; dr++) {
     for (let dc = -1; dc <= 1; dc++) old.push(grid[a.r + dr][a.c + dc]);
@@ -771,15 +780,38 @@ function tapAt(x, y) {
   const onPearl = Math.hypot(x - ox - c * CELL, y - oy - r * CELL) < CELL / 2;
   if (inner && onPearl) showSteer(r, c); else hideSteer();
 }
+// Turn by finger (Grigory 12-09): once a drag on the wheel moves, the
+// block follows the finger's angle around the pivot; on release it
+// snaps to the nearest quarter turn, and a quick flick goes on to the
+// next quarter in its direction (the old swipe). DRAG_ROTATE = false
+// restores the plain swipe.
+const DRAG_ROTATE = true;
+const FLICK = 5;        // rad/s at release that counts as a flick
+const SETTLE_MS = 260;  // snap to the quarter turn
+const QUICK_MS = 280;   // a whole drag shorter than this is a swipe
+const angAt = (d, x, y) => Math.atan2(y - d.py, x - d.px);
 cv.addEventListener('pointerdown', (e) => {
   if (!level || swap || morph || trans) return;
   const px = pivot && ox + pivot.c * CELL; const py = pivot && oy + pivot.r * CELL;
   const onWheel = pivot && Math.hypot(e.clientX - px, e.clientY - py) < SWIPE_R * CELL;
-  drag = { x: e.clientX, y: e.clientY, px, py, onWheel, used: false };
+  drag = { x: e.clientX, y: e.clientY, px, py, onWheel, used: false,
+    t0: performance.now() };
   try { cv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
 });
 cv.addEventListener('pointermove', (e) => {
+  if (DRAG_ROTATE && drag && drag.held) return followDrag(e);
   if (!drag || !drag.onWheel || drag.used) return;
+  if (DRAG_ROTATE && Math.hypot(drag.x - drag.px, drag.y - drag.py)
+    > CELL * 0.25 && Math.hypot(e.clientX - drag.x, e.clientY - drag.y)
+    >= SWIPE_MIN && level && pivot && !swap && !morph && !trans) {
+    active.forEach(commit); active = [];
+    drag.used = true; drag.a0 = angAt(drag, drag.x, drag.y);
+    drag.held = { ...pivot, ang: 0, t0: performance.now(), ms: Infinity };
+    drag.hist = [];
+    active.push(drag.held);
+    ripple(drag.px, drag.py); kick();
+    return followDrag(e);
+  }
   const mx = e.clientX - drag.x; const my = e.clientY - drag.y;
   if (Math.hypot(mx, my) < SWIPE_MIN) return;
   let rx = drag.x - drag.px; let ry = drag.y - drag.py;
@@ -790,18 +822,61 @@ cv.addEventListener('pointermove', (e) => {
   drag.used = true;
   if (Math.abs(cross) > 1e-6) turn(cross > 0 ? 1 : -1);
 });
+function followDrag(e) {
+  const d = drag; const h = d.held;
+  let a = angAt(d, e.clientX, e.clientY) - d.a0;
+  // unwrap: keep the angle continuous with the last one
+  while (a - h.ang > Math.PI) a -= 2 * Math.PI;
+  while (a - h.ang < -Math.PI) a += 2 * Math.PI;
+  h.ang = a;
+  const now = performance.now();
+  d.hist.push([now, a]); while (d.hist.length > 2 && now - d.hist[0][0] > 90) d.hist.shift();
+  kick();
+}
+function releaseDrag(d) {
+  const h = d.held; const Q = Math.PI / 2;
+  const [t0, a0] = d.hist[0] || [0, h.ang];
+  const [t1, a1] = d.hist[d.hist.length - 1] || [0, h.ang];
+  let w = t1 > t0 && performance.now() - t1 < 120
+    ? (a1 - a0) / ((t1 - t0) / 1000) : 0;
+  let k = Math.round(h.ang / Q);
+  // a quick swipe (short gesture, as before) also counts as a flick
+  const quick = performance.now() - d.t0 < QUICK_MS && Math.abs(h.ang) > 0.05;
+  if (quick && !w) w = Math.sign(h.ang) * FLICK * 2;
+  if (Math.abs(w) > FLICK || quick) { // flick: on to the next quarter
+    const k2 = w > 0 ? Math.ceil(h.ang / Q - 0.05) : Math.floor(h.ang / Q + 0.05);
+    k = k2 === 0 ? Math.sign(w) : k2;
+  }
+  const i = active.indexOf(h);
+  if (i < 0) return; // already committed by an arrow tap or undo
+  active.splice(i, 1);
+  active.push({ r: h.r, c: h.c, from: h.ang, to: k * Q,
+    t0: performance.now(), ms: SETTLE_MS });
+  for (let j = 0; j < Math.abs(k) % 4; j++) {
+    undoStack.push({ r: h.r, c: h.c, dir: Math.sign(k) });
+  }
+  if (k) wiggle(Math.sign(k));
+  kick();
+}
 const endDrag = (e) => {
   if (!drag) return;
   const d = drag; drag = null;
+  if (d.held) { releaseDrag(d); return; }
   if (!d.used && Math.hypot(e.clientX - d.x, e.clientY - d.y) < SWIPE_MIN) {
     tapAt(d.x, d.y);
   }
 };
 cv.addEventListener('pointerup', endDrag);
-cv.addEventListener('pointercancel', () => { drag = null; });
+cv.addEventListener('pointercancel', () => {
+  if (drag && drag.held) releaseDrag(drag);
+  drag = null;
+});
 window.pearlsDebug.turn = turn;
 window.pearlsDebug.release = release;
 window.pearlsDebug.undo = undo;
+window.pearlsDebug.board = () => ({ ox, oy, CELL, pivot, undo: undoStack.length,
+  grid: grid.map((r) => r.join('')).join('/'),
+  active: active.map((x) => ({ ang: x.ang, to: x.to, dir: x.dir })) });
 
 function openLevel(id) {
   const lv = LEARN.find((l) => l.id === id);
