@@ -1,13 +1,16 @@
-// Tutorial levels for Learn. Each pattern lists the dark pearls as
-// [row, col] offsets from the board centre. Not playable yet: the
-// Learn screen only lists the names.
+// Learn levels (Grigory 12-09): each level turns a start picture into a
+// target picture of the same orbit. Pictures list the white pearls as
+// [row, col] offsets from the board centre; the rest are purple.
+const col = (c) => [-3, -2, -1, 0, 1, 2, 3].map((r) => [r, c]);
+const row = (r) => [-3, -2, -1, 0, 1, 2, 3].map((c) => [r, c]);
 
 export const LEARN = [
-  { id: 'origin', name: 'Origin', pattern: [[0, 0]] }, // one point
-  { id: 'segment', name: 'Segment', // three points, vertical
-    pattern: [[-1, 0], [0, 0], [1, 0]] },
-  { id: 'infinity', name: 'Infinity', // all seven points of a column
-    pattern: [[-3, 0], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [3, 0]] },
+  { id: 'line', name: 'Line', // one turn: vertical to horizontal
+    start: [[-1, 0], [0, 0], [1, 0]], target: [[0, -1], [0, 0], [0, 1]] },
+  { id: 'corner', name: 'Corner', // a dot walks across the board
+    start: [[-3, -3]], target: [[3, 3]] },
+  { id: 'infinity', name: 'Infinity', // a whole column becomes a row
+    start: col(0), target: row(0) },
 ];
 
 // Items shown inside each start-menu screen.

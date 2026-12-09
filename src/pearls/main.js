@@ -10,7 +10,7 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=ddf9';
 import { glowColor, CYCLE } from './hue.js?v=purple2';
-import { SCREENS, LEARN } from './levels.js?v=ddf9';
+import { SCREENS, LEARN } from './levels.js?v=pair1';
 
 const PAL = palette();
 const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
@@ -566,9 +566,14 @@ function buildLevel() {
   menuGeometry(); // sets CELL; keeps the dots around the board aligned
   rows = cols = N;
   grid = [];
-  for (let r = 0; r < N; r++) grid.push(new Array(N).fill(1));
   const m = (N - 1) / 2;
-  for (const [dr, dc] of level.pattern) grid[m + dr][m + dc] = 0;
+  // start and target pictures (white = 0 on purple = 1), 12-09
+  const pic = (pts) => {
+    const g = []; for (let r = 0; r < N; r++) g.push(new Array(N).fill(1));
+    for (const [dr, dc] of pts) g[m + dr][m + dc] = 0;
+    return g;
+  };
+  grid = pic(level.start || level.pattern);
   ox = (W - (N - 1) * CELL) / 2; oy = (H - (N - 1) * CELL) / 2;
   { // fit header, board, Undo + Solution and Back (short screens):
     // lift the board, and shrink it if the header would be cut off
@@ -600,7 +605,7 @@ function buildLevel() {
   document.getElementById('submit').style.top =
     `${oy + (N - 1) * CELL + CELL * 0.75 + 3 * parseFloat(
       getComputedStyle(document.getElementById('undo')).fontSize)}px`;
-  solved = grid.map((row) => row.slice()); peekOn = 0; peekA = 0;
+  solved = pic(level.target || level.pattern); peekOn = 0; peekA = 0;
   sprites = PEARLS.map((p) => pearl(p, CELL * SCALE));
   halo = haloSprite(CELL * SCALE);
   flashHalo = haloSprite(CELL * SCALE, [255, 255, 255]);
@@ -955,6 +960,18 @@ window.pearlsDebug.board = () => ({ ox, oy, CELL, pivot, undo: undoStack.length,
   grid: grid.map((r) => r.join('')).join('/'),
   active: active.map((x) => ({ ang: x.ang, to: x.to, dir: x.dir })) });
 
+const NO_RELEASE = true;
+// A tiny board for the level list: purple pearls, white picture.
+function thumb(pts) {
+  const t = document.createElement('span'); t.className = 'thumb';
+  const on = new Set(pts.map(([r, c]) => `${r + 3},${c + 3}`));
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const i = document.createElement('i');
+    if (on.has(`${r},${c}`)) i.className = 'w';
+    t.append(i);
+  }
+  return t;
+}
 function openLevel(id) {
   const lv = LEARN.find((l) => l.id === id);
   if (!lv || level || trans) return;
@@ -972,6 +989,10 @@ function openLevel(id) {
       LEVEL_DELAY_MS);
   }
   swap = null; document.body.classList.remove('released', 'solved'); hideSteer();
+  // No Release step (Grigory 12-09): the level starts on its start
+  // picture, with Undo / Solution / Submit up. NO_RELEASE = false
+  // brings the Release (random shuffle) button back.
+  if (NO_RELEASE) document.body.classList.add('released');
   undoStack = [];
   document.getElementById('levelname').textContent = lv.name;
   document.body.classList.add('in-level');
@@ -1178,7 +1199,12 @@ startMenu({
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.className = 'bubble'; b.dataset.level = it.id;
-      b.append(it.name); // no numbers (Grigory 12-09)
+      if (it.start && it.target) { // start = target, no name (12-09)
+        b.classList.add('pair'); b.setAttribute('aria-label', it.name);
+        const eq = document.createElement('span'); eq.className = 'eq';
+        eq.textContent = '=';
+        b.append(thumb(it.start), eq, thumb(it.target));
+      } else b.append(it.name); // no numbers (Grigory 12-09)
       li.append(b); sub.append(li);
     }
     sub.getBoundingClientRect(); // start the fade from 0

@@ -108,6 +108,18 @@
     padding: 0; list-style: none; display: flex; flex-direction: column;
     align-items: center; gap: 4vh; }
   #sub li { opacity: 0; transition: opacity 450ms ease; }
+  /* Level list as start = target thumbnails (Grigory 12-09) */
+  #sub button.pair { display: flex; align-items: center; gap: 0.35em;
+    margin: 0.25em 0; }
+  #sub .eq { font-size: 0.8em; color: #fff;
+    text-shadow: 0 0 8px #000, 0 0 4px #000; }
+  #sub .thumb { display: grid; grid-template-columns: repeat(7, 1fr);
+    width: clamp(64px, 18vw, 96px); aspect-ratio: 1; gap: 2px;
+    padding: 5px; border-radius: 8px; background: rgba(0,0,0,.82);
+    box-shadow: 0 0 14px 6px rgba(0,0,0,.7); }
+  #sub .thumb i { border-radius: 50%; background: #4a1574; }
+  #sub .thumb i.w { background: #f4f0f8;
+    box-shadow: 0 0 6px rgba(255,255,255,.5); }
   #sub.on li { opacity: 1; }
   #sub button { font: 700 clamp(26px, 8vw, 46px)/1.1
       'Cinzel Decorative', serif;
@@ -278,6 +290,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=sub1"></script>
+<script type="module" src="src/pearls/main.js?v=pair2"></script>
 </body>
 </html>
