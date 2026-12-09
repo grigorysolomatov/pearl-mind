@@ -250,8 +250,7 @@
   /* start = target in the header, same look as the Learn list (12-09) */
   #levelhead .sub.pair { display: inline-flex; align-items: center;
     gap: 0.35em; }
-  #labelfly { position: fixed; z-index: 7; display: flex;
-    align-items: center; pointer-events: none; transform-origin: 0 0;
+  #labelfly { position: fixed; inset: 0; z-index: 7; pointer-events: none;
     color: #fff; }
   #labelfly .eq { font-family: 'Cinzel Decorative', serif; font-weight: 700;
     line-height: 1; margin: 0 0.12em; }
@@ -317,6 +316,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=imod1"></script>
+<script type="module" src="src/pearls/main.js?v=fly3"></script>
 </body>
 </html>

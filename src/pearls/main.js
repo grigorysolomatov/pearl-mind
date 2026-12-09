@@ -1011,43 +1011,59 @@ function pairBox(el) { // union of the pair's parts, on screen
 }
 function endFlyer() {
   if (!flyer) return;
-  clearInterval(flyer.poll); clearTimeout(flyer.safety);
+  cancelAnimationFrame(flyer.raf);
   flyer.dest.style.visibility = ''; flyer.el.remove(); flyer = null;
 }
-// from, to: elements whose children are thumb, '=', thumb
+// Opacity the user actually sees (an element and all its ancestors).
+function seenOpacity(el) {
+  let o = 1;
+  for (let e = el; e && e !== document.documentElement; e = e.parentElement)
+    o *= parseFloat(getComputedStyle(e).opacity);
+  return o;
+}
+// from, to: elements whose children are thumb, '=', thumb. Each part
+// flies on its own from its old box to its new one; the new box is
+// re-measured every frame, so the copy lands exactly where the real
+// label sits (v2, 12-09: was one scaled copy aimed at a box measured
+// once, which landed slightly off). The swap waits until the real
+// label is fully faded in, so the hand-off is invisible.
 function labelFly(from, to) {
+  const src = [...(from ? from.children : [])].map((c) => c.getBoundingClientRect());
+  const fs = [...(from ? from.children : [])].map((c) => getComputedStyle(c).fontSize);
   endFlyer();
-  if (!LABEL_FLY || !from || !to || !from.children.length) return;
-  const a = pairBox(from);
+  if (!LABEL_FLY || !to || src.length !== 3 || to.children.length !== 3) return;
   const el = document.createElement('div'); el.id = 'labelfly';
-  for (const c of from.children) {
-    const k = c.cloneNode(true); const r = c.getBoundingClientRect();
-    if (c.classList.contains('thumb')) {
-      k.style.width = `${r.width}px`; k.style.height = `${r.height}px`;
-    } else k.style.fontSize = getComputedStyle(c).fontSize;
-    el.append(k);
-  }
-  el.style.left = `${a.l}px`; el.style.top = `${a.t}px`;
-  el.style.gap = getComputedStyle(from).gap;
+  const parts = [...from.children].map((c, i) => {
+    const k = c.cloneNode(true); k.style.visibility = '';
+    const r = src[i];
+    Object.assign(k.style, { position: 'fixed', left: '0', top: '0', margin: '0', boxSizing: 'border-box',
+      transformOrigin: '0 0', width: `${r.width}px`, height: `${r.height}px` });
+    if (!c.classList.contains('thumb')) {
+      k.style.fontSize = fs[i];
+      k.style.display = 'flex'; k.style.alignItems = 'center';
+      k.style.justifyContent = 'center';
+    }
+    el.append(k); return { k, a: r };
+  });
   document.body.append(el);
   to.style.visibility = 'hidden';
-  flyer = { el, dest: to };
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  const t0 = performance.now();
+  flyer = { el, dest: to, raf: 0 };
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+  const step = (now) => {
     if (!flyer || flyer.el !== el) return;
-    const b = pairBox(to); const s = b.w / a.w;
-    el.animate([{ transform: 'none' }, { transform:
-      `translate(${b.l - a.l}px, ${b.t + b.h / 2 - (a.t + a.h * s / 2)}px) scale(${s})` }],
-    { duration: LABEL_FLY_MS, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
-    // land: swap once the destination's own fade-in is over
-    const t0 = performance.now();
-    flyer.poll = setInterval(() => {
-      if (performance.now() - t0 < LABEL_FLY_MS) return;
-      if (document.body.classList.contains('diving')) return;
-      clearInterval(flyer.poll); flyer.poll = null;
-      flyer.safety = setTimeout(endFlyer, 650);
-    }, 50);
-    flyer.safety = setTimeout(endFlyer, 9000);
-  }));
+    const u = Math.min(1, (now - t0) / LABEL_FLY_MS); const e = ease(u);
+    [...to.children].forEach((c, i) => {
+      const b = c.getBoundingClientRect(); const { k, a } = parts[i];
+      const x = a.left + (b.left - a.left) * e, y = a.top + (b.top - a.top) * e;
+      const sx = (a.width + (b.width - a.width) * e) / a.width;
+      const sy = (a.height + (b.height - a.height) * e) / a.height;
+      k.style.transform = `translate(${x}px, ${y}px) scale(${sx}, ${sy})`;
+    });
+    if ((u >= 1 && seenOpacity(to) > 0.98) || now - t0 > 9000) { endFlyer(); return; }
+    flyer.raf = requestAnimationFrame(step);
+  };
+  flyer.raf = requestAnimationFrame(step);
 }
 function openLevel(id) {
   const fromPair = document.querySelector(`#sub button[data-level="${id}"]`);
@@ -1329,7 +1345,7 @@ syncShimmer();
 // back on leave, with cubic easing. Uses the separate CSS `scale`
 // property via Web Animations, so the items' own transform / opacity
 // transitions are untouched. HOVER_POP = false turns it off.
-const HOVER_POP = true;
+const HOVER_POP = false; // off (Grigory 12-09: fights the label glide)
 const POP_SEL = '#menu button, #sub button, #back, #undo, #peek, #submit';
 const POP_SCALE = 1.1;
 if (HOVER_POP) {
