@@ -115,8 +115,9 @@
   /* Level list as start = target thumbnails (Grigory 12-09) */
   #sub button.pair { display: flex; align-items: center; gap: 0.35em;
     margin: 0.25em 0; }
-  #sub .eq { font-size: 0.8em; color: #fff;
-    text-shadow: 0 0 8px #000, 0 0 4px #000; }
+  /* '=' in the menu font with the purple glow (Grigory 12-09) */
+  #sub .eq { font: 700 clamp(64px, 19vw, 104px)/1 'Cinzel Decorative', serif;
+    color: #fff; margin: 0 0.12em; }
   #sub .thumb { display: grid; grid-template-columns: repeat(7, 1fr);
     width: clamp(64px, 18vw, 96px); aspect-ratio: 1; gap: 2px;
     padding: 5px; border-radius: 8px;
@@ -297,6 +298,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=glow2"></script>
+<script type="module" src="src/pearls/main.js?v=eq2"></script>
 </body>
 </html>

@@ -1201,7 +1201,7 @@ startMenu({
       b.className = 'bubble'; b.dataset.level = it.id;
       if (it.start && it.target) { // start = target, no name (12-09)
         b.classList.add('pair'); b.setAttribute('aria-label', it.name);
-        const eq = document.createElement('span'); eq.className = 'eq';
+        const eq = document.createElement('span'); eq.className = 'eq bubble'; eq.dataset.t = '=';
         eq.textContent = '=';
         b.append(thumb(it.start), eq, thumb(it.target));
       } else b.append(it.name); // no numbers (Grigory 12-09)
