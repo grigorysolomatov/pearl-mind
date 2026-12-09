@@ -452,6 +452,7 @@ function frame(now) {
   done.forEach(commit);
   active = active.filter((a) => !done.includes(a));
   nextRelease(now);
+  checkSolved();
   draw(now);
   frameWarpFx(now);
   if (morph && now - morph.t0 >= MORPH_MS) {
@@ -535,6 +536,17 @@ function drawPeek(now, d) {
   }
   ctx.globalAlpha = 1;
 }
+// Submit appears while the released board matches the solution (no
+// twist running, no drag held); tapping it leaves the level for now.
+function checkSolved() {
+  const on = !!(level && solved && !swap && !active.length && !trans
+    && document.body.classList.contains('released')
+    && grid.every((row, r) => row.every((v, c) => v === solved[r][c])));
+  document.body.classList.toggle('solved', on);
+}
+document.getElementById('submit').addEventListener('click', () => {
+  if (document.body.classList.contains('solved')) history.back();
+});
 const peekBtn = document.getElementById('peek');
 const peek = (on) => (e) => {
   e.preventDefault();
@@ -567,7 +579,7 @@ function buildLevel() {
       .getBoundingClientRect().height;
     for (let k = 0; k < 30; k++) {
       ox = (W - (N - 1) * CELL) / 2; oy = (H - (N - 1) * CELL) / 2;
-      const listEnd = oy + (N - 1) * CELL + CELL * 0.75 + 2.7 * fs;
+      const listEnd = oy + (N - 1) * CELL + CELL * 0.75 + 4.2 * fs;
       const lift = Math.max(0, listEnd + 0.4 * fs - backTop);
       if (oy - lift - CELL / 2 >= headH + 8) { oy -= lift; break; }
       CELL *= 0.95;
@@ -584,6 +596,9 @@ function buildLevel() {
   // Solution sits one line under Undo (vertical list, 12-09)
   document.getElementById('peek').style.top =
     `${oy + (N - 1) * CELL + CELL * 0.75 + 1.5 * parseFloat(
+      getComputedStyle(document.getElementById('undo')).fontSize)}px`;
+  document.getElementById('submit').style.top =
+    `${oy + (N - 1) * CELL + CELL * 0.75 + 3 * parseFloat(
       getComputedStyle(document.getElementById('undo')).fontSize)}px`;
   solved = grid.map((row) => row.slice()); peekOn = 0; peekA = 0;
   sprites = PEARLS.map((p) => pearl(p, CELL * SCALE));
@@ -932,6 +947,10 @@ cv.addEventListener('pointercancel', () => {
 window.pearlsDebug.turn = turn;
 window.pearlsDebug.release = release;
 window.pearlsDebug.undo = undo;
+// test hook: put the board one twist away from solved
+window.pearlsDebug.nearSolve = (r = 3, c = 3) => {
+  grid = solved.map((row) => row.slice()); twistGrid(grid, r, c, -1); kick();
+};
 window.pearlsDebug.board = () => ({ ox, oy, CELL, pivot, undo: undoStack.length,
   grid: grid.map((r) => r.join('')).join('/'),
   active: active.map((x) => ({ ang: x.ang, to: x.to, dir: x.dir })) });
@@ -952,7 +971,7 @@ function openLevel(id) {
     diveTimer = setTimeout(() => document.body.classList.remove('diving'),
       LEVEL_DELAY_MS);
   }
-  swap = null; document.body.classList.remove('released'); hideSteer();
+  swap = null; document.body.classList.remove('released', 'solved'); hideSteer();
   undoStack = [];
   document.getElementById('levelname').textContent = lv.name;
   document.body.classList.add('in-level');
@@ -985,7 +1004,7 @@ function leaveLevel() {
   active.forEach(commit); active = [];
   if (swap) { grid = swap.target; swap = null; }
   hideSteer(); ocean.clear();
-  document.body.classList.remove('released');
+  document.body.classList.remove('released', 'solved');
   document.body.classList.remove('in-level');
   if (window.tunnelDive) window.tunnelDive(false); // back out of the dark
   // menu text returns once the tunnel is mostly back
@@ -1131,7 +1150,7 @@ function flyOut() {
       window.tunnelStop(false, RESTART_MS);
       level = null; swap = null; active = [];
       if (menuGrid) ({ grid, rows, cols } = menuGrid);
-      document.body.classList.remove('released', 'in-level');
+      document.body.classList.remove('released', 'in-level', 'solved');
       build(); schedule();
       diveTimer = setTimeout(() => {
         document.body.classList.remove('diving'); trans = 0;
