@@ -24,7 +24,9 @@ vec3 colour(vec2 cell) {
   // texture, so a pearl next to the seam could show the wrong colour,
   // mostly while a turn crosses it.
   ivec2 ic = ivec2(floor(cell + .5)); int n = int(N + .5);
-  uint k = texelFetch(cols, ivec2(((ic.x % n) + n) % n, ic.y & 63), 0).r;
+  // % only on non-negative ints: GLSL leaves % of negatives undefined,
+  // which split the seam pearl in half on some GPUs (fix 12-09 v2)
+  uint k = texelFetch(cols, ivec2((ic.x + 64 * n) % n, ic.y & 63), 0).r;
   if (k == 255u) return vec3(0.);  // hidden: drawn by the game canvas
   if (pal < .5) return k == 0u ? vec3(1., .93, 1.) * .9 : PU * .55;
   return k == 0u ? PU : (k == 1u ? LA * .8 : PK);
