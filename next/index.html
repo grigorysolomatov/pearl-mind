@@ -677,6 +677,15 @@
   html.marks-bright #sub button.done.perfect .thumb {
     box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55),
       0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); }
+  /* CALM_TEXT (12-11): the menus' letter glow a touch softer: outer
+     layer 0.38em at 0.6 (was 0.45em at 0.8). Delete to restore. */
+  .bubble { text-shadow: 0 0 0.05em rgb(var(--glow, 0, 255, 136)),
+    0 0 0.12em rgb(var(--glow, 0, 255, 136)),
+    0 0 0.24em rgba(var(--glow, 0, 255, 136), 0.9),
+    0 0 0.38em rgba(var(--glow, 0, 255, 136), 0.6); }
+  /* HINT_REDUCED (12-11): the first-hint ghost wheel stands still under
+     prefers-reduced-motion (it pulsed). Delete to restore. */
+  @media (prefers-reduced-motion: reduce) { #wheel-hint { animation: none; } }
   /* CALM_LEVEL (Grigory 12-10, ported 12-11 from the main build): inside
      a level nothing should pull the eye; glows stay but softer (wheel,
      header text, header thumbnails, level buttons). Delete this block
@@ -784,6 +793,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=th1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=th5"></script>
+<script type="module" src="src/pearls/main.js?v=th6"></script>
 </body>
 </html>
