@@ -9,7 +9,7 @@ import { warp } from './warp.js?v=w2';
 import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx2';
-import { glowColor, CYCLE } from './hue.js?v=purple2';
+import { glowColor, CYCLE } from './hue.js?v=green2';
 import * as LV from './levels.js?v=lv24';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
@@ -1099,12 +1099,12 @@ if (FRAME_MARKS && MARKS_BRIGHT) {
 // Proven equation (12-10): a solved pair's '=' glows bright
 // white-violet, pink when perfect (index.html html.eq-proven), so the
 // pair reads as a proven equation. false: the plain '='.
-const EQ_PROVEN = true;
+const EQ_PROVEN = false; // off 12-10 (medal only); true restores
 if (EQ_PROVEN) document.documentElement.classList.add('eq-proven');
 // Lit lists (12-10): in the Learn and Play lists a solved pair's
 // pictures are drawn lit (the solve glow on the white pearls, index.html
 // html.list-lit). false: solved pictures look like unsolved ones.
-const LIST_LIT = true;
+const LIST_LIT = false; // off 12-10 (medal only); true restores
 if (LIST_LIT) document.documentElement.classList.add('list-lit');
 function isPerfect(id) {
   const lv = ALL.find((l) => l.id === id); const b = bestOf(id);

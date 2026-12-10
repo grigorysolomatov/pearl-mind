@@ -32,7 +32,7 @@
     font-display: block; src: url(fonts/baloo2-latin.woff2) format('woff2'); }
   .dg { font-family: 'Baloo 2', sans-serif; font-weight: 700; }
   /* Text bubble, for all text in the game: a blurry, semi-transparent
-     patch of Sleipnyr pink (turquoise was rgba(40, 190, 170, 0.82), cyan was rgba(0, 184, 217, 0.82), pink was rgba(255, 0, 136, 0.72), yellow rgba(255, 214, 0, 0.9)) behind the words that fades out past
+     patch of Sleipnyr pink (turquoise was rgba(40, 190, 170, 0.82), cyan was rgba(0, 184, 217, 0.82), pink was rgba(var(--glow, 0, 255, 136), 0.72), yellow rgba(255, 214, 0, 0.9)) behind the words that fades out past
      their edges. Add class="bubble" to any text element. */
   .bubble { position: relative; isolation: isolate; }
   /* Faint purple glow hugging each letter, like the menu dots' glow
@@ -42,19 +42,19 @@
      CHROMA off: delete the animation line. */
   @keyframes chroma {
     from { text-shadow: 0 0 0 rgba(255, 0, 110, 0.85),
-      0 0 0 rgba(90, 40, 255, 0.85), 0 0 0.05em rgb(var(--glow, 136, 0, 255)),
-      0 0 0.12em rgb(var(--glow, 136, 0, 255)),
-      0 0 0.25em rgb(var(--glow, 136, 0, 255)),
-      0 0 0.45em rgba(var(--glow, 136, 0, 255), 0.8); }
+      0 0 0 rgba(90, 40, 255, 0.85), 0 0 0.05em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.12em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.25em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.45em rgba(var(--glow, 0, 255, 136), 0.8); }
     to { text-shadow: -0.08em 0 0 rgba(255, 0, 110, 0.85),
-      0.08em 0 0 rgba(90, 40, 255, 0.85), 0 0 0.05em rgb(var(--glow, 136, 0, 255)),
-      0 0 0.12em rgb(var(--glow, 136, 0, 255)),
-      0 0 0.25em rgb(var(--glow, 136, 0, 255)),
-      0 0 0.45em rgba(var(--glow, 136, 0, 255), 0.8); } }
-  .bubble { text-shadow: 0 0 0.05em rgb(var(--glow, 136, 0, 255)),
-    0 0 0.12em rgb(var(--glow, 136, 0, 255)),
-    0 0 0.25em rgb(var(--glow, 136, 0, 255)),
-    0 0 0.45em rgba(var(--glow, 136, 0, 255), 0.8);
+      0.08em 0 0 rgba(90, 40, 255, 0.85), 0 0 0.05em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.12em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.25em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.45em rgba(var(--glow, 0, 255, 136), 0.8); } }
+  .bubble { text-shadow: 0 0 0.05em rgb(var(--glow, 0, 255, 136)),
+    0 0 0.12em rgb(var(--glow, 0, 255, 136)),
+    0 0 0.25em rgb(var(--glow, 0, 255, 136)),
+    0 0 0.45em rgba(var(--glow, 0, 255, 136), 0.8);
     /* chroma drift (option 7) parked; restore: */
     /* animation: chroma 2.25s ease-in-out infinite alternate; */ }
   /* Shimmer (Grigory 12-09, option 2 of letters-gallery.html, as in
@@ -90,7 +90,7 @@
     /* semi-transparent purple as originally (0.78), rounded (Grigory
        12-09; opaque purple and black tried) */
     /* semi-transparent black trial (Grigory 12-09); purple was
-       rgba(var(--glow, 136, 0, 255), 0.78) */
+       rgba(var(--glow, 0, 255, 136), 0.78) */
     background: rgba(0, 0, 0, 0.78);
     filter: blur(0.18em); }
   #title { position: fixed; left: 50%; transform: translateX(-50%);
@@ -140,7 +140,7 @@
     /* purple glow instead of the black backing (Grigory 12-09);
        PREVIEW_GLOW: swap the two lines below back to go dark again */
     background: #000; /* black box, purple glow outside (12-09) */
-    box-shadow: 0 0 18px 6px rgba(150,40,220,.55), 0 0 4px 1px rgba(200,120,255,.6); }
+    box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55), 0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); }
   #sub .thumb i { border-radius: 50%; background: #4a1574; }
   #sub .thumb i.w { background: #f4f0f8;
     box-shadow: 0 0 6px rgba(255,255,255,.5); }
@@ -280,8 +280,8 @@
   #levelhead .thumb, #sub .thumb, #labelfly .thumb { display: grid;
     grid-template-columns: repeat(7, 1fr); aspect-ratio: 1; gap: 2px;
     padding: 5px; border-radius: 8px; background: #000;
-    box-shadow: 0 0 18px 6px rgba(150,40,220,.55),
-      0 0 4px 1px rgba(200,120,255,.6); }
+    box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55),
+      0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); }
   /* HEAD_BIG (12-10): main.js sets --head-thumb; the clamp is the old size */
   #levelhead .thumb { width: var(--head-thumb, clamp(56px, 15vw, 84px)); }
   #levelhead .thumb i, #labelfly .thumb i { border-radius: 50%; background: #4a1574; }
@@ -350,7 +350,7 @@
     right: -10px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px;
     border-radius: 50%; background: #fff;
     box-shadow: 0 0 6px 2px rgba(255,160,240,.7),
-      0 0 14px 4px rgba(150,40,220,.55); }
+      0 0 14px 4px rgba(var(--glow, 0, 255, 136), .55); }
   #sub button.done + .dot { display: block; }
   #sub li { position: relative; }
   /* Move counter under the header pair: small and faint, only while
@@ -381,8 +381,8 @@
   #settings .panel { display: flex; flex-direction: column;
     align-items: center; gap: 2.2vh; padding: 3.2vh 9vw 3.6vh;
     border-radius: 14px; background: #000;
-    box-shadow: 0 0 18px 6px rgba(150,40,220,.55),
-      0 0 4px 1px rgba(200,120,255,.6);
+    box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55),
+      0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6);
     transform: scale(0.96); transition: transform 380ms cubic-bezier(.33,1,.68,1); }
   #settings.on .panel { transform: scale(1); }
   #settings .stitle { margin: 0 0 0.6vh; color: #fff;
@@ -428,7 +428,7 @@
   #sub li.veil { margin-top: -1.5vh; } /* small: three pairs still fit */
   #sub li.veil .vpair { font-size: clamp(18px, 5.5vw, 30px); }
   #sub li.veil .thumb { width: clamp(34px, 9.5vw, 50px); padding: 3px;
-    gap: 1px; box-shadow: 0 0 10px 3px rgba(150,40,220,.35); }
+    gap: 1px; box-shadow: 0 0 10px 3px rgba(var(--glow, 0, 255, 136), .35); }
   #sub li.veil .thumb i { opacity: 0.45; }
   /* Result card after Submit: text bubbles over a darkened backdrop
      (src/pearls/result.js); the level's own buttons step aside. */
@@ -456,17 +456,17 @@
   #result .bar { display: flex; flex-direction: column; align-items: center;
     justify-content: flex-end; height: 100%; width: clamp(16px, 5vw, 26px); }
   #result .bar i { display: block; width: 100%; border-radius: 4px 4px 2px 2px;
-    background: #6a1fb0; box-shadow: 0 0 10px 2px rgba(150,40,220,.55); }
-  #result .bar i.none { background: rgba(150,40,220,.35); box-shadow: none; }
-  #result .bar.mine i { background: #ff0088;
-    box-shadow: 0 0 12px 3px rgba(255,0,136,.6); }
+    background: #6a1fb0; box-shadow: 0 0 10px 2px rgba(var(--glow, 0, 255, 136), .55); }
+  #result .bar i.none { background: rgba(var(--glow, 0, 255, 136), .35); box-shadow: none; }
+  #result .bar.mine i { background: rgb(var(--glow, 0, 255, 136)); /* was #ff0088 */
+    box-shadow: 0 0 12px 3px rgba(var(--glow, 0, 255, 136), .6); }
   #result .bar span { font-size: clamp(11px, 3vw, 14px); margin-top: 5px;
     opacity: 0.7; }
   #result .bar.opt span { opacity: 1; text-decoration: underline;
     text-underline-offset: 3px; }
   /* histogram range (12-10): faint stubs, optimum labelled */
   #result .bar i.none { height: 3px !important;
-    background: rgba(200,140,255,.28); }
+    background: rgba(var(--glow, 0, 255, 136), .28); }
   #result .bar em { position: absolute; top: 100%; left: 50%;
     transform: translateX(-50%); font-style: normal; white-space: nowrap;
     font-size: clamp(9px, 2.4vw, 11px); margin-top: 3px; opacity: 0.8; }
@@ -507,11 +507,11 @@
      count; delete to restore the single dot. */
   #sub button.done + .dot { opacity: 0.9; width: 6px; height: 6px;
     margin-top: -3px; right: -8px;
-    box-shadow: 0 0 5px 1px rgba(200,140,255,.6); }
+    box-shadow: 0 0 5px 1px rgba(var(--glow, 0, 255, 136), .6); }
   #sub button.done.perfect + .dot { opacity: 1; width: 8px; height: 8px;
     margin-top: -4px; right: -9px; background: #ffd6ee;
-    box-shadow: 0 0 6px 2px rgba(255,0,136,.85),
-      0 0 16px 5px rgba(255,0,136,.45); }
+    box-shadow: 0 0 6px 2px rgba(var(--glow, 0, 255, 136), .85),
+      0 0 16px 5px rgba(var(--glow, 0, 255, 136), .45); }
   /* Daily date line under the heading (12-10, main.js DAILY_DATE) */
   #dateline { position: fixed; left: 50%; transform: translateX(-50%);
     margin: 0; pointer-events: none; white-space: nowrap; color: #fff;
@@ -527,8 +527,8 @@
   #result .thumb { display: grid; grid-template-columns: repeat(7, 1fr);
     width: clamp(64px, 18vw, 96px); aspect-ratio: 1; gap: 2px;
     padding: 5px; border-radius: 8px; background: #000;
-    box-shadow: 0 0 18px 6px rgba(150,40,220,.55),
-      0 0 4px 1px rgba(200,120,255,.6); margin-bottom: 0.6vh; }
+    box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55),
+      0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); margin-bottom: 0.6vh; }
   #result .thumb i { border-radius: 50%; background: #4a1574; }
   /* Card pair (12-10, result.js CARD_PAIR): start = target on the card,
      like the lists' pairs. Delete to restore the target alone. */
@@ -549,13 +549,13 @@
     align-items: center; gap: 0.6vh; margin-top: 0.6vh; }
   #result svg.medal { width: clamp(46px, 13vw, 64px); height: auto;
     overflow: visible; filter: drop-shadow(0 0 6px rgba(255,255,255,.18))
-      drop-shadow(0 0 14px rgba(150,40,220,.55)); }
+      drop-shadow(0 0 14px rgba(var(--glow, 0, 255, 136), .55)); }
   #result svg.medal.diamond { filter: drop-shadow(0 0 5px rgba(255,255,255,.7))
-      drop-shadow(0 0 16px rgba(255,0,136,.55)); }
+      drop-shadow(0 0 16px rgba(var(--glow, 0, 255, 136), .55)); }
   #result svg.medal.gold { filter: drop-shadow(0 0 10px rgba(240,200,110,.4))
-      drop-shadow(0 0 16px rgba(150,40,220,.45)); }
+      drop-shadow(0 0 16px rgba(var(--glow, 0, 255, 136), .45)); }
   #result svg.medal.bronze { filter: drop-shadow(0 0 10px rgba(220,140,90,.35))
-      drop-shadow(0 0 16px rgba(150,40,220,.45)); }
+      drop-shadow(0 0 16px rgba(var(--glow, 0, 255, 136), .45)); }
   #result .mname { font-size: clamp(15px, 4.3vw, 21px); line-height: 1.1;
     opacity: 0.9; }
   #result .stats { display: grid; grid-template-columns: auto auto;
@@ -570,10 +570,10 @@
      thumbnails get a thin pearl-white edge and a lighter violet glow; a
      perfect solve a pink one. No dot. Delete to restore the dots. */
   #sub button.done .thumb { box-shadow: 0 0 0 1.5px rgba(236,220,255,.75),
-    0 0 20px 7px rgba(185,120,255,.6), 0 0 5px 1px rgba(235,210,255,.8); }
+    0 0 20px 7px rgba(var(--glow, 0, 255, 136), .6), 0 0 5px 1px rgba(235,210,255,.8); }
   #sub button.done.perfect .thumb {
     box-shadow: 0 0 0 1.5px rgba(255,190,230,.85),
-    0 0 20px 7px rgba(255,0,136,.5), 0 0 5px 1px rgba(255,150,210,.85); }
+    0 0 20px 7px rgba(var(--glow, 0, 255, 136), .5), 0 0 5px 1px rgba(255,150,210,.85); }
   html.frame-marks #sub .dot { display: none !important; }
   /* Bright marks (12-10, main.js MARKS_BRIGHT): solved frames read as a
      state at phone size: a solid pearl-white edge, a white core glow and
@@ -581,10 +581,10 @@
      restore the faint frame marks. */
   html.marks-bright #sub button.done .thumb {
     box-shadow: 0 0 0 2.5px rgba(248,240,255,.95),
-      0 0 8px 3px rgba(255,255,255,.75), 0 0 26px 10px rgba(190,130,255,.75); }
+      0 0 8px 3px rgba(255,255,255,.75), 0 0 26px 10px rgba(var(--glow, 0, 255, 136), .75); }
   html.marks-bright #sub button.done.perfect .thumb {
     box-shadow: 0 0 0 2.5px rgba(255,205,235,.98),
-      0 0 8px 3px rgba(255,140,205,.85), 0 0 26px 10px rgba(255,0,136,.7); }
+      0 0 8px 3px rgba(255,140,205,.85), 0 0 26px 10px rgba(var(--glow, 0, 255, 136), .7); }
   /* Proven equation (12-10, main.js EQ_PROVEN): a solved pair's '='
      glows bright white-violet, pink when perfect, like its frames: the
      equation reads as proven. Delete to restore the plain '='. */
@@ -607,9 +607,9 @@
     text-shadow: 0 0 0.03em #fff, 0 0 0.08em #fff, 0 0 0.14em #ffe0f0,
       0 0 0.24em rgb(255, 150, 210), 0 0 0.24em rgb(255, 150, 210),
       0 0 0.4em rgb(255, 50, 160), 0 0 0.4em rgb(255, 50, 160),
-      0 0 0.65em rgba(255, 0, 136, 0.95), 0 0 1em rgba(255, 0, 136, 0.8);
+      0 0 0.65em rgba(var(--glow, 0, 255, 136), 0.95), 0 0 1em rgba(var(--glow, 0, 255, 136), 0.8);
     filter: drop-shadow(0 0 4px rgba(255, 190, 225, 0.95))
-      drop-shadow(0 0 12px rgba(255, 0, 136, 0.9)); }
+      drop-shadow(0 0 12px rgba(var(--glow, 0, 255, 136), 0.9)); }
   /* Daily date in a direct Daily level (12-10, main.js DAILY_DIRECT):
      under the move counter, faint like it. Delete to restore. */
   body.in-level.daily-level:not(.diving):not(.result-out):not(.result)
@@ -635,9 +635,9 @@
   #sub .eq { position: relative; }
   #sub .lmedal { position: absolute; top: var(--medal-top, 8%); left: 50%;
     width: 18px; height: 18px; margin-left: -9px; pointer-events: none;
-    filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 3px rgba(200,140,255,.55)); }
+    filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 3px rgba(var(--glow, 0, 255, 136), .55)); }
   #sub .lmedal.diamond { filter: drop-shadow(0 0 1.5px #000)
-    drop-shadow(0 0 3px rgba(255,0,136,.7)); }
+    drop-shadow(0 0 3px rgba(var(--glow, 0, 255, 136), .7)); }
   /* Title shimmer (polish 12-10, main.js TITLE_SHIMMER sets
      html.title-shimmer): the parked shimmer band above comes back for
      the titles only (menu "Pearl Mind", in-level logo and "="), softer,
@@ -666,6 +666,14 @@
     transition: opacity 1200ms cubic-bezier(.33,1,.68,1); }
   body.in-level:not(.diving):not(.leaving) #levelspace { opacity: 1; }
   body.result-dim #levelspace, body.result #levelspace { opacity: 0.35; }
+  /* MEDAL_ONLY (Grigory 12-10): a solved pair shows only its medal; its
+     frames, '=' and pearls look exactly like an unsolved pair's. Delete
+     this block to restore the solved glow marks. */
+  #sub button.done .thumb, #sub button.done.perfect .thumb,
+  html.marks-bright #sub button.done .thumb,
+  html.marks-bright #sub button.done.perfect .thumb {
+    box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55),
+      0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); }
 </style>
 <script>
   // Font trial (polish 12-10, design/fonts/index.html): ?font=Name:wght
@@ -729,6 +737,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=fs2';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=e6"></script>
+<script type="module" src="src/pearls/main.js?v=g1"></script>
 </body>
 </html>
