@@ -473,6 +473,30 @@
     'Cinzel Decorative', serif; color: #fff; }
   #result .thumb i.w { background: #f4f0f8;
     box-shadow: 0 0 6px rgba(255,255,255,.5); }
+  /* Receipt (12-10, main.js RECEIPT): a small glowing medal, its name
+     in a small text bubble, then quiet stat rows. Unused when RECEIPT
+     is false (result.js then draws the old card). */
+  #result .medalbox { display: flex; flex-direction: column;
+    align-items: center; gap: 0.6vh; margin-top: 0.6vh; }
+  #result svg.medal { width: clamp(46px, 13vw, 64px); height: auto;
+    overflow: visible; filter: drop-shadow(0 0 6px rgba(255,255,255,.18))
+      drop-shadow(0 0 14px rgba(150,40,220,.55)); }
+  #result svg.medal.diamond { filter: drop-shadow(0 0 5px rgba(255,255,255,.7))
+      drop-shadow(0 0 16px rgba(255,0,136,.55)); }
+  #result svg.medal.gold { filter: drop-shadow(0 0 10px rgba(240,200,110,.4))
+      drop-shadow(0 0 16px rgba(150,40,220,.45)); }
+  #result svg.medal.bronze { filter: drop-shadow(0 0 10px rgba(220,140,90,.35))
+      drop-shadow(0 0 16px rgba(150,40,220,.45)); }
+  #result .mname { font-size: clamp(15px, 4.3vw, 21px); line-height: 1.1;
+    opacity: 0.9; }
+  #result .stats { display: grid; grid-template-columns: auto auto;
+    column-gap: 1.1em; row-gap: 0.45em; align-items: baseline;
+    font-size: clamp(14px, 4vw, 19px); line-height: 1.1; opacity: 0.62;
+    margin-top: 0.4vh; }
+  #result .stats .k { text-align: right; font-size: 0.82em; }
+  #result .stats .v { text-align: left; }
+  #result .line.earlier { font-size: clamp(12px, 3.4vw, 16px);
+    opacity: 0.55; }
   /* Frame marks (12-10, main.js FRAME_MARKS): a solved pair's two
      thumbnails get a thin pearl-white edge and a lighter violet glow; a
      perfect solve a pink one. No dot. Delete to restore the dots. */
@@ -525,6 +549,22 @@
      row so it scrolls clear of the bottom fade. Delete to restore. */
   #sub.scroll { padding-bottom: 7vh; }
   #sub.scroll::after { content: ''; flex: none; height: 1px; }
+  /* Medal ladder (12-10, result.js MEDAL_LADDER): bronze to diamond in
+     a row; the earned medal keeps the full size and glow, the other
+     rungs are small and dim. Delete to restore the lone medal. */
+  #result .ladder { display: flex; align-items: center;
+    justify-content: center; gap: clamp(8px, 2.6vw, 14px); }
+  #result .ladder svg.medal.rung { width: clamp(16px, 4.6vw, 22px);
+    opacity: 0.5; filter: saturate(0.8); }
+  /* Quiet time (12-10, result.js TIME_QUIET): last and faintest. */
+  #result .stats .quiet { opacity: 0.6; }
+  /* List medals (12-10, main.js LIST_MEDALS): a solved pair's best
+     medal as a tiny mark right of its target. Delete to restore. */
+  #sub .lmedal { position: absolute; top: 50%; right: -15px;
+    width: 12px; height: 12px; margin-top: -6px; pointer-events: none;
+    filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 3px rgba(200,140,255,.55)); }
+  #sub .lmedal.diamond { filter: drop-shadow(0 0 1.5px #000)
+    drop-shadow(0 0 3px rgba(255,0,136,.7)); }
 </style>
 </head>
 <body>
@@ -554,6 +594,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=r10k"></script>
+<script type="module" src="src/pearls/main.js?v=r12b"></script>
 </body>
 </html>

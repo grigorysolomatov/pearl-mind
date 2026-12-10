@@ -45,6 +45,20 @@ export function record(id, n) {
   return s;
 }
 
+// Medals (12-10): every solve earns one; tiers come from the move
+// count and the level's optimum, which itself is never shown.
+// diamond: n <= optimal; gold: within max(1, round(optimal / 4));
+// silver: within max(3, round(optimal * 3 / 4)); bronze: any other.
+export const MEDALS = ['bronze', 'silver', 'gold', 'diamond'];
+export function medalFor(n, optimal) {
+  if (!optimal || !Number.isFinite(n)) return 'bronze';
+  if (n <= optimal) return 'diamond';
+  if (n <= optimal + Math.max(1, Math.round(0.25 * optimal))) return 'gold';
+  if (n <= optimal + Math.max(3, Math.round(0.75 * optimal))) return 'silver';
+  return 'bronze';
+}
+export const medalRank = (m) => MEDALS.indexOf(m);
+
 // This device's solves of a level as histogram counts { n: times }.
 export function localCounts(id) {
   const counts = {};
@@ -61,9 +75,30 @@ async function callOne(base, path, init) {
     return await r.json();
   } finally { clearTimeout(t); }
 }
+// Address relay (12-10): a small JSON file kept current by a timer on
+// the laptop holds the quick tunnel's present URL; it is read once per
+// session and tried before SCORE_APIS (see design/server.md). false:
+// only the compiled addresses.
+const API_RELAY = true;
+const RELAY_URL = 'https://gist.githubusercontent.com/grigorysolomatov/'
+  + 'a41da290320adfc79ce71b31d444e569/raw/pearl-mind-scores.json';
+let relayed = null;
+function relay() {
+  if (!API_RELAY) return Promise.resolve();
+  relayed ??= (async () => {
+    try {
+      const r = await callOne(RELAY_URL, '', {});
+      const u = r && r.api;
+      if (typeof u === 'string' && /^https:\/\/[a-z0-9.-]+$/.test(u)
+        && !SCORE_APIS.includes(u)) SCORE_APIS.unshift(u);
+    } catch (_) { /* fall back to the compiled list */ }
+  })();
+  return relayed;
+}
 // HTTP errors (e.g. 422) are answers, so only network failures move on
 // to the next address.
 async function call(path, init) {
+  await relay();
   let err;
   for (let i = apiAt; i < SCORE_APIS.length; i++) {
     try {

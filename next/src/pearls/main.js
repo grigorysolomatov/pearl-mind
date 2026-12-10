@@ -10,12 +10,12 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx1';
 import { glowColor, CYCLE } from './hue.js?v=purple2';
-import * as LV from './levels.js?v=lv15';
+import * as LV from './levels.js?v=lv17';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
-import { record, isSolved, bestOf, localCounts, submitSolve }
-  from './scores.js?v=sc4';
-import { showResult, hideResult } from './result.js?v=r6a';
+import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
+  from './scores.js?v=sc6';
+import { showResult, hideResult, medalArt } from './result.js?v=r8';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -85,6 +85,11 @@ const N = 7; // a level's board is N x N
 // Par up front (12-10): the counter shows from the start and reads
 // "0 moves \u00b7 best 4"; false restores it showing only once moved.
 const PAR_UPFRONT = true;
+// No par in play (12-10): the counter shows only the plain move count,
+// faint, and only once there is a move; the optimum is never shown in
+// play or in the share text (medal tiers imply it). false restores
+// "0 moves \u00b7 best 4" and "best possible N" in the share text.
+const NO_PAR_IN_PLAY = true;
 let level = null; // the open level, or null on the menus
 let dailyDirect = false; // the open level came straight from the menu
 // Solve celebration state (see checkSolved).
@@ -698,6 +703,7 @@ function checkSolved() {
   const now = performance.now();
   if (!celebrated && undoStack.length) {
     celebrated = true; chime(); autoPending = AUTO_RESULT;
+    runSolveT = now;
     if (WHEEL_CLOSE_SOLVE && !drag) hideSteer(); // wheel shrinks away
     wave = { t0: now, ...(lastPivot || { r: 3, c: 3 }) };
   }
@@ -851,6 +857,10 @@ function leaveCard(then) {
 function openCard(lv, n, moves, prevBest, stats) {
   showResult({
     n, optimal: lv.optimal, exact: lv.exact !== false,
+    receipt: RECEIPT, undos: runUndos,
+    ms: runT0 ? (runSolveT || performance.now()) - runT0 : 0,
+    medal: medalFor(n, lv.optimal), bestMedal: medalFor(stats.best,
+      lv.optimal),
     picture: SOLVE_HOLD ? (lv.target || lv.pattern) : null,
     start: lv.start || null,
     best: stats.best, newBest: prevBest === null || n < prevBest,
@@ -902,10 +912,14 @@ function sharePlain(lv, n) {
     ? `Pearl Mind Daily, ${new Date().toLocaleDateString('en-US',
       { month: 'short', day: 'numeric', timeZone: 'UTC' })}`
     : `Pearl Mind \u00b7 ${what}`;
-  const best = lv.optimal ? `, best possible ${lv.exact === false
+  const best = lv.optimal && !NO_PAR_IN_PLAY
+    ? `, best possible ${lv.exact === false
     ? '\u2264 ' : ''}${lv.optimal}` : '';
+  // RECEIPT: moves and the medal, e.g. "5 moves \u00b7 Gold"
+  const m = medalFor(n, lv.optimal);
+  const medal = RECEIPT ? ` \u00b7 ${m[0].toUpperCase()}${m.slice(1)}` : '';
   const text = `${head}\n${n} move${n === 1 ? '' : 's'}`
-    + `${best}\n${SHARE_URL}`;
+    + `${best}${medal}\n${SHARE_URL}`;
   if (navigator.share) {
     navigator.share({ text }).catch(() => {});
     return { how: 'shared', text };
@@ -1003,10 +1017,23 @@ function isPerfect(id) {
   return !!(lv && lv.optimal && lv.exact !== false && b !== null
     && b <= lv.optimal);
 }
+// List medals (12-10): a solved pair carries its best medal as a tiny
+// mark (the receipt's art) just right of its target picture; unsolved
+// pairs carry nothing (index.html #sub .lmedal). false: no marks.
+const LIST_MEDALS = true;
+function listMedal(li, id) {
+  if (!LIST_MEDALS || !li) return;
+  li.querySelector('.lmedal')?.remove();
+  const lv = ALL.find((l) => l.id === id); const b = bestOf(id);
+  if (!lv || b === null) return;
+  const m = medalArt(medalFor(b, lv.optimal));
+  m.classList.add('lmedal'); li.append(m);
+}
 function markSolved(id) {
   for (const b of document.querySelectorAll(`#sub button[data-level="${id}"]`)) {
     b.classList.add('done');
     if (SOLVED_MARKS && isPerfect(id)) b.classList.add('perfect');
+    listMedal(b.parentElement, id);
   }
 }
 const peekBtn = document.getElementById('peek');
@@ -1232,7 +1259,7 @@ function release() {
   do { target = scrambled(); pairs = swapPairs(grid, target); }
   while (!pairs.length);
   document.body.classList.add('released');
-  hideSteer(); undoStack = []; syncUndo();
+  hideSteer(); undoStack = []; resetRun(); syncUndo();
   swap = { t0: performance.now(), pairs, target };
   for (const [r1, c1, r2, c2] of pairs) {
     ripple(ox + (c1 + c2) / 2 * CELL, oy + (r1 + r2) / 2 * CELL, false);
@@ -1442,7 +1469,14 @@ let undoStack = [];
 // the entry, so turning back by hand undoes it and costs nothing. The
 // count is undoStack.length. MERGE_STEPS = false: one entry per quarter.
 const MERGE_STEPS = true;
+// Receipt stats (12-10): time from the first move of this run to the
+// solve, and the undo taps. RECEIPT = false restores the old card
+// ("N moves", "best possible M" / "perfect") in result.js too.
+const RECEIPT = true;
+let runT0 = 0; let runSolveT = 0; let runUndos = 0;
+function resetRun() { runT0 = 0; runSolveT = 0; runUndos = 0; }
 function pushStep(r, c, dir) {
+  if (!runT0) runT0 = performance.now();
   const top = undoStack[undoStack.length - 1];
   if (MERGE_STEPS && top && top.r === r && top.c === c) {
     top.q = (((top.q + dir) % 4) + 4) % 4;
@@ -1479,13 +1513,13 @@ function syncUndo() {
   const n = undoStack.length;
   const txt = n === 1 ? '1 move' : `${n} moves`;
   if (PAR_UPFRONT && level) {
-    const par = level.optimal
+    const par = level.optimal && !NO_PAR_IN_PLAY
       ? ` \u00b7 best ${level.exact === false ? '\u2264 ' : ''}${level.optimal}`
       : '';
     setDigits(movesEl, txt + par);
   } else if (n) setDigits(movesEl, txt);
   document.body.classList.toggle('has-moves',
-    n > 0 || (PAR_UPFRONT && !!level));
+    n > 0 || (PAR_UPFRONT && !NO_PAR_IN_PLAY && !!level));
 }
 // Undo clears the pivot (12-10): the wheel and its ring leave the board
 // on every undo unless a finger is down on the board. false: they stay.
@@ -1493,7 +1527,7 @@ const UNDO_CLEARS_PIVOT = true;
 function undo() {
   if (!level || swap || trans || !undoStack.length) return;
   if (UNDO_CLEARS_PIVOT && !drag) hideSteer();
-  const u = undoStack.pop(); syncUndo();
+  const u = undoStack.pop(); runUndos++; syncUndo();
   lastPivot = { r: u.r, c: u.c }; undoTick();
   active.forEach(commit); active = [];
   ripple(ox + u.c * CELL, oy + u.r * CELL);
@@ -1637,7 +1671,7 @@ window.pearlsDebug.nearSolve = (r = 3, c = 3) => {
 window.pearlsDebug.solveNow = (gap = 260) => {
   if (!DEV || !level || trans || swap) return false;
   active = []; hideSteer();
-  grid = startGrid(level); undoStack = []; syncUndo(); celebrated = false;
+  grid = startGrid(level); undoStack = []; resetRun(); syncUndo(); celebrated = false;
   autoPending = false;
   const moves = level.solution || findShort(grid, solved, 2) || [];
   moves.forEach(([r, c, dir], i) => setTimeout(() => {
@@ -1778,7 +1812,7 @@ function labelFly(from, to) {
 }
 // Fresh play state for a level visit.
 function resetPlay() {
-  undoStack = []; syncUndo();
+  undoStack = []; resetRun(); syncUndo();
   celebrated = false; wave = null; lastPivot = null; autoPending = false;
   clearTimeout(holdT); holdT = 0; holdLit = false;
   document.body.classList.remove('solve-hold');
@@ -2029,7 +2063,7 @@ function flyOut() {
   hideSteer();
   active.forEach(commit); active = [];
   if (swap) { grid = swap.target; swap = null; }
-  undoStack = []; syncUndo();
+  undoStack = []; resetRun(); syncUndo();
   setTimeout(() => { // text gone: balls fly back to the lent cells
     const cells = [];
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) cells.push([r, c]);
@@ -2136,6 +2170,7 @@ menuNav = startMenu({
         b.append(thumb(it.start), eq, thumb(it.target));
       } else b.append(it.name); // no numbers (Grigory 12-09)
       li.append(b);
+      if (isSolved(it.id)) listMedal(li, it.id);
       if (!FRAME_MARKS) { // dot: solved mark, after the pair
         const dot = document.createElement('i'); dot.className = 'dot';
         li.append(dot);

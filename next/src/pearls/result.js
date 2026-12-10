@@ -1,6 +1,6 @@
 // Result card after Submit: a darkened backdrop with plain text
 // bubbles on it (no box), like the menus: the move count, the best
-// possible count, this device's best, a small histogram and the
+// medal and quiet stats (moves, time, undos), a small histogram and the
 // actions Share, Next and Back. The histogram first shows this
 // device's own solves and switches to all players' results when the
 // score service answers; it never shows made-up data.
@@ -12,6 +12,11 @@ const MS = 450;
 // labelled. false restores the data-driven range.
 const HIST_RANGE = true;
 const HIST_MAX = 12;
+// Hidden optimum in the chart (12-10): with the receipt the histogram
+// gets no optimum: the range follows the real counts and this result,
+// no bar is marked or labelled "best". false restores the optimum
+// slot (leftmost, labelled) whenever an optimum is passed in.
+const HIST_HIDE_OPT = true;
 // Share feedback (12-10): after Share the shared text (or "Copied")
 // shows briefly under the buttons. false: only the button label.
 const SHARE_PREVIEW = true;
@@ -66,7 +71,15 @@ function histogram(counts, mine, optimal, label) {
   if (mine) ns.push(mine);
   if (optimal) ns.push(optimal);
   let lo = Math.min(...ns); let hi = Math.max(...ns);
-  if (HIST_RANGE) {
+  if (HIST_RANGE && !optimal) {
+    // data range from the lowest real count or this result, at least
+    // four slots, at most HIST_MAX with this result kept in view
+    hi = Math.max(hi, lo + 3);
+    if (hi - lo > HIST_MAX - 1) {
+      lo = Math.max(lo, Math.min(mine || lo, hi - HIST_MAX + 1));
+      hi = lo + HIST_MAX - 1;
+    }
+  } else if (HIST_RANGE) {
     lo = optimal || Math.min(...ns);
     hi = Math.max(mine || lo, lo + 3);
     // too wide: keep this result in view (the optimum is in the line
@@ -110,8 +123,100 @@ function thumb(pts) {
 // false: the target picture only.
 const CARD_PAIR = true;
 
+// Medal art (12-10): small flat glowing shapes in inline SVG; the
+// diamond a faceted gem in white and pink, the others muted metallic
+// discs that sit on the dark purple card.
+const MEDAL_TONES = {
+  gold: ['#f3dc9a', '#c9a24e', '#7d5f22', 'rgba(240,200,110,.55)'],
+  silver: ['#f1eef8', '#b9b3cc', '#6c6782', 'rgba(215,205,240,.5)'],
+  bronze: ['#efb98f', '#b9764a', '#6b3f22', 'rgba(220,140,90,.5)'],
+};
+const NAMES = { diamond: 'Diamond', gold: 'Gold', silver: 'Silver',
+  bronze: 'Bronze' };
+export function medalArt(kind) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('class', `medal ${kind}`);
+  svg.setAttribute('aria-hidden', 'true');
+  const id = `m${Math.random().toString(36).slice(2, 8)}`;
+  if (kind === 'diamond') {
+    // crown above the girdle (y 24), pavilion down to the tip (y 58)
+    svg.innerHTML = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0"
+      y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1"
+      stop-color="#ffb3dc"/></linearGradient></defs>
+      <polygon points="18,10 46,10 58,24 32,58 6,24" fill="url(#${id})"/>
+      <polygon points="18,10 26,24 6,24" fill="#ffe6f4"/>
+      <polygon points="46,10 38,24 58,24" fill="#ffd0ea"/>
+      <polygon points="26,24 32,10 38,24" fill="#fff"/>
+      <polygon points="6,24 26,24 32,58" fill="#ffc2e3"/>
+      <polygon points="58,24 38,24 32,58" fill="#ff9fd0"/>
+      <polygon points="26,24 38,24 32,58" fill="#ffe0f1"/>`;
+  } else {
+    const [hi, mid, lo] = MEDAL_TONES[kind];
+    svg.innerHTML = `<defs><radialGradient id="${id}" cx=".38" cy=".34"
+      r=".75"><stop offset="0" stop-color="${hi}"/><stop offset=".55"
+      stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/>
+      </radialGradient></defs>
+      <circle cx="32" cy="32" r="24" fill="url(#${id})"/>
+      <circle cx="32" cy="32" r="17" fill="none" stroke="${hi}"
+        stroke-opacity=".45" stroke-width="1.5"/>`;
+  }
+  return svg;
+}
+// m:ss (h:mm:ss past an hour)
+function clock(ms) {
+  const t = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(t / 3600); const m = Math.floor(t / 60) % 60;
+  const ss = String(t % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+// The receipt (12-10): pair, medal and its name, then a few quiet stat
+// lines (moves, time, undos); the optimum is not shown. A worse run
+// than before notes the earlier medal, quietly.
+// Medal ladder (12-10): the four medals in a quiet row, bronze to
+// diamond, the earned one full size and lit, the others small and dim,
+// so the scale reads without words or numbers. false: the earned medal
+// alone.
+const MEDAL_LADDER = true;
+// Quiet time (12-10): the time line goes last and faintest, so it reads
+// as a note, not a race. false: moves, time, undos at one strength.
+const TIME_QUIET = true;
+function receipt(col, { n, ms, undos, medal, bestMedal }) {
+  const m = node('div', 'medalbox');
+  if (MEDAL_LADDER) {
+    const lad = node('div', 'ladder');
+    for (const k of ['bronze', 'silver', 'gold', 'diamond']) {
+      const a = medalArt(k);
+      a.classList.add(k === medal ? 'won' : 'rung');
+      lad.append(a);
+    }
+    m.append(lad);
+  } else m.append(medalArt(medal));
+  m.append(node('div', `mname bubble ${medal}`, NAMES[medal]));
+  col.append(m);
+  const st = node('div', 'stats');
+  const row = (k, v, cls) => {
+    const a = node('span', 'k', k); const b = bubble('span', 'v', v);
+    if (cls) { a.classList.add(cls); b.classList.add(cls); }
+    st.append(a, b);
+  };
+  row('moves', String(n));
+  if (ms > 0 && !TIME_QUIET) row('time', clock(ms));
+  row('undos', String(undos || 0));
+  if (ms > 0 && TIME_QUIET) row('time', clock(ms), 'quiet');
+  col.append(st);
+  const order = ['bronze', 'silver', 'gold', 'diamond'];
+  if (bestMedal && order.indexOf(bestMedal) > order.indexOf(medal)) {
+    col.append(node('div', 'line bubble earlier',
+      `best: ${NAMES[bestMedal]}`));
+  }
+}
+
 export function showResult({ n, optimal, exact = true, picture, start,
-  best, newBest, local, shared, onShare, onNext, onBack }) {
+  best, newBest, local, shared, onShare, onNext, onBack,
+  receipt: asReceipt = false, ms = 0, undos = 0, medal = 'bronze',
+  bestMedal = null }) {
   hideResult(true);
   el = node('div'); el.id = 'result';
   const col = node('div', 'col');
@@ -120,8 +225,9 @@ export function showResult({ n, optimal, exact = true, picture, start,
     pair.append(thumb(start), node('span', 'eq bubble', '='), thumb(picture));
     col.append(pair);
   } else if (picture && picture.length) col.append(thumb(picture));
-  col.append(bubble('div', 'big bubble', plural(n)));
-  if (PLAIN_COPY) {
+  if (asReceipt) receipt(col, { n, ms, undos, medal, bestMedal });
+  else col.append(bubble('div', 'big bubble', plural(n)));
+  if (asReceipt) { /* the receipt has its own lines */ } else if (PLAIN_COPY) {
     if (optimal) {
       const bound = BEST_KNOWN ? `best known ${optimal}`
         : `best possible \u2264 ${optimal}`;
@@ -140,13 +246,14 @@ export function showResult({ n, optimal, exact = true, picture, start,
     col.append(node('div', 'line bubble',
       `best possible: ${exact ? '' : '\u2264 '}${optimal}`));
   }
-  if (!PLAIN_COPY) {
+  if (!PLAIN_COPY && !asReceipt) {
     col.append(node('div', 'line bubble',
       newBest && best === n ? `your best: ${best}` : `your best: ${best}`));
   }
   let hist = null;
+  const chartOpt = HIST_HIDE_OPT && asReceipt ? null : optimal;
   if (!HIST_SHARED_ONLY) {
-    hist = histogram(local, n, optimal,
+    hist = histogram(local, n, chartOpt,
       PLAIN_COPY ? 'this device' : 'your solves');
     col.append(hist);
   }
@@ -188,7 +295,7 @@ export function showResult({ n, optimal, exact = true, picture, start,
     // recorded their solve
     const others = h.total - (h.self ? 1 : 0);
     if (HIST_SHARED_ONLY && others < HIST_MIN_OTHERS) return;
-    const fresh = histogram(h.counts, n, optimal,
+    const fresh = histogram(h.counts, n, chartOpt,
       PLAIN_COPY ? 'all players' : `all players (${h.total})`);
     if (hist) hist.replaceWith(fresh);
     else {
