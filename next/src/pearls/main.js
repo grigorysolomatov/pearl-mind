@@ -10,9 +10,9 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx1';
 import { glowColor, CYCLE } from './hue.js?v=purple2';
-import * as LV from './levels.js?v=lv7';
-import { initSound, soundOn, setSound, click, undoTick, chime, tap }
-  from './sound.js?v=s1';
+import * as LV from './levels.js?v=lv8';
+import { initSound, soundOn, setSound, click, undoTick, chime, tap,
+  shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve }
   from './scores.js?v=sc4';
 import { showResult, hideResult } from './result.js?v=r6a';
@@ -118,6 +118,7 @@ const WHEEL_CLOSE_SOLVE = true;
 let holdT = 0; let holdLit = false;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 let wave = null; // { t0, r, c }
+let noopPulse = null; // free-turn dim pulse, see NOOP_CUE
 let celebrated = false; // this level visit already had its wave
 let lastPivot = null; // { r, c } of the last move or undo
 let waveSpr = null;
@@ -449,7 +450,10 @@ function draw(now) {
     for (let c = 0; c < cols; c++) {
       if (busy.has(r * 4096 + c)) continue;
       const px = snap(ox + c * CELL - h); const py = snap(oy + r * CELL - h);
+      const na = noopPulse ? noopAlpha(now, r, c) : 1;
+      if (na < 1) ctx.globalAlpha = na;
       put(grid[r][c], px, py, d, r, c);
+      ctx.globalAlpha = 1;
       drawHalo(px + h, py + h, d, RIM_ALWAYS);
     }
   }
@@ -464,7 +468,10 @@ function draw(now) {
       for (let dc = -1; dc <= 1; dc++) {
         const x = dc * CELL; const y = dr * CELL;
         const qx = cx + x * cs - y * sn; const qy = cy + x * sn + y * cs;
+        const na = noopPulse ? noopAlpha(now, a.r, a.c) : 1;
+        if (na < 1) ctx.globalAlpha = na;
         put(grid[a.r + dr][a.c + dc], qx - h, qy - h, d);
+        ctx.globalAlpha = 1;
         drawHalo(qx, qy, d, RIM_ALWAYS);
       }
     }
@@ -561,6 +568,7 @@ function frame(now) {
   // Keep animating while twists run or ripples still light the rims.
   if (CYCLE || morph || fly || active.length || swap || flash || ring
     || peekA !== peekOn || wave
+    || (noopPulse && now - noopPulse.t0 < NOOP_PULSE_MS)
     || ocean.live(now / 1000) || warp.live(now)) {
     raf = requestAnimationFrame(frame);
   }
@@ -1356,6 +1364,31 @@ function ringFixed(g, r, c) {
     [1, 1], [1, 0], [1, -1], [0, -1]].map(([dr, dc]) => g[r + dr][c + dc]);
   return ring.every((v, i) => v === ring[(i + 2) % 8]);
 }
+// No-op cue (12-10): a free turn plays a muted lower click (shrug() in
+// sound.js) and the nine pearls and pivot ring dim briefly
+// (NOOP_PULSE_MS), so it reads as heard. false: normal click, no pulse.
+const NOOP_CUE = true;
+const NOOP_PULSE_MS = 250;
+// (noopPulse { r, c, t0 } is declared near the top: draw() reads it)
+function noopCue(r, c, delay = 0) {
+  shrug(delay);
+  if (delay) return; // one pulse per gesture
+  noopPulse = { r, c, t0: performance.now() };
+  const rim = wheel.querySelector('.rim');
+  if (rim) {
+    rim.animate([{ opacity: 1 }, { opacity: 0.3 }, { opacity: 1 }],
+      { duration: NOOP_PULSE_MS, easing: 'ease-in-out' });
+  }
+  kick();
+}
+// Pearl alpha at (r, c) under the no-op pulse: one smooth dip to 0.45.
+function noopAlpha(now, r, c) {
+  const p = noopPulse;
+  if (!p || Math.abs(r - p.r) > 1 || Math.abs(c - p.c) > 1) return 1;
+  const u = (now - p.t0) / NOOP_PULSE_MS;
+  if (u >= 1 || u < 0) return 1;
+  return 1 - 0.55 * Math.sin(Math.PI * u);
+}
 // Taps never wait: a twist still turning is finished at once (snapped
 // into place) and the new one starts, so arrows can be spammed.
 function turn(dir) {
@@ -1363,11 +1396,13 @@ function turn(dir) {
   active.forEach(commit); active = [];
   wiggle(dir);
   ripple(ox + pivot.c * CELL, oy + pivot.r * CELL);
+  const free = NOOP_FREE && ringFixed(grid, pivot.r, pivot.c);
   active.push({ ...pivot, dir, t0: performance.now(), ms: PLAY_MS });
-  if (!(NOOP_FREE && ringFixed(grid, pivot.r, pivot.c))) {
+  if (!free) {
     undoStack.push({ r: pivot.r, c: pivot.c, dir }); syncUndo();
   }
-  lastPivot = { ...pivot }; click();
+  lastPivot = { ...pivot };
+  if (free && NOOP_CUE) noopCue(pivot.r, pivot.c); else click();
   if (FIRST_HINT && !hasTurned()) markTurned();
   if (!raf) raf = requestAnimationFrame(frame);
 }
@@ -1516,7 +1551,7 @@ function releaseDrag(d) {
   const free = NOOP_FREE && ringFixed(grid, h.r, h.c);
   for (let j = 0; j < Math.abs(k) % 4; j++) {
     if (!free) { undoStack.push({ r: h.r, c: h.c, dir: Math.sign(k) }); syncUndo(); }
-    click(j * 0.07);
+    if (free && NOOP_CUE) noopCue(h.r, h.c, j * 0.07); else click(j * 0.07);
   }
   if (k % 4) lastPivot = { r: h.r, c: h.c };
   if (FIRST_HINT && k % 4 && !hasTurned()) markTurned();

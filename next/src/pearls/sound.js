@@ -90,6 +90,24 @@ export function chime() {
   });
 }
 
+// Free-turn shrug: a muted, lower click (a lowpassed triangle well
+// under the pearl click) meaning "heard, nothing changed".
+export function shrug(delay = 0) {
+  if (!ready()) return;
+  const t = ac.currentTime + delay; const f = 520 * jitter(0.02);
+  const o = ac.createOscillator(); o.type = 'triangle';
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(f * 0.8, t + 0.08);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.value = 900;
+  const e = ac.createGain();
+  e.gain.setValueAtTime(0, t);
+  e.gain.linearRampToValueAtTime(0.32, t + 0.006);
+  e.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+  o.connect(lp); lp.connect(e); e.connect(master);
+  o.start(t); o.stop(t + 0.16);
+}
+
 // Menu tap: a soft, low, very short blip.
 export function tap() {
   if (!ready()) return;
