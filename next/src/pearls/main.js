@@ -15,7 +15,7 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap }
   from './sound.js?v=s1';
 import { record, isSolved, bestOf, localCounts, submitSolve }
   from './scores.js?v=sc3';
-import { showResult, hideResult } from './result.js?v=fx1';
+import { showResult, hideResult } from './result.js?v=r2a';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -28,14 +28,24 @@ const DEV = new URLSearchParams(location.search).get('dev') === '1';
 // Lock hook for later: nothing is locked now; god mode unlocks all.
 const isLocked = (lv) => !DEV && !!(lv && lv.locked);
 // Daily: one Play pair per UTC date, picked by a hash of the day number.
+// Easier daily (12-10): only from the easier two thirds of Play (by
+// best possible count, list order on ties). false: the whole list.
+const DAILY_EASY = true;
+function dailyPool() {
+  if (!DAILY_EASY) return PLAY;
+  const k = PLAY.map((l, i) => [l.optimal || 99, i]).sort((a, b) =>
+    a[0] - b[0] || a[1] - b[1]).map(([, i]) => PLAY[i]);
+  return k.slice(0, Math.max(1, Math.ceil(k.length * 2 / 3)));
+}
 function dailyLevel() {
   if (!PLAY.length) return null;
+  const pool = dailyPool();
   const d = new Date();
   const day = Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(),
     d.getUTCDate()) / 864e5);
   let h = Math.imul(day ^ 0x5bd1e995, 2654435761) >>> 0;
   h ^= h >>> 15;
-  return PLAY[(h >>> 0) % PLAY.length]; // >>> 0: ^ yields int32
+  return pool[(h >>> 0) % pool.length]; // >>> 0: ^ yields int32
 }
 const SCREENS = { ...(LV.SCREENS || {}), learn: LEARN,
   play: (LV.SCREENS && LV.SCREENS.play) || PLAY,
@@ -52,6 +62,9 @@ document.querySelector('meta[name=theme-color]')
 const MENU_CELL = 46; // cell size in CSS pixels on the menus
 let CELL = MENU_CELL; // a level's 7x7 board uses bigger cells
 const N = 7; // a level's board is N x N
+// Par up front (12-10): the counter shows from the start and reads
+// "0 moves \u00b7 best 4"; false restores it showing only once moved.
+const PAR_UPFRONT = true;
 let level = null; // the open level, or null on the menus
 // Solve celebration state (see checkSolved).
 const WAVE_MS = 900;
@@ -690,6 +703,14 @@ document.getElementById('submit').addEventListener('click', () => {
 // histogram, show the card at once and fill the histogram when (if)
 // the service answers.
 let resultFor = null;
+// Result sequence (12-10): the level layer (header pair, counter,
+// buttons) fades out and the board dims first (body.result-out); only
+// then the card fades in. Leaving reverses it: the card fades out
+// before the level goes on. false restores the overlapping fades.
+const RESULT_SEQ = true;
+const LAYER_MS = 380; // level layer fade before the card
+const CARD_OUT_MS = 330; // card fade before leaving it
+let resultT = 0;
 function submitLevel() {
   const lv = level; const n = undoStack.length;
   const moves = undoStack.map((m) => [m.r, m.c, m.dir]);
@@ -697,22 +718,64 @@ function submitLevel() {
   const stats = record(lv.id, n);
   markSolved(lv.id);
   resultFor = lv.id;
+  hideSteer();
+  if (RESULT_SEQ) {
+    document.body.classList.add('result-out', 'result-dim');
+    clearTimeout(resultT);
+    resultT = setTimeout(() => {
+      if (resultFor !== lv.id || level !== lv) return;
+      document.body.classList.add('result'); syncHint();
+      openCard(lv, n, moves, prevBest, stats);
+    }, LAYER_MS);
+    return;
+  }
   document.body.classList.add('result');
-  hideSteer(); syncHint();
+  syncHint();
+  openCard(lv, n, moves, prevBest, stats);
+}
+// Leave the card, then run `then` once it has faded (RESULT_SEQ);
+// taps during the fade are ignored.
+let cardLeaving = false;
+function leaveCard(then) {
+  if (!RESULT_SEQ) { then(); return; }
+  if (cardLeaving) return;
+  cardLeaving = true; hideResult();
+  document.body.classList.remove('result-dim');
+  setTimeout(() => { cardLeaving = false; then(); }, CARD_OUT_MS);
+}
+function openCard(lv, n, moves, prevBest, stats) {
   showResult({
     n, optimal: lv.optimal, exact: lv.exact !== false,
     best: stats.best, newBest: prevBest === null || n < prevBest,
     local: localCounts(lv.id),
     shared: submitSolve(lv.id, moves),
     onShare: () => share(lv, n),
-    onNext: () => goNext(lv.id),
+    onNext: () => leaveCard(() => goNext(lv.id)),
     // result Back -> the level list (one history step, guarded)
-    onBack: () => { closeResult(); if (NAV_GUARD) menuNav.back(); else history.back(); },
+    onBack: () => leaveCard(() => {
+      closeResult(true);
+      if (NAV_GUARD) menuNav.back(); else history.back();
+      keepLayerSafe();
+    }),
   });
 }
-function closeResult() {
-  resultFor = null; hideResult();
-  document.body.classList.remove('result');
+// keepOut: the level layer stays hidden (the level is about to leave;
+// closeLevel / levelGone / switchLevel bring it back).
+function closeResult(keepOut = false) {
+  resultFor = null; hideResult(); clearTimeout(resultT);
+  document.body.classList.remove('result', 'result-dim');
+  if (!keepOut) document.body.classList.remove('result-out');
+}
+// Safety net: if no back step arrives (guard refused it), the level
+// layer comes back instead of leaving a screen with no buttons.
+function keepLayerSafe() {
+  setTimeout(() => {
+    if (level && !resultFor && !leaving && trans === 0
+      && !(morph && morph.dir < 0)
+      && !document.body.classList.contains('diving')) {
+      document.body.classList.remove('result-out');
+    }
+  }, 1500);
 }
 // Spoiler-free share text (12-10): the level as two small words (the
 // date for Daily), moves against the best possible, the public link.
@@ -789,14 +852,25 @@ function goNext(id) {
     if (!next && i >= 0 && list.length > 1) next = list[(i + 1) % list.length];
     if (screenNow === 'daily') next = null;
   }
-  closeResult();
+  closeResult(RESULT_SEQ);
   if (next && next.id !== id) switchLevel(next);
   else if (NAV_GUARD) menuNav.back();
   else history.back();
+  if (RESULT_SEQ) keepLayerSafe();
+}
+// Solved marks (12-10): a solved pair carries a small calm dot; a
+// brighter pink one when solved in the best possible count. Solves are
+// stored on this device in every mode. false: one plain dot.
+const SOLVED_MARKS = true;
+function isPerfect(id) {
+  const lv = ALL.find((l) => l.id === id); const b = bestOf(id);
+  return !!(lv && lv.optimal && lv.exact !== false && b !== null
+    && b <= lv.optimal);
 }
 function markSolved(id) {
   for (const b of document.querySelectorAll(`#sub button[data-level="${id}"]`)) {
     b.classList.add('done');
+    if (SOLVED_MARKS && isPerfect(id)) b.classList.add('perfect');
   }
 }
 const peekBtn = document.getElementById('peek');
@@ -834,8 +908,10 @@ function buildLevel() {
     const fs = parseFloat(getComputedStyle(
       document.getElementById('undo')).fontSize);
     const backTop = document.getElementById('back').getBoundingClientRect().top;
+    // PAR_UPFRONT: the counter is always up, so leave room for it
     const headH = document.getElementById('levelhead')
-      .getBoundingClientRect().height;
+      .getBoundingClientRect().height + (PAR_UPFRONT ? 1.6 * parseFloat(
+        getComputedStyle(document.getElementById('moves')).fontSize) : 0);
     for (let k = 0; k < 30; k++) {
       ox = (W - (N - 1) * CELL) / 2; oy = (H - (N - 1) * CELL) / 2;
       const listEnd = oy + (N - 1) * CELL + CELL * 0.75 + 4.2 * fs;
@@ -1134,8 +1210,15 @@ const movesEl = document.getElementById('moves');
 function syncUndo() {
   document.body.classList.toggle('can-undo', undoStack.length > 0);
   const n = undoStack.length;
-  if (n) movesEl.textContent = n === 1 ? '1 move' : `${n} moves`;
-  document.body.classList.toggle('has-moves', n > 0);
+  const txt = n === 1 ? '1 move' : `${n} moves`;
+  if (PAR_UPFRONT && level) {
+    const par = level.optimal
+      ? ` \u00b7 best ${level.exact === false ? '\u2264 ' : ''}${level.optimal}`
+      : '';
+    movesEl.textContent = txt + par;
+  } else if (n) movesEl.textContent = txt;
+  document.body.classList.toggle('has-moves',
+    n > 0 || (PAR_UPFRONT && !!level));
 }
 function undo() {
   if (!level || swap || trans || !undoStack.length) return;
@@ -1321,12 +1404,14 @@ function centreHeadPair() {
     .getBoundingClientRect().bottom;
   const r = ln.getBoundingClientRect();
   const bt = oy - CELL / 2;
-  const want = lb + (bt - lb - r.height) / 2;
+  const mv = document.getElementById('moves');
+  const mh = mv.getBoundingClientRect().height || 16;
+  // PAR_UPFRONT: pair and counter are centred as one block
+  const blockH = r.height + (PAR_UPFRONT ? 6 + mh + 4 : 0);
+  const want = lb + (bt - lb - blockH) / 2;
   const dy = Math.max(lb - r.top, want - r.top);
   ln.style.transform = `translateY(${dy}px)`;
   // the move counter sits just under the pair, above the board
-  const mv = document.getElementById('moves');
-  const mh = mv.getBoundingClientRect().height || 16;
   mv.style.top = `${Math.min(r.bottom + dy + 6, bt - mh - 4)}px`;
 }
 if (HEAD_PAIR) document.documentElement.classList.add('head-pair');
@@ -1436,7 +1521,7 @@ function switchLevel(lv) {
   throughBlack(() => {
     active = []; swap = null; hideSteer();
     level = lv; history.replaceState({ level: lv.id }, '');
-    document.body.classList.remove('solved');
+    document.body.classList.remove('solved', 'result-out');
     resetPlay(); setHeader(lv); build(); syncHint();
   });
 }
@@ -1444,6 +1529,7 @@ function openLevel(id) {
   const fromPair = document.querySelector(`#sub button[data-level="${id}"]`);
   const lv = ALL.find((l) => l.id === id);
   if (!lv || level || trans || isLocked(lv)) return;
+  document.body.classList.remove('list-back');
   history.pushState({ level: id }, '');
   // No black fade: the menu's dots stay, the board's dots grow into
   // the level's pearls.
@@ -1484,7 +1570,7 @@ let menuNav = null; // { back, flushLeave } from startMenu
 function levelGone() { // the way back ended: menu screen is up
   resetPlay(); syncHint();
   document.body.classList.remove('released', 'in-level', 'solved',
-    'result', 'leaving');
+    'result', 'result-out', 'result-dim', 'leaving');
   if (NAV_GUARD && menuNav) menuNav.flushLeave();
 }
 function closeLevel() {
@@ -1497,8 +1583,9 @@ function closeLevel() {
     const ln = document.getElementById('levelname');
     const to = document.querySelector(`#sub button[data-level="${level.id}"]`);
     if (to) scrollToItem(to);
-    if (ln.classList.contains('pair') && to && to.classList.contains('pair'))
-      labelFly(flyer ? flyer.el : ln, to);
+    if (!LIST_BACK && ln.classList.contains('pair') && to
+      && to.classList.contains('pair')) labelFly(flyer ? flyer.el : ln, to);
+    else if (LIST_BACK) endFlyer();
   }
   if (hidden || trans) { // the board came from the tunnel: fly back
     if (trans > 0) pendingClose = true;
@@ -1533,7 +1620,7 @@ function leaveLevel() {
     if (menuGrid) ({ grid, rows, cols } = menuGrid);
     build(); schedule();
     document.body.classList.remove('leaving');
-    levelGone();
+    listBack(); levelGone();
   } };
   kick();
 }
@@ -1638,6 +1725,15 @@ function rebuildOut() {
   window.tunnelHide(hidden);
   flyOut();
 }
+// The list returns whole (12-10): once the board has flown back into
+// the tunnel, the list's heading and all its pairs fade in together
+// (body.list-back); the header pair fades with the level text instead
+// of gliding back alone. false restores the glide and the list waiting
+// for the tunnel restart.
+const LIST_BACK = true;
+function listBack() {
+  if (LIST_BACK && screenNow) document.body.classList.add('list-back');
+}
 function flyOut() {
   trans = -1; pendingClose = false;
   document.body.classList.add('diving'); clearTimeout(diveTimer);
@@ -1668,7 +1764,7 @@ function flyOut() {
       level = null; swap = null; active = [];
       if (menuGrid) ({ grid, rows, cols } = menuGrid);
       document.body.classList.remove('released', 'in-level', 'solved');
-      build(); schedule(); levelGone();
+      listBack(); build(); schedule(); levelGone();
       diveTimer = setTimeout(() => {
         document.body.classList.remove('diving'); trans = 0;
       }, RESTART_MS * 0.5);
@@ -1719,6 +1815,7 @@ menuNav = startMenu({
       const b = document.createElement('button');
       b.className = 'bubble'; b.dataset.level = it.id;
       if (isSolved(it.id)) b.classList.add('done');
+      if (SOLVED_MARKS && isPerfect(it.id)) b.classList.add('perfect');
       if (it.start && it.target) { // start = target, no name (12-09)
         b.classList.add('pair'); b.setAttribute('aria-label', it.name);
         const eq = document.createElement('span'); eq.className = 'eq bubble'; eq.dataset.t = '=';
@@ -1730,16 +1827,41 @@ menuNav = startMenu({
     }
     sub.getBoundingClientRect(); // start the fade from 0
     fitSub();
+    showDate(screen === 'daily');
     subTimer = setTimeout(() => sub.classList.add('on'), 250);
   },
   onLeave() {
     clearTimeout(subTimer);
     screenNow = null; document.body.classList.remove('in-screen');
+    showDate(false);
     sub.classList.remove('on');
     subTimer = setTimeout(() => {
       sub.innerHTML = ''; sub.classList.remove('scroll');
     }, 450);
   },
+});
+
+// Daily date (12-10): a small date line (UTC day, as the pick) under
+// the Daily heading, placed once the heading has glided into place.
+// false: no date line.
+const DAILY_DATE = true;
+const dateEl = document.getElementById('dateline');
+let dateT = 0;
+function placeDate() {
+  const h = document.querySelector('#menu button.heading');
+  if (!h || !dateEl) return;
+  dateEl.style.top = `${h.getBoundingClientRect().bottom + 6}px`;
+}
+function showDate(on) {
+  clearTimeout(dateT);
+  if (!DAILY_DATE || !dateEl) return;
+  if (!on) { dateEl.classList.remove('on'); return; }
+  dateEl.textContent = new Date().toLocaleDateString('en-US',
+    { month: 'long', day: 'numeric', timeZone: 'UTC' });
+  dateT = setTimeout(() => { placeDate(); dateEl.classList.add('on'); }, 700);
+}
+window.addEventListener('resize', () => {
+  if (dateEl && dateEl.classList.contains('on')) setTimeout(placeDate, 50);
 });
 
 // Shimmer overlay text (Grigory 12-09): each .bubble mirrors its text in

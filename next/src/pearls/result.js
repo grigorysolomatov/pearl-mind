@@ -15,6 +15,10 @@ const HIST_MAX = 12;
 // Share feedback (12-10): after Share the shared text (or "Copied")
 // shows briefly under the buttons. false: only the button label.
 const SHARE_PREVIEW = true;
+// Plain copy (12-10): big "N moves", one line "best possible M" or
+// "perfect", "your best K" only when it differs from this run, and the
+// histogram labelled by its source. false restores the old three lines.
+const PLAIN_COPY = true;
 const EASE_OUT = 'cubic-bezier(.33,1,.68,1)'; // ease-out cubic
 let el = null;
 
@@ -67,13 +71,24 @@ export function showResult({ n, optimal, exact = true, best, newBest,
   el = node('div'); el.id = 'result';
   const col = node('div', 'col');
   col.append(node('div', 'big bubble', plural(n)));
-  if (optimal) {
+  if (PLAIN_COPY) {
+    if (optimal) {
+      col.append(node('div', 'line bubble', exact && n <= optimal
+        ? 'perfect' : `best possible ${exact ? '' : '\u2264 '}${optimal}`));
+    }
+    if (best !== undefined && best !== n) {
+      col.append(node('div', 'line bubble', `your best ${best}`));
+    }
+  } else if (optimal) {
     col.append(node('div', 'line bubble',
       `best possible: ${exact ? '' : '\u2264 '}${optimal}`));
   }
-  col.append(node('div', 'line bubble',
-    newBest && best === n ? `your best: ${best}` : `your best: ${best}`));
-  let hist = histogram(local, n, optimal, 'your solves');
+  if (!PLAIN_COPY) {
+    col.append(node('div', 'line bubble',
+      newBest && best === n ? `your best: ${best}` : `your best: ${best}`));
+  }
+  let hist = histogram(local, n, optimal,
+    PLAIN_COPY ? 'this device' : 'your solves');
   col.append(hist);
   const acts = node('div', 'acts');
   const mk = (t, f) => {
@@ -109,7 +124,7 @@ export function showResult({ n, optimal, exact = true, best, newBest,
   Promise.resolve(shared).then((h) => {
     if (!h || el !== mine || !h.total) return;
     const fresh = histogram(h.counts, n, optimal,
-      `all players (${h.total})`);
+      PLAIN_COPY ? 'all players' : `all players (${h.total})`);
     hist.replaceWith(fresh); hist = fresh;
   }).catch(() => {});
 }

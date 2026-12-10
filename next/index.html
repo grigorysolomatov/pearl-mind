@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#000000">
 <title>Pearl Mind</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; }
   html { background: #000000; }
@@ -398,6 +399,40 @@
       serif; color: #fff; background: none; border: 0; padding: 0.05em 0.3em;
     cursor: pointer; -webkit-tap-highlight-color: transparent;
     touch-action: manipulation; }
+  /* Result sequence (12-10, main.js RESULT_SEQ): the level layer fades
+     out first (result-out), the board dims far behind the card
+     (result-dim), then the card fades in; delete to restore. */
+  body.result-out #levelhead, body.result-out #moves,
+  body.result-out #undo, body.result-out #submit, body.result-out #peek,
+  body.result-out #back, body.result-out #wheel,
+  body.result-out #wheel-hint { opacity: 0 !important;
+    pointer-events: none !important;
+    transition: opacity 320ms cubic-bezier(.33,1,.68,1) !important; }
+  body.result-dim #pearls { opacity: 0.12; }
+  #result { background: rgba(0, 0, 0, 0.94); -webkit-backdrop-filter: none;
+    backdrop-filter: none; }
+  /* The list returns whole (12-10, main.js LIST_BACK): heading and all
+     pairs fade in together once the level text is gone; delete to
+     restore. */
+  body.list-back #menu, body.list-back #sub {
+    opacity: 1 !important; transition: opacity 450ms ease !important; }
+  /* Solved marks (12-10, main.js SOLVED_MARKS): the plain dot is calm
+     and faint; a pink, brighter one for a solve in the best possible
+     count; delete to restore the single dot. */
+  #sub button.done + .dot { opacity: 0.9; width: 6px; height: 6px;
+    margin-top: -3px; right: -8px;
+    box-shadow: 0 0 5px 1px rgba(200,140,255,.6); }
+  #sub button.done.perfect + .dot { opacity: 1; width: 8px; height: 8px;
+    margin-top: -4px; right: -9px; background: #ffd6ee;
+    box-shadow: 0 0 6px 2px rgba(255,0,136,.85),
+      0 0 16px 5px rgba(255,0,136,.45); }
+  /* Daily date line under the heading (12-10, main.js DAILY_DATE) */
+  #dateline { position: fixed; left: 50%; transform: translateX(-50%);
+    margin: 0; pointer-events: none; white-space: nowrap; color: #fff;
+    font: 700 clamp(14px, 4vw, 20px)/1 'Cinzel Decorative', serif;
+    opacity: 0; transition: opacity 450ms cubic-bezier(.33,1,.68,1); }
+  #dateline.on { opacity: 0.6; }
+  body.in-level #dateline, body.diving #dateline { opacity: 0 !important; }
 </style>
 </head>
 <body>
@@ -409,6 +444,7 @@
   <li><button class="bubble" data-go="daily">Daily</button></li>
 </ul>
 <ul id="sub"></ul>
+<p id="dateline" class="bubble"></p>
 <header id="levelhead"><span class="logo bubble">Pearl Mind</span>
   <span class="sub bubble" id="levelname"></span></header>
 <p id="moves" class="bubble"></p>
@@ -426,6 +462,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=lv5"></script>
+<script type="module" src="src/pearls/main.js?v=r2a"></script>
 </body>
 </html>
