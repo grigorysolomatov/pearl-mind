@@ -9,8 +9,14 @@ const TUNNEL = { N: 24, pal: 0, speed: 0.45, roll: (t) => 0.05 * t,
 const D = 64; // rows kept in the ring buffer
 const VS = `#version 300 es
 in vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }`;
+// Flat tunnel pearls (Grigory 12-10), matching the board's
+// PREVIEW_LOOK discs. false: the rimmed glowing orbs.
+const FLAT_TUNNEL = true;
+const FLAT_DIM = 0.6; // tunnel brightness, so the menu text stays readable
 const FS = `#version 300 es
 precision highp float;
+${FLAT_TUNNEL ? '#define FLAT' : ''}
+#define FLAT_DIM ${FLAT_DIM.toFixed(2)}
 uniform vec2 R; uniform float N, trav, roll, pal, gain, hl, zoom;
 uniform highp usampler2D cols;   // N x 64 pearl colours (ring of rows)
 uniform vec4 tw[3];              // turns: centre x, y, angle, glow
@@ -35,11 +41,22 @@ vec3 colour(vec2 cell) {
 // so a turning cell never shows a square
 float FW;  // one screen pixel in grid units, computed once per pixel
 vec3 orb(vec2 s, vec3 c) {
+#ifdef FLAT
+  // flat discs like the board and thumbnails (12-10): solid fill,
+  // radius .44, a soft halo only around the light pearls
+  float d = length(s) - .44; float fw = FW;
+  float fill = smoothstep(fw, -fw, d);
+  bool light = c.g > .5;
+  vec3 f = light ? vec3(.957, .941, .973) : vec3(.29, .082, .455);
+  float halo = light ? exp(-max(d, 0.) * 30.) * smoothstep(.06, .0, d) * .35 : 0.;
+  return (f * fill + f * halo * (1. - fill)) * FLAT_DIM;
+#else
   float d = length(s) - .36; float fw = FW;
   float fill = smoothstep(fw, -fw, d);
   float rim = smoothstep(fw, -fw, abs(d + .07) - .025);
   float glow = exp(-max(d, 0.) * 12.) * smoothstep(.13, .0, d);
   return c * (fill * .45 + rim * .65 + glow * .3);
+#endif
 }
 void main() {
   vec2 p = (gl_FragCoord.xy - .5 * R) / R.y * 2. * zoom;
@@ -156,7 +173,7 @@ function ballAt(T, cx, cy) {
   const s = r * TAU / N * h / 2 / dpr;
   const v = Math.min(1, Math.max(0, r / 0.45));
   return { x: (qx / 2 * h + w / 2) / dpr, y: (h - (qy / 2 * h + h / 2)) / dpr,
-    s, rad: s * 0.36, bright: o.gain * v * v * (3 - 2 * v) };
+    s, rad: s * (FLAT_TUNNEL ? 0.44 : 0.36), bright: o.gain * v * v * (3 - 2 * v) };
 }
 // Balls fully on screen, not in a turning block: {cx, cy, k, ...ballAt}.
 function visibleBalls(T) {
