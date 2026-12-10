@@ -9,6 +9,11 @@
 
 const VS = `#version 300 es
 in vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }`;
+// Themes 12-11: nebula tints from the theme's backdrop palette (mid,
+// accent); purple was vec3(.30,.06,.55) / vec3(.55,.0,.30).
+const TB = (window.PM_THEME && window.PM_THEME.bg) || null;
+const n3 = (c, k, f) => (c ? `vec3(${c.map((x) => (x * k).toFixed(3))
+  .join(', ')})` : f);
 const FS = `#version 300 es
 precision highp float;
 uniform vec2 R; uniform float t;
@@ -40,7 +45,8 @@ void main() {
   float w = fbm(q + fbm(q * .7 + tt * .5));
   float n1 = smoothstep(.38, .9, w);
   float n2 = smoothstep(.55, 1., fbm(p * 1.1 - vec2(tt * .7, tt * .3) + 9.));
-  vec3 col = vec3(.30, .06, .55) * n1 * .30 + vec3(.55, .0, .30) * n2 * .13;
+  vec3 col = ${n3(TB && TB[1], .75, 'vec3(.30, .06, .55)')} * n1 * .30
+    + ${n3(TB && TB[2], .62, 'vec3(.55, .0, .30)')} * n2 * .13;
   // stars: far (dense, dim, slow), mid, near (sparse, a bit brighter)
   float s = stars(p * 34. + vec2(tt * 6., tt * 2.), .30, 1.) * .22
     + stars(p * 20. + vec2(tt * 11., tt * 4.), .18, 5.) * .30

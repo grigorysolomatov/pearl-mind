@@ -13,7 +13,10 @@
      was measured too: it delayed the first paint, so it is not used).
      Delete this line and the early tunnel script below to restore the
      old waterfall. -->
-<link rel="modulepreload" href="src/pearls/tunnelbg.js?v=fs2">
+<!-- Colour themes (12-11): sets --glow/--pl/--pd and window.PM_THEME
+     before anything paints; src/pearls/themes.js is the one table. -->
+<script src="src/pearls/themes.js?v=th2"></script>
+<link rel="modulepreload" href="src/pearls/tunnelbg.js?v=th1">
 <style>
   /* One easing family (12-10): every opacity fade is ease-out cubic,
      like the card and the tunnel. Old curve: --ease-out: ease. */
@@ -141,9 +144,9 @@
        PREVIEW_GLOW: swap the two lines below back to go dark again */
     background: #000; /* black box, purple glow outside (12-09) */
     box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55), 0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); }
-  #sub .thumb i { border-radius: 50%; background: #4a1574; }
-  #sub .thumb i.w { background: #f4f0f8;
-    box-shadow: 0 0 6px rgba(255,255,255,.5); }
+  #sub .thumb i { border-radius: 50%; background: rgb(var(--pd, 74, 21, 116)); }
+  #sub .thumb i.w { background: rgb(var(--pl, 244, 240, 248));
+    box-shadow: 0 0 6px rgba(var(--pl, 255, 255, 255), .5); }
   #sub.on li { opacity: 1; }
   #sub button { font: 700 clamp(26px, 8vw, 46px)/1.1
       'Cinzel Decorative', serif;
@@ -284,9 +287,9 @@
       0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); }
   /* HEAD_BIG (12-10): main.js sets --head-thumb; the clamp is the old size */
   #levelhead .thumb { width: var(--head-thumb, clamp(56px, 15vw, 84px)); }
-  #levelhead .thumb i, #labelfly .thumb i { border-radius: 50%; background: #4a1574; }
-  #levelhead .thumb i.w, #labelfly .thumb i.w { background: #f4f0f8;
-    box-shadow: 0 0 6px rgba(255,255,255,.5); }
+  #levelhead .thumb i, #labelfly .thumb i { border-radius: 50%; background: rgb(var(--pd, 74, 21, 116)); }
+  #levelhead .thumb i.w, #labelfly .thumb i.w { background: rgb(var(--pl, 244, 240, 248));
+    box-shadow: 0 0 6px rgba(var(--pl, 255, 255, 255), .5); }
   #levelhead .eq { font: 700 clamp(44px, 13vw, 70px)/1 'Cinzel Decorative', serif; }
   html.head-pair #peek { display: none; }
   /* Wheel: a full glowing white circle through the two arrow spots
@@ -456,7 +459,7 @@
   #result .bar { display: flex; flex-direction: column; align-items: center;
     justify-content: flex-end; height: 100%; width: clamp(16px, 5vw, 26px); }
   #result .bar i { display: block; width: 100%; border-radius: 4px 4px 2px 2px;
-    background: #6a1fb0; box-shadow: 0 0 10px 2px rgba(var(--glow, 0, 255, 136), .55); }
+    background: rgb(var(--bar, 106, 31, 176)); /* themes 12-11: was #6a1fb0 */ box-shadow: 0 0 10px 2px rgba(var(--glow, 0, 255, 136), .55); }
   #result .bar i.none { background: rgba(var(--glow, 0, 255, 136), .35); box-shadow: none; }
   #result .bar.mine i { background: rgb(var(--glow, 0, 255, 136)); /* was #ff0088 */
     box-shadow: 0 0 12px 3px rgba(var(--glow, 0, 255, 136), .6); }
@@ -529,7 +532,7 @@
     padding: 5px; border-radius: 8px; background: #000;
     box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55),
       0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); margin-bottom: 0.6vh; }
-  #result .thumb i { border-radius: 50%; background: #4a1574; }
+  #result .thumb i { border-radius: 50%; background: rgb(var(--pd, 74, 21, 116)); }
   /* Card pair (12-10, result.js CARD_PAIR): start = target on the card,
      like the lists' pairs. Delete to restore the target alone. */
   #result .pair { display: flex; align-items: center;
@@ -540,8 +543,8 @@
   #result .pair .thumb { width: clamp(64px, min(26vw, 14vh), 124px); }
   #result .pair .eq { font: 700 clamp(40px, 12vw, 64px)/1
     'Cinzel Decorative', serif; color: #fff; }
-  #result .thumb i.w { background: #f4f0f8;
-    box-shadow: 0 0 6px rgba(255,255,255,.5); }
+  #result .thumb i.w { background: rgb(var(--pl, 244, 240, 248));
+    box-shadow: 0 0 6px rgba(var(--pl, 255, 255, 255), .5); }
   /* Receipt (12-10, main.js RECEIPT): a small glowing medal, its name
      in a small text bubble, then quiet stat rows. Unused when RECEIPT
      is false (result.js then draws the old card). */
@@ -649,7 +652,7 @@
   html.title-shimmer #title.bubble::after,
   html.title-shimmer #levelhead .logo.bubble::after,
   html.title-shimmer #levelhead .eq.bubble::after {
-    display: block !important; color: rgba(255, 240, 255, 0.35);
+    display: block !important; color: rgba(var(--pl, 255, 240, 255), 0.35); /* 12-11 theme light */
     animation: titleShimmer 8s cubic-bezier(.45,0,.55,1) 2.5s infinite;
     -webkit-mask-position: 100% 0; mask-position: 100% 0; }
   html.title-shimmer #levelhead .eq.bubble::after { animation-delay: 2.9s; }
@@ -674,6 +677,35 @@
   html.marks-bright #sub button.done.perfect .thumb {
     box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55),
       0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); }
+  /* CALM_LEVEL (Grigory 12-10, ported 12-11 from the main build): inside
+     a level nothing should pull the eye; glows stay but softer (wheel,
+     header text, header thumbnails, level buttons). Delete this block
+     to restore the full menu-strength glow. */
+  body.in-level #levelhead .bubble, body.in-level #back,
+  body.in-level #undo, body.in-level #submit, body.in-level #peek,
+  body.in-level #watch, body.in-level #moves, body.in-level #levellabel {
+    text-shadow: 0 0 0.06em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.2em rgba(var(--glow, 0, 255, 136), 0.55); }
+  body.in-level #levelhead .thumb {
+    box-shadow: 0 0 8px 2px rgba(var(--glow, 0, 255, 136), .3); }
+  body.in-level #wheel, body.in-level #wheel-ghost {
+    filter: drop-shadow(0 0 2px #fff)
+      drop-shadow(0 0 6px rgba(255, 255, 255, 0.45)); }
+  /* NO_LEVEL_SHIMMER (12-11): no title shimmer inside a level (the
+     in-level logo and '=' swept every 8 s). Delete to restore. */
+  html.title-shimmer #levelhead .logo.bubble::after,
+  html.title-shimmer #levelhead .eq.bubble::after {
+    display: none !important; animation: none; }
+  /* CALM_MENU (12-11): softer menu shimmer (band 0.22, was 0.35; every
+     12 s, was 8 s) and slightly softer thumbnail frames on the lists
+     (14px 4px .45, was 18px 6px .55). Delete to restore. */
+  html.title-shimmer #title.bubble::after {
+    color: rgba(var(--pl, 255, 240, 255), 0.22); animation-duration: 12s; }
+  #sub .thumb, #sub button.done .thumb, #sub button.done.perfect .thumb,
+  html.marks-bright #sub button.done .thumb,
+  html.marks-bright #sub button.done.perfect .thumb {
+    box-shadow: 0 0 14px 4px rgba(var(--glow, 0, 255, 136), .45),
+      0 0 3px 1px rgba(var(--glow, 0, 255, 136), .55); }
 </style>
 <script>
   // Font trial (polish 12-10, design/fonts/index.html): ?font=Name:wght
@@ -716,6 +748,7 @@
   <div class="panel"><p class="stitle bubble">Settings</p>
   <button id="set-sound" class="bubble">Sound on</button>
   <button id="set-god" class="bubble">God mode off</button>
+  <button id="set-theme" class="bubble">Theme: Wood</button>
   <button id="set-close" class="bubble">Close</button></div></div>
 <button id="shuffle" class="bubble">Release</button>
 <button id="steerL" class="steer" aria-label="Turn left"></button>
@@ -734,9 +767,9 @@
 <!-- Fast first load (12-10): start the tunnel before main.js and its
      imports have loaded (main.js imports the same URL: one instance) -->
 <script type="module">
-  import { startTunnelBg } from './src/pearls/tunnelbg.js?v=fs2';
+  import { startTunnelBg } from './src/pearls/tunnelbg.js?v=th1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=g1"></script>
+<script type="module" src="src/pearls/main.js?v=th4"></script>
 </body>
 </html>

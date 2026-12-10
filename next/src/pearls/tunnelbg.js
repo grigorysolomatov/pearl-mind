@@ -13,6 +13,12 @@ in vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }`;
 // PREVIEW_LOOK discs. false: the rimmed glowing orbs.
 const FLAT_TUNNEL = true;
 const FLAT_DIM = 0.8; // tunnel brightness, so the menu text stays readable
+// Themes 12-11: tunnel pearl colours from src/pearls/themes.js (0..1);
+// the fallbacks are the purple look's (.957,.941,.973 / .42,.1,.72).
+const TH = window.PM_THEME || {};
+const TLT = (TH.tLight || [244, 240, 248]).map((v) => v / 255);
+const TDK = (TH.tDark || [107, 26, 184]).map((v) => v / 255);
+const v3 = (c) => `vec3(${c.map((x) => x.toFixed(3)).join(', ')})`;
 const FS = `#version 300 es
 precision highp float;
 ${FLAT_TUNNEL ? '#define FLAT' : ''}
@@ -47,7 +53,7 @@ vec3 orb(vec2 s, vec3 c) {
   float d = length(s) - .44; float fw = FW;
   float fill = smoothstep(fw, -fw, d);
   bool light = c.g > .5;
-  vec3 f = light ? vec3(.957, .941, .973) : vec3(.42, .1, .72); // 12-10: livelier purple (was .29,.082,.455)
+  vec3 f = light ? ${v3(TLT)} : ${v3(TDK)}; // 12-10: livelier purple (was .29,.082,.455)
   float halo = light ? exp(-max(d, 0.) * 30.) * smoothstep(.06, .0, d) * .35 : 0.;
   return (f * fill + f * halo * (1. - fill)) * FLAT_DIM;
 #else
@@ -221,7 +227,7 @@ function drawStill(T, g, gain) {
   g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
   if (gain <= 0) return;
   const k = FLAT_DIM * gain;
-  const LT = [0.957, 0.941, 0.973], DK = [0.42, 0.1, 0.72];
+  const LT = TLT, DK = TDK; // themes 12-11
   const css = (c, v) => `rgb(${c.map((x) => Math.round(255 * Math.min(1,
     x * v))).join(',')})`;
   const { N } = T;

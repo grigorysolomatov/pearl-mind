@@ -11,7 +11,9 @@
 // Grigory 12-09: no drift, one fixed purple #8800ff for all glow (gold tried, rejected).
 export const CYCLE = false;
 // Grigory 12-10: green; was [136, 0, 255] #8800ff.
-export const FIXED = [0, 255, 136]; // #00ff88
+// Themes 12-11: the theme's glow (src/pearls/themes.js); green fallback.
+export const FIXED = (window.PM_THEME && window.PM_THEME.glow)
+  || [0, 255, 136]; // #00ff88
 const HOLD = 25; // seconds per transition (slow and gentle)
 const NEON = [ // hue in degrees; all within 276..348, so a drift
   // never passes through pure blue (cyan was dropped for that reason)

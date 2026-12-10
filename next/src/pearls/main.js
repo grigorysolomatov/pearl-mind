@@ -9,13 +9,13 @@ import { warp } from './warp.js?v=w2';
 import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx2';
-import { glowColor, CYCLE } from './hue.js?v=green2';
+import { glowColor, CYCLE } from './hue.js?v=th1';
 import * as LV from './levels.js?v=lv24';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
-import { showResult, hideResult, medalArt } from './result.js?v=r9lab';
+import { showResult, hideResult, medalArt } from './result.js?v=th1';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -150,7 +150,8 @@ const PICTURE_GLOW = true;
 const GLOW_MS = 1500; // length of the picture glow
 // Glow size (cells) and strength. 12-10: 2.4 / 1.0 (was 1.7 / 0.8,
 // which hid under the bigger flat pearls and barely showed on phones).
-const GLOW_SIZE = 2.4; const GLOW_GAIN = 1.0;
+// CALM_SOLVE 12-11: gain 0.7 (was 1.0) for a gentler solve glow.
+const GLOW_SIZE = 2.4; const GLOW_GAIN = 0.7;
 const waveMs = () => (PICTURE_GLOW ? GLOW_MS : WAVE_MS);
 // After a real solve the result card opens on its own once the glow
 // ends, as if Submit were tapped (12-10). false: Submit only.
@@ -167,6 +168,7 @@ const HOLD_MS = 1200;
 // picture glow; twists and input untouched). false: the glow alone.
 const SOLVE_BLOOM = true;
 const BLOOM_MS = 800;
+const BLOOM_SWELL = 0.4; const BLOOM_ALPHA = 0.5; // 12-11, was 0.8 / 1
 const HOLD_K = 0.45; // glow strength the picture keeps through the hold
 // Wheel closes at the solve (12-10): the wheel and pivot ring shrink
 // away (hideSteer) the moment the picture is solved, so the solved board
@@ -203,7 +205,7 @@ const ocean = startOcean();
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=fs2')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=th1')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -214,13 +216,13 @@ if (BG_SHADER && BG === 'iq') import('./bgshader.js?v=bg1')
 // board, src/pearls/levelspace.js + index.html #levelspace.
 // false: levels on plain black again.
 const LEVEL_SPACE = true;
-if (LEVEL_SPACE) import('./levelspace.js?v=ls3')
+if (LEVEL_SPACE) import('./levelspace.js?v=th1')
   .then((m) => m.startLevelSpace()).catch(() => {});
 // Level backdrops (eve 12-10): per-level / per-group backdrop shaders
 // in src/pearls/levelbg.js (listens to the 'pm-level' event). Missing
 // file or false: only the level space above.
 const LEVEL_BG = true;
-if (LEVEL_BG) import('./levelbg.js?v=lb2')
+if (LEVEL_BG) import('./levelbg.js?v=th1')
   .then((m) => m.startLevelBg && m.startLevelBg()).catch(() => {});
 startWarpFx();
 window.pearlsDebug = { ocean }; // for console experiments
@@ -255,6 +257,12 @@ const BALL_R = 0.36;
 // purple), no rim, nearly touching. false: the rimmed tunnel balls.
 const PREVIEW_LOOK = true;
 const PREVIEW_R = 0.44; // radius in cells, as in the thumbnails
+const THEME_HALO = true;
+// Colour theme (12-11, src/pearls/themes.js, loaded by index.html);
+// the fallback is the purple look.
+const THEME = window.PM_THEME || { key: 'purple', light: [244, 240, 248],
+  dark: [74, 21, 116], solve: [[255, 235, 250], [255, 140, 220],
+    [200, 60, 255]] };
 function previewBall(p, d) {
   const px = Math.max(2, Math.round(d * dpr));
   const s = document.createElement('canvas');
@@ -262,8 +270,11 @@ function previewBall(p, d) {
   const g = s.getContext('2d');
   const k = px / SCALE; // sprite pixels per cell
   const r = PREVIEW_R * k; const light = p !== PEARLS[1];
-  if (light) { g.shadowColor = 'rgba(255,255,255,.5)'; g.shadowBlur = 0.12 * k; }
-  g.fillStyle = light ? '#f4f0f8' : '#4a1574';
+  // THEME_HALO 12-11: the light pearl's halo in its own colour (was
+  // white rgba(255,255,255,.5)), so cream pearls do not look grey-edged
+  if (light) { g.shadowColor = THEME_HALO ? rgb(THEME.light, 0.5)
+    : 'rgba(255,255,255,.5)'; g.shadowBlur = 0.12 * k; }
+  g.fillStyle = rgb(light ? THEME.light : THEME.dark); // themes 12-11
   g.beginPath(); g.arc(px / 2, px / 2, Math.min(r, px / 2 - 0.03 * k), 0,
     2 * Math.PI); g.fill();
   return s;
@@ -583,6 +594,7 @@ function draw(now) {
 const FLASH_MS = 700;
 const RING_A = 0.8; // steady white rim strength on the pivot
 let flash = null; let flashHalo = null;
+const TAP_FLASH = false; // calm level 12-11 (was true): no rim flash
 function drawFlash(now, d) {
   if (!flashHalo) return;
   // The selected pivot keeps a steady white rim (fading in, and out
@@ -806,10 +818,13 @@ function drawPictureGlow(now) {
     glowSpr.width = glowSpr.height = px; glowSpr.cell = CELL;
     const g = glowSpr.getContext('2d'); const r = px / 2;
     const gr = g.createRadialGradient(r, r, 0, r, r, r);
-    gr.addColorStop(0, 'rgba(255,235,250,0.95)');
-    gr.addColorStop(0.22, 'rgba(255,140,220,0.7)');
-    gr.addColorStop(0.5, 'rgba(200,60,255,0.3)');
-    gr.addColorStop(1, 'rgba(136,0,255,0)');
+    // themes 12-11: theme solve colours (purple was 255,235,250 /
+    // 255,140,220 / 200,60,255 / 136,0,255)
+    const [s0, s1, s2] = THEME.solve;
+    gr.addColorStop(0, rgb(s0, 0.95));
+    gr.addColorStop(0.22, rgb(s1, 0.7));
+    gr.addColorStop(0.5, rgb(s2, 0.3));
+    gr.addColorStop(1, rgb(s2, 0));
     g.fillStyle = gr; g.fillRect(0, 0, px, px);
   }
   const D = CELL * GLOW_SIZE;
@@ -825,8 +840,9 @@ function drawPictureGlow(now) {
     ? (now - wave.t0) / BLOOM_MS : 1;
   if (bt < 1) {
     const b = Math.sin(Math.PI * (1 - (1 - bt) ** 2)); // quick up, slow down
-    const B = D * (1 + 0.8 * b);
-    ctx.globalAlpha = b;
+    // CALM_SOLVE 12-11: swell 0.4, alpha 0.5 (was 0.8, 1)
+    const B = D * (1 + BLOOM_SWELL * b);
+    ctx.globalAlpha = b * BLOOM_ALPHA;
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
       if (solved[r][c] !== 0) continue;
       ctx.drawImage(glowSpr, ox + c * CELL - B / 2, oy + r * CELL - B / 2,
@@ -1437,8 +1453,12 @@ let pivot = null;
 // Wheel wiggle: on each turn the outer circle and arrows swing a little
 // with the turn, overshoot back, and settle (damped rotation).
 const WIGGLE_DEG = 16;
+// WHEEL_WIGGLE off (Grigory 12-10: calm level; was true); true
+// restores the swing
+const WHEEL_WIGGLE = false;
 let wiggleAnim = null;
 function wiggle(dir) {
+  if (!WHEEL_WIGGLE) return;
   const g = wheel.querySelector('.spin');
   if (wiggleAnim) wiggleAnim.cancel();
   const a = WIGGLE_DEG * dir;
@@ -1503,7 +1523,8 @@ function showSteer(r, c) {
   const was = pivot;
   pivot = { r, c };
   if (FIRST_HINT) syncHint();
-  flash = { r, c, t0: performance.now() };
+  // TAP_FLASH off (Grigory 12-10: no flicker inside a level; was on)
+  if (TAP_FLASH) flash = { r, c, t0: performance.now() };
   ring = { r, c, t0: performance.now(), t1: 0 };
   if (!raf) raf = requestAnimationFrame(frame);
   const x = ox + c * CELL; const y = oy + r * CELL;
@@ -2560,6 +2581,25 @@ soundBtn.addEventListener('click', () => {
 godBtn.addEventListener('click', () => {
   setGod(!godOn()); syncSoundBtn(); tap(); syncVeil();
 });
+// Theme (12-11): cycles through src/pearls/themes.js; the shaders bake
+// their colours in, so the page reloads quietly in the new theme (any
+// ?theme= is dropped so the stored choice wins).
+const themeBtn = document.getElementById('set-theme');
+const THEME_SETTING = true; // false hides the Theme line
+if (!THEME_SETTING || !window.PM_THEMES) themeBtn.remove();
+else {
+  themeBtn.textContent = `Theme: ${THEME.name}`;
+  themeBtn.addEventListener('click', () => {
+    const o = window.PM_THEME_ORDER;
+    const next = o[(o.indexOf(THEME.key) + 1) % o.length];
+    window.pmSetTheme(next); tap();
+    themeBtn.textContent = `Theme: ${window.PM_THEMES[next].name}`;
+    const u = new URL(location.href); u.searchParams.delete('theme');
+    document.body.style.transition = 'opacity 300ms';
+    document.body.style.opacity = '0';
+    setTimeout(() => location.replace(u.href), 320);
+  });
+}
 document.getElementById('set-close').addEventListener('click', () => {
   tap(); showSettings(false);
 });

@@ -34,6 +34,11 @@ const T_WRAP = 300;   // seconds; keeps highp time precise
 const VS = `#version 300 es
 in vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }`;
 
+// Themes 12-11: backdrop palette from src/pearls/themes.js (bg: deep,
+// mid, accent); fallback = the purple look's blue/violet/pink.
+const TBG = (window.PM_THEME && window.PM_THEME.bg)
+  || [[.05, .07, .32], [.40, .10, .72], [.88, .26, .66]];
+const g3 = (c) => `vec3(${c.map((x) => x.toFixed(3)).join(', ')})`;
 // shared head: uniforms, hash/noise, palette and the board calm mask
 const HEAD = `#version 300 es
 precision highp float;
@@ -53,9 +58,9 @@ float fbm(vec2 p) { float s = 0., a = .5;
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 // 0 deep blue, .5 violet, 1 pink
 vec3 pal(float x) {
-  vec3 a = mix(vec3(.05, .07, .32), vec3(.40, .10, .72),
+  vec3 a = mix(${g3(TBG[0])}, ${g3(TBG[1])},
     smoothstep(0., .5, x));
-  return mix(a, vec3(.88, .26, .66), smoothstep(.5, 1., x)); }
+  return mix(a, ${g3(TBG[2])}, smoothstep(.5, 1., x)); }
 `;
 
 // shared tail: board calm mask (rounded box around the board), clamp

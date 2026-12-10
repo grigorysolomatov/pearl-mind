@@ -131,6 +131,11 @@ const MEDAL_TONES = {
   silver: ['#f1eef8', '#b9b3cc', '#6c6782', 'rgba(215,205,240,.5)'],
   bronze: ['#efb98f', '#b9764a', '#6b3f22', 'rgba(220,140,90,.5)'],
 };
+const GEM_THEMED = true;
+const GEM = (window.PM_THEME && (window.PM_THEME.gem || window.PM_THEME.glow))
+  || [255, 0, 136];
+const tint = (t) => `rgb(${GEM.map((v) => Math.round(255 + (v - 255) * t))
+  .join(',')})`;
 const NAMES = { diamond: 'Diamond', gold: 'Gold', silver: 'Silver',
   bronze: 'Bronze' };
 export function medalArt(kind) {
@@ -142,16 +147,20 @@ export function medalArt(kind) {
   const id = `m${Math.random().toString(36).slice(2, 8)}`;
   if (kind === 'diamond') {
     // crown above the girdle (y 24), pavilion down to the tip (y 58)
+    // GEM_THEMED (12-11): facets are white tinted toward the theme's gem
+    // colour by the same amounts as the old pink (#ffb3dc, #ffe6f4,
+    // #ffd0ea, #ffc2e3, #ff9fd0, #ffe0f1); false restores those.
+    const f = (t, old) => (GEM_THEMED ? tint(t) : old);
     svg.innerHTML = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0"
       y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1"
-      stop-color="#ffb3dc"/></linearGradient></defs>
+      stop-color="${f(0.3, '#ffb3dc')}"/></linearGradient></defs>
       <polygon points="18,10 46,10 58,24 32,58 6,24" fill="url(#${id})"/>
-      <polygon points="18,10 26,24 6,24" fill="#ffe6f4"/>
-      <polygon points="46,10 38,24 58,24" fill="#ffd0ea"/>
+      <polygon points="18,10 26,24 6,24" fill="${f(0.1, '#ffe6f4')}"/>
+      <polygon points="46,10 38,24 58,24" fill="${f(0.18, '#ffd0ea')}"/>
       <polygon points="26,24 32,10 38,24" fill="#fff"/>
-      <polygon points="6,24 26,24 32,58" fill="#ffc2e3"/>
-      <polygon points="58,24 38,24 32,58" fill="#ff9fd0"/>
-      <polygon points="26,24 38,24 32,58" fill="#ffe0f1"/>`;
+      <polygon points="6,24 26,24 32,58" fill="${f(0.24, '#ffc2e3')}"/>
+      <polygon points="58,24 38,24 32,58" fill="${f(0.38, '#ff9fd0')}"/>
+      <polygon points="26,24 38,24 32,58" fill="${f(0.12, '#ffe0f1')}"/>`;
   } else {
     const [hi, mid, lo] = MEDAL_TONES[kind];
     svg.innerHTML = `<defs><radialGradient id="${id}" cx=".38" cy=".34"
