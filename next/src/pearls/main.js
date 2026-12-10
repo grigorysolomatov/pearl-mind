@@ -124,7 +124,9 @@ let lastPivot = null; // { r, c } of the last move or undo
 let waveSpr = null;
 let ring = null; // white pivot rim: { r, c, t0, t1 (hide time) }
 let swap = null; // a running Release: { t0, pairs: [[r1,c1,r2,c2]], target }
-const SCALE = 0.84; // pearl diameter as a share of the cell
+// pearl sprite size as a share of the cell; 0.94 leaves room for the
+// preview-look discs (PREVIEW_LOOK), 0.84 before (12-10)
+const SCALE = 0.94;
 const DARK_SHARE = 0.5; // half the menu dots are invisible (was 0.75)
 const RATE = 1; // twists per second on average (random waits)
 const TWIST_MS = 900;
@@ -174,7 +176,30 @@ const BOUNCE = 0.45;
 // inner rim, soft round glow; light = pale pink-white, dark = deep
 // purple). TUNNEL_BALLS = false brings the polished pearls back.
 const TUNNEL_BALLS = true;
+// Pearl radius in cells (Grigory 12-10: as big as in the thumbnails,
+// which read better). The rim scales with it. 0.36 = the old size,
+// matching the tunnel's balls.
+const BALL_R = 0.36;
+// Preview look (Grigory 12-10): board pearls drawn like the thumbnail
+// pearls: flat solid discs (#f4f0f8 white with a soft glow, #4a1574
+// purple), no rim, nearly touching. false: the rimmed tunnel balls.
+const PREVIEW_LOOK = true;
+const PREVIEW_R = 0.44; // radius in cells, as in the thumbnails
+function previewBall(p, d) {
+  const px = Math.max(2, Math.round(d * dpr));
+  const s = document.createElement('canvas');
+  s.width = s.height = px;
+  const g = s.getContext('2d');
+  const k = px / SCALE; // sprite pixels per cell
+  const r = PREVIEW_R * k; const light = p !== PEARLS[1];
+  if (light) { g.shadowColor = 'rgba(255,255,255,.5)'; g.shadowBlur = 0.12 * k; }
+  g.fillStyle = light ? '#f4f0f8' : '#4a1574';
+  g.beginPath(); g.arc(px / 2, px / 2, Math.min(r, px / 2 - 0.03 * k), 0,
+    2 * Math.PI); g.fill();
+  return s;
+}
 function tunnelBall(p, d) {
+  if (PREVIEW_LOOK) return previewBall(p, d);
   const px = Math.max(2, Math.round(d * dpr));
   const s = document.createElement('canvas');
   s.width = s.height = px;
@@ -187,9 +212,10 @@ function tunnelBall(p, d) {
     return t * t * (3 - 2 * t); };
   for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
     const dx = (x + 0.5 - px / 2) * u; const dy = (y + 0.5 - px / 2) * u;
-    const dd = Math.hypot(dx, dy) - 0.36;
+    const k0 = BALL_R / 0.36;
+    const dd = Math.hypot(dx, dy) - BALL_R;
     const fill = sm(fw, -fw, dd);
-    const rim = sm(fw, -fw, Math.abs(dd + 0.07) - 0.025);
+    const rim = sm(fw, -fw, Math.abs(dd + 0.07 * k0) - 0.025 * k0);
     const glowK = Math.exp(-Math.max(dd, 0) * 12) * sm(0.13, 0, dd)
       * sm(SCALE / 2, SCALE / 2 - 0.03, Math.hypot(dx, dy)); // stay inside the sprite
     const k = fill * 0.45 + rim * 0.65 + glowK * 0.3;
