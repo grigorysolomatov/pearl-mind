@@ -10,12 +10,12 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx1';
 import { glowColor, CYCLE } from './hue.js?v=purple2';
-import * as LV from './levels.js?v=lv17';
+import * as LV from './levels.js?v=lv19';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
-import { showResult, hideResult, medalArt } from './result.js?v=r8';
+import { showResult, hideResult, medalArt } from './result.js?v=r8b';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.

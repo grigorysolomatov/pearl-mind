@@ -202,9 +202,9 @@ function receipt(col, { n, ms, undos, medal, bestMedal }) {
     st.append(a, b);
   };
   row('moves', String(n));
-  if (ms > 0 && !TIME_QUIET) row('time', clock(ms));
+  if (ms >= 1000 && !TIME_QUIET) row('time', clock(ms));
   row('undos', String(undos || 0));
-  if (ms > 0 && TIME_QUIET) row('time', clock(ms), 'quiet');
+  if (ms >= 1000 && TIME_QUIET) row('time', clock(ms), 'quiet');
   col.append(st);
   const order = ['bronze', 'silver', 'gold', 'diamond'];
   if (bestMedal && order.indexOf(bestMedal) > order.indexOf(medal)) {
