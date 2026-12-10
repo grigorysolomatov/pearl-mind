@@ -10,7 +10,7 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx1';
 import { glowColor, CYCLE } from './hue.js?v=purple2';
-import * as LV from './levels.js?v=lv10';
+import * as LV from './levels.js?v=lv11';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve }
