@@ -10,7 +10,7 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx1';
 import { glowColor, CYCLE } from './hue.js?v=purple2';
-import * as LV from './levels.js?v=lv5';
+import * as LV from './levels.js?v=lv6';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap }
   from './sound.js?v=s1';
 import { record, isSolved, bestOf, localCounts, submitSolve }
@@ -21,7 +21,8 @@ import { showResult, hideResult } from './result.js?v=r6a';
 // the Play screen then falls back to the parked pictures.
 const LEARN = LV.LEARN || [];
 const PLAY = LV.PLAY || LV.PARKED || [];
-const ALL = [...LEARN, ...PLAY, ...(LV.PARKED || [])];
+const ALL = [...LEARN, ...PLAY, ...(LV.PARKED || []),
+  ...(Array.isArray(LV.DAILY) ? LV.DAILY : [])];
 // ?dev=1: god mode (everything unlocked; nothing is locked yet, the
 // hook stays for later) plus pearlsDebug.solveNow().
 const DEV = new URLSearchParams(location.search).get('dev') === '1';
@@ -50,12 +51,18 @@ function dailyPool() {
   return k.slice(0, Math.max(1, Math.ceil(k.length
     * (DAILY_LIGHT ? (DAILY_THIRD ? 1 / 3 : 1 / 2) : 2 / 3))));
 }
+// Own daily list (12-10): when levels.js exports DAILY (pairs never in
+// Learn or Play), day N shows DAILY[N % length], a fixed cycle with no
+// repeat inside it. false (or no DAILY): the hashed pick from Play.
+const DAILY_OWN = true;
+const DAILY = DAILY_OWN && Array.isArray(LV.DAILY) ? LV.DAILY : [];
 function dailyLevel() {
-  if (!PLAY.length) return null;
-  const pool = dailyPool();
   const d = new Date();
   const day = Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(),
     d.getUTCDate()) / 864e5);
+  if (DAILY.length) return DAILY[day % DAILY.length];
+  if (!PLAY.length) return null;
+  const pool = dailyPool();
   let h = Math.imul(day ^ 0x5bd1e995, 2654435761) >>> 0;
   h ^= h >>> 15;
   return pool[(h >>> 0) % pool.length]; // >>> 0: ^ yields int32
@@ -104,6 +111,10 @@ const HOLD_MS = 1200;
 const SOLVE_BLOOM = true;
 const BLOOM_MS = 800;
 const HOLD_K = 0.45; // glow strength the picture keeps through the hold
+// Wheel closes at the solve (12-10): the wheel and pivot ring shrink
+// away (hideSteer) the moment the picture is solved, so the solved board
+// stands clean. false: they stay until the hold.
+const WHEEL_CLOSE_SOLVE = true;
 let holdT = 0; let holdLit = false;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 let wave = null; // { t0, r, c }
@@ -653,6 +664,7 @@ function checkSolved() {
   const now = performance.now();
   if (!celebrated && undoStack.length) {
     celebrated = true; chime(); autoPending = AUTO_RESULT;
+    if (WHEEL_CLOSE_SOLVE && !drag) hideSteer(); // wheel shrinks away
     wave = { t0: now, ...(lastPivot || { r: 3, c: 3 }) };
   }
   if (wave && now - wave.t0 < waveMs()) return;
@@ -1542,7 +1554,7 @@ function findShort(g0, goal, depth) { // tiny search for parked levels
   for (let d = 0; d <= depth; d++) { const p = go(g0, d, []); if (p) return p; }
   return null;
 }
-window.pearlsDebug.board = () => ({ ox, oy, CELL, pivot, undo: undoStack.length,
+window.pearlsDebug.board = () => ({ id: level && level.id, ox, oy, CELL, pivot, undo: undoStack.length,
   grid: grid.map((r) => r.join('')).join('/'),
   active: active.map((x) => ({ ang: x.ang, to: x.to, dir: x.dir })) });
 
