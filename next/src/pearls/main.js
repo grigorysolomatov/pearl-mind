@@ -15,7 +15,7 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
-import { showResult, hideResult, medalArt } from './result.js?v=th1';
+import { showResult, hideResult, medalArt } from './result.js?v=un1';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -75,8 +75,42 @@ function gentleLocked(lv) {
   for (let k = 0; k < i; k++) if (!isSolved(PLAY[k].id)) before++;
   return before >= GENTLE_OPEN;
 }
+// Branch unlock (12-11): Play is dealt round-robin into UNLOCK_BRANCHES
+// branches in difficulty order (level k is on branch k % 3); the first
+// level of each branch starts open and beating a level (any medal)
+// opens the next one on its branch, so about three unsolved levels are
+// open at a time. Level data is untouched. false: GENTLE_UNLOCK's rule
+// (the first three unsolved levels in list order) as before.
+const BRANCH_UNLOCK = true;
+const UNLOCK_BRANCHES = 3;
+function branchLocked(lv) {
+  const i = PLAY.indexOf(lv);
+  if (i < UNLOCK_BRANCHES || isSolved(lv.id) || lv === dailyLevel()) {
+    return false;
+  }
+  return !isSolved(PLAY[i - UNLOCK_BRANCHES].id);
+}
 const isLocked = (lv) => !godOn() && !!lv
-  && (!!lv.locked || (GENTLE_UNLOCK && gentleLocked(lv)));
+  && (!!lv.locked || (GENTLE_UNLOCK
+    && (BRANCH_UNLOCK ? branchLocked(lv) : gentleLocked(lv))));
+// Unlock as a reward (12-11): a solve that opens new levels says so on
+// the receipt ("You unlocked a new level" + its start = target pair;
+// tap the pair to play it) and the next time the Play list shows, the
+// new pair fades in once with a soft swell of its frames (menus only).
+// Pending reveals survive a reload (localStorage 'pm-unlock-new').
+// false: levels open silently, as before.
+const UNLOCK_REWARD = true;
+const openPlay = () => PLAY.filter((l) => !isLocked(l) && !isSolved(l.id));
+function pendingReveal() {
+  try { return JSON.parse(localStorage.getItem('pm-unlock-new')) || []; }
+  catch { return []; }
+}
+function setPendingReveal(ids) {
+  try {
+    if (ids.length) localStorage.setItem('pm-unlock-new', JSON.stringify(ids));
+    else localStorage.removeItem('pm-unlock-new');
+  } catch { /* */ }
+}
 // Daily: one Play pair per UTC date, picked by a hash of the day number.
 // Easier daily (12-10): only from the easier two thirds of Play (by
 // best possible count, list order on ties). false: the whole list.
@@ -908,7 +942,14 @@ function submitLevel() {
   const lv = level; const n = undoStack.length;
   const moves = stepsOf(undoStack);
   const prevBest = bestOf(lv.id);
+  const openBefore = UNLOCK_REWARD ? openPlay() : [];
   const stats = record(lv.id, n);
+  const unlocked = UNLOCK_REWARD ? openPlay()
+    .filter((l) => l !== lv && !openBefore.includes(l)) : [];
+  if (unlocked.length) {
+    setPendingReveal([...new Set([...pendingReveal(),
+      ...unlocked.map((l) => l.id)])]);
+  }
   markSolved(lv.id);
   resultFor = lv.id;
   hideSteer();
@@ -918,13 +959,13 @@ function submitLevel() {
     resultT = setTimeout(() => {
       if (resultFor !== lv.id || level !== lv) return;
       document.body.classList.add('result'); syncHint();
-      openCard(lv, n, moves, prevBest, stats);
+      openCard(lv, n, moves, prevBest, stats, unlocked);
     }, LAYER_MS);
     return;
   }
   document.body.classList.add('result');
   syncHint();
-  openCard(lv, n, moves, prevBest, stats);
+  openCard(lv, n, moves, prevBest, stats, unlocked);
 }
 // Leave the card, then run `then` once it has faded (RESULT_SEQ);
 // taps during the fade are ignored.
@@ -956,8 +997,16 @@ function exitCard(then) {
 // Retry on the receipt (12-10): same level, fresh start, no trip to
 // the menu. false: Share / Next / Back only.
 const RETRY = true;
-function openCard(lv, n, moves, prevBest, stats) {
+function openCard(lv, n, moves, prevBest, stats, unlocked = []) {
+  const nu = unlocked[0];
   showResult({
+    unlocked: nu ? { start: nu.start, target: nu.target,
+      count: unlocked.length } : null,
+    onUnlocked: nu ? () => exitCard(() => {
+      if (!fromResult) closeResult(RESULT_SEQ);
+      setPendingReveal(pendingReveal().filter((id) => id !== nu.id));
+      switchLevel(nu);
+    }) : null,
     n, optimal: lv.optimal, exact: lv.exact !== false,
     receipt: RECEIPT, undos: runUndos,
     reveal: revealOn() && lv.exact !== false ? lv.optimal : 0,
@@ -2121,6 +2170,7 @@ function levelGone() { // the way back ended: menu screen is up
   document.body.classList.remove('released', 'in-level', 'solved',
     'result', 'result-out', 'result-dim', 'leaving');
   if (NAV_GUARD && menuNav) menuNav.flushLeave();
+  if (UNLOCK_REWARD) revealFresh();
 }
 function closeLevel() {
   if (!level) return false;
@@ -2387,6 +2437,22 @@ function listItem(it) { // one list entry: start = target pair (or name)
 // (a solve opens the next level; God mode opens all) and end it with
 // one veiled pair, two dim empty frames around a soft '?', while more
 // levels wait. Not a button; nothing to count.
+// UNLOCK_REWARD: play the one-time reveal of newly opened pairs that
+// wait in the list (on entering Play, or when a level returns to it).
+function revealFresh() {
+  if (screenNow !== 'play' || level) return;
+  const lis = [...sub.querySelectorAll('li.fresh-wait')];
+  if (!lis.length) return;
+  setPendingReveal([]);
+  for (const li of lis) {
+    li.classList.remove('fresh-wait'); li.classList.add('fresh');
+    li.addEventListener('animationend', (e) => {
+      if (e.target === li) li.classList.remove('fresh');
+    });
+  }
+  const b = lis[0].querySelector('button');
+  if (b && sub.classList.contains('scroll')) scrollToItem(b);
+}
 function syncVeil() {
   if (screenNow !== 'play') return;
   const list = SCREENS.play; let prev = null;
@@ -2396,6 +2462,7 @@ function syncVeil() {
     if (isLocked(it)) { if (li) li.remove(); continue; }
     if (li) { prev = li; continue; }
     const n = listItem(it);
+    if (UNLOCK_REWARD && pendingReveal().includes(it.id)) n.classList.add('fresh-wait');
     if (prev) prev.after(n); else sub.prepend(n);
     prev = n;
   }
@@ -2445,11 +2512,15 @@ menuNav = startMenu({
       const lv = dailyLevel();
       if (lv) { showDate(false); showLevelDate(); openLevel(lv.id, true); return; }
     }
+    const fresh = screen === 'play' && UNLOCK_REWARD ? pendingReveal() : [];
     for (const it of SCREENS[screen] || []) {
       if (isLocked(it)) continue; // GENTLE_UNLOCK: a veil stands for these
-      sub.append(listItem(it));
+      const li = listItem(it);
+      if (fresh.includes(it.id)) li.classList.add('fresh-wait');
+      sub.append(li);
     }
     if (screen === 'play') syncVeil();
+    if (fresh.length) revealFresh();
     sub.getBoundingClientRect(); // start the fade from 0
     fitSub();
     showDate(screen === 'daily');

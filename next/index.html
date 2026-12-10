@@ -729,6 +729,33 @@
   /* SETTINGS_THEME_GAP (12-11): Sound, God mode and Theme read as one
      group, Close a step apart (margin 0.8vh was). Delete to restore. */
   #settings #set-close { margin-top: 1.6vh; }
+  /* Unlock reward (12-11, main.js UNLOCK_REWARD): the receipt's "You
+     unlocked a new level" line with the new pair small, and the
+     one-time reveal of that pair in the Play list (fade in after the
+     list, one soft swell of its frames). Delete to restore. */
+  #result .unlock { display: flex; flex-direction: column;
+    align-items: center; margin: 1.6vh 0 0.4vh; }
+  #result .uline { font-size: clamp(16px, 4.6vw, 23px); line-height: 1.2; }
+  #result .upair { display: flex; align-items: center;
+    gap: clamp(6px, 2vw, 12px); margin-top: 0.8vh; padding: 0;
+    background: none; border: 0; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; }
+  #result .upair .thumb { width: clamp(40px, min(12vw, 7vh), 60px);
+    margin: 0; padding: 3px; gap: 1px; }
+  #result .upair .eq { font-size: clamp(26px, 8vw, 38px); color: #fff; }
+  #sub li.fresh-wait { opacity: 0 !important; }
+  #sub li.fresh { animation: pm-fresh 2600ms var(--ease-out) both; }
+  #sub li.fresh .thumb { animation: pm-fresh-frame 2600ms ease-in-out both; }
+  @keyframes pm-fresh { 0%, 25% { opacity: 0; } 55%, 100% { opacity: 1; } }
+  @keyframes pm-fresh-frame {
+    0%, 40% { box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55),
+      0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); }
+    65% { box-shadow: 0 0 30px 12px rgba(var(--glow, 0, 255, 136), .8),
+      0 0 6px 2px rgba(var(--glow, 0, 255, 136), .9); }
+    100% { box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55),
+      0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); } }
+  @media (prefers-reduced-motion: reduce) {
+    #sub li.fresh .thumb { animation: none; } }
 </style>
 <script>
   // Font trial (polish 12-10, design/fonts/index.html): ?font=Name:wght
@@ -793,6 +820,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=th1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=th6"></script>
+<script type="module" src="src/pearls/main.js?v=un1"></script>
 </body>
 </html>

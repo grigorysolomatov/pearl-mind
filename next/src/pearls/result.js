@@ -228,7 +228,8 @@ function receipt(col, { n, ms, undos, medal, bestMedal, reveal }) {
 export function showResult({ n, optimal, exact = true, picture, start,
   best, newBest, local, shared, onShare, onNext, onBack, onRetry,
   receipt: asReceipt = false, ms = 0, undos = 0, medal = 'bronze',
-  bestMedal = null, reveal = 0, name = '' }) {
+  bestMedal = null, reveal = 0, name = '', unlocked = null,
+  onUnlocked = null }) {
   hideResult(true);
   el = node('div'); el.id = 'result';
   const col = node('div', 'col');
@@ -264,6 +265,21 @@ export function showResult({ n, optimal, exact = true, picture, start,
   if (!PLAIN_COPY && !asReceipt) {
     col.append(node('div', 'line bubble',
       newBest && best === n ? `your best: ${best}` : `your best: ${best}`));
+  }
+  // Unlock reward (12-11, main.js UNLOCK_REWARD): a solve that opened
+  // a new level says so under the stats, with the new pair small; a tap
+  // on the pair plays it.
+  if (unlocked) {
+    const u = node('div', 'unlock');
+    u.append(node('div', 'uline bubble', unlocked.count > 1
+      ? 'You unlocked new levels' : 'You unlocked a new level'));
+    const p = node(onUnlocked ? 'button' : 'div', 'upair');
+    p.setAttribute('aria-label', 'play the new level');
+    p.append(thumb(unlocked.start), node('span', 'eq bubble', '='),
+      thumb(unlocked.target));
+    if (onUnlocked) p.addEventListener('click', onUnlocked);
+    u.append(p);
+    col.append(u);
   }
   let hist = null;
   const chartOpt = HIST_HIDE_OPT && asReceipt ? null : optimal;
