@@ -21,15 +21,15 @@ export const LEARN = [
     target: [[-2, -1], [-2, 1], [-1, -1], [-1, 1], [1, -2], [1, 2], [2, -1],
       [2, 0], [2, 1]],
     solution: [[2, 2, 1], [2, 4, -1], [5, 1, -1], [5, 5, 1]] },
-];
-
-// Sorted by difficulty, see design/levels.md.
-export const PLAY = [
   { id: 'no-yes', name: 'No = Yes',
     optimal: 3, exact: true,
     start: [[-1, -1], [-1, 1], [0, 0], [1, -1], [1, 1]],
     target: [[-2, 2], [-1, 1], [0, -2], [0, 0], [1, -1]],
     solution: [[1, 4, -1], [2, 1, 1], [3, 4, 1]] },
+];
+
+// Sorted by difficulty, see design/levels.md.
+export const PLAY = [
   { id: 't-l', name: 'T = L',
     optimal: 3, exact: true,
     start: [[-1, -1], [-1, 0], [-1, 1], [0, 0], [1, 0]],
@@ -46,11 +46,6 @@ export const PLAY = [
     start: [[0, -3], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [0, 3]],
     target: [[-1, 0], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [1, 0]],
     solution: [[3, 3, 1], [3, 1, 1], [3, 1, 1], [3, 5, 1], [3, 5, 1]] },
-  { id: 'sad-happy-play', name: 'Sad = Happy',
-    optimal: 4, exact: true,
-    start: [[-1, -1], [-1, 1], [1, -1], [1, 0], [1, 1], [2, -2], [2, 2]],
-    target: [[-2, -2], [-2, 2], [0, -2], [0, 2], [1, -1], [1, 0], [1, 1]],
-    solution: [[1, 2, 1], [1, 4, -1], [4, 1, -1], [4, 5, 1]] },
   { id: 'two-three', name: 'Two = Three',
     optimal: 4, exact: true,
     start: [[-3, -1], [-3, 0], [-3, 1], [-2, 2], [-1, 2], [0, -1], [0, 0],
