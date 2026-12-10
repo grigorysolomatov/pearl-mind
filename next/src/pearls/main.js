@@ -15,7 +15,7 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap }
   from './sound.js?v=s1';
 import { record, isSolved, bestOf, localCounts, submitSolve }
   from './scores.js?v=sc4';
-import { showResult, hideResult } from './result.js?v=r3a';
+import { showResult, hideResult } from './result.js?v=r4b';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -774,6 +774,7 @@ function openCard(lv, n, moves, prevBest, stats) {
   showResult({
     n, optimal: lv.optimal, exact: lv.exact !== false,
     picture: SOLVE_HOLD ? (lv.target || lv.pattern) : null,
+    start: lv.start || null,
     best: stats.best, newBest: prevBest === null || n < prevBest,
     local: localCounts(lv.id),
     shared: submitSolve(lv.id, moves),
@@ -895,6 +896,12 @@ const SOLVED_MARKS = true;
 // after the pair. false brings the dot back.
 const FRAME_MARKS = true;
 if (FRAME_MARKS) document.documentElement.classList.add('frame-marks');
+// Bright marks (12-10): the solved frames glow clearly (index.html
+// html.marks-bright). false: the faint frame marks again.
+const MARKS_BRIGHT = true;
+if (FRAME_MARKS && MARKS_BRIGHT) {
+  document.documentElement.classList.add('marks-bright');
+}
 function isPerfect(id) {
   const lv = ALL.find((l) => l.id === id); const b = bestOf(id);
   return !!(lv && lv.optimal && lv.exact !== false && b !== null
@@ -930,6 +937,9 @@ function pic(pts) {
 }
 const startGrid = (lv) => pic(lv.start || lv.pattern);
 let keepBoard = null; // board to keep through a rebuild (resize)
+// Desktop fit (12-10): on landscape screens the board grows into the
+// height left between header and Back. false: the phone fit everywhere.
+const DESKTOP_FIT = true;
 function buildLevel() {
   menuGeometry(); // sets CELL; keeps the dots around the board aligned
   rows = cols = N;
@@ -947,12 +957,16 @@ function buildLevel() {
         getComputedStyle(document.getElementById('moves')).fontSize) : 0)
       + (dailyDirect ? 1.6 * parseFloat( // room for the Daily date
         getComputedStyle(document.getElementById('moves')).fontSize) : 0);
-    for (let k = 0; k < 30; k++) {
+    // DESKTOP_FIT: landscape screens reserve only the Undo and Submit
+    // lines and shrink in fine steps, so the board takes more height
+    const wide = DESKTOP_FIT && W > H;
+    const below = wide ? 3.2 : 4.2; const step = wide ? 0.99 : 0.95;
+    for (let k = 0; k < (wide ? 150 : 30); k++) {
       ox = (W - (N - 1) * CELL) / 2; oy = (H - (N - 1) * CELL) / 2;
-      const listEnd = oy + (N - 1) * CELL + CELL * 0.75 + 4.2 * fs;
+      const listEnd = oy + (N - 1) * CELL + CELL * 0.75 + below * fs;
       const lift = Math.max(0, listEnd + 0.4 * fs - backTop);
       if (oy - lift - CELL / 2 >= headH + 8) { oy -= lift; break; }
-      CELL *= 0.95;
+      CELL *= step;
     }
   }
   // The header is centred in the space above the board.
@@ -1242,6 +1256,17 @@ let undoStack = [];
 // The move counter under the header pair follows the undo stack: the
 // net quarter turns on the board, shown only while there are any.
 const movesEl = document.getElementById('moves');
+// Digits face (12-10): digits in the counter go in span.dg (Baloo 2,
+// a distinct 1); letters stay Cinzel. false: plain text again.
+const DIGITS_FACE = true;
+function setDigits(el, text) {
+  if (!DIGITS_FACE) { el.textContent = text; return; }
+  el.replaceChildren(...text.split(/(\d+)/).filter(Boolean).map((t) => {
+    if (!/^\d/.test(t)) return document.createTextNode(t);
+    const s = document.createElement('span'); s.className = 'dg';
+    s.textContent = t; return s;
+  }));
+}
 function syncUndo() {
   document.body.classList.toggle('can-undo', undoStack.length > 0);
   const n = undoStack.length;
@@ -1250,8 +1275,8 @@ function syncUndo() {
     const par = level.optimal
       ? ` \u00b7 best ${level.exact === false ? '\u2264 ' : ''}${level.optimal}`
       : '';
-    movesEl.textContent = txt + par;
-  } else if (n) movesEl.textContent = txt;
+    setDigits(movesEl, txt + par);
+  } else if (n) setDigits(movesEl, txt);
   document.body.classList.toggle('has-moves',
     n > 0 || (PAR_UPFRONT && !!level));
 }

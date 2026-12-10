@@ -17,6 +17,12 @@
   @font-face { font-family: 'Cinzel Decorative'; font-weight: 700;
     font-display: block;
     src: url(fonts/cinzel-decorative-700-latin.woff2) format('woff2'); }
+  /* Digits face (12-10): numbers in counts use Baloo 2 (SIL Open Font
+     License, self-hosted), whose 1 cannot be read as I; the letters
+     stay Cinzel. main.js/result.js wrap digits in span.dg (DIGITS_FACE). */
+  @font-face { font-family: 'Baloo 2'; font-weight: 400 700;
+    font-display: block; src: url(fonts/baloo2-latin.woff2) format('woff2'); }
+  .dg { font-family: 'Baloo 2', sans-serif; font-weight: 700; }
   /* Text bubble, for all text in the game: a blurry, semi-transparent
      patch of Sleipnyr pink (turquoise was rgba(40, 190, 170, 0.82), cyan was rgba(0, 184, 217, 0.82), pink was rgba(255, 0, 136, 0.72), yellow rgba(255, 214, 0, 0.9)) behind the words that fades out past
      their edges. Add class="bubble" to any text element. */
@@ -444,6 +450,13 @@
     box-shadow: 0 0 18px 6px rgba(150,40,220,.55),
       0 0 4px 1px rgba(200,120,255,.6); margin-bottom: 0.6vh; }
   #result .thumb i { border-radius: 50%; background: #4a1574; }
+  /* Card pair (12-10, result.js CARD_PAIR): start = target on the card,
+     like the lists' pairs. Delete to restore the target alone. */
+  #result .pair { display: flex; align-items: center;
+    gap: clamp(10px, 3vw, 18px); margin-bottom: 0.6vh; }
+  #result .pair .thumb { margin-bottom: 0; }
+  #result .pair .eq { font: 700 clamp(40px, 12vw, 64px)/1
+    'Cinzel Decorative', serif; color: #fff; }
   #result .thumb i.w { background: #f4f0f8;
     box-shadow: 0 0 6px rgba(255,255,255,.5); }
   /* Frame marks (12-10, main.js FRAME_MARKS): a solved pair's two
@@ -455,6 +468,16 @@
     box-shadow: 0 0 0 1.5px rgba(255,190,230,.85),
     0 0 20px 7px rgba(255,0,136,.5), 0 0 5px 1px rgba(255,150,210,.85); }
   html.frame-marks #sub .dot { display: none !important; }
+  /* Bright marks (12-10, main.js MARKS_BRIGHT): solved frames read as a
+     state at phone size: a solid pearl-white edge, a white core glow and
+     a wide violet halo; perfect solves the same in pink. Delete to
+     restore the faint frame marks. */
+  html.marks-bright #sub button.done .thumb {
+    box-shadow: 0 0 0 2.5px rgba(248,240,255,.95),
+      0 0 8px 3px rgba(255,255,255,.75), 0 0 26px 10px rgba(190,130,255,.75); }
+  html.marks-bright #sub button.done.perfect .thumb {
+    box-shadow: 0 0 0 2.5px rgba(255,205,235,.98),
+      0 0 8px 3px rgba(255,140,205,.85), 0 0 26px 10px rgba(255,0,136,.7); }
   /* Daily date in a direct Daily level (12-10, main.js DAILY_DIRECT):
      under the move counter, faint like it. Delete to restore. */
   body.in-level.daily-level:not(.diving):not(.result-out):not(.result)
@@ -492,6 +515,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=r3a"></script>
+<script type="module" src="src/pearls/main.js?v=r4d"></script>
 </body>
 </html>

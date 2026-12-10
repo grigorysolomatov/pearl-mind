@@ -33,10 +33,22 @@ let el = null;
 
 export const resultOpen = () => !!el;
 
+// Digits face (12-10): digits in the card's text bubbles go in span.dg
+// (Baloo 2, a distinct 1); letters stay Cinzel. false: plain text.
+const DIGITS_FACE = true;
 const node = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text !== undefined) { e.textContent = text; }
+  return e;
+};
+// a text bubble whose digits use the digits face
+const bubble = (tag, cls, text) => {
+  const e = node(tag, cls);
+  if (!DIGITS_FACE) { e.textContent = text; return e; }
+  for (const t of String(text).split(/(\d+)/).filter(Boolean)) {
+    e.append(/^\d/.test(t) ? node('span', 'dg', t) : t);
+  }
   return e;
 };
 const plural = (n) => `${n} move${n === 1 ? '' : 's'}`;
@@ -65,7 +77,7 @@ function histogram(counts, mine, optimal, label) {
     const fill = node('i');
     fill.style.height = c ? `${Math.max(6, (c / peak) * 100)}%` : '2px';
     if (!c) fill.classList.add('none');
-    b.append(fill, node('span', null, String(n)));
+    b.append(fill, node('span', DIGITS_FACE ? 'dg' : null, String(n)));
     if (HIST_RANGE && n === optimal) b.append(node('em', null, 'best'));
     b.title = `${n}: ${c}`;
     bars.append(b);
@@ -87,22 +99,31 @@ function thumb(pts) {
   return t;
 }
 
-export function showResult({ n, optimal, exact = true, picture, best,
-  newBest, local, shared, onShare, onNext, onBack }) {
+// Card pair (12-10): the card shows the level's pair, start = target,
+// as in the lists and the level header, instead of the target alone.
+// false: the target picture only.
+const CARD_PAIR = true;
+
+export function showResult({ n, optimal, exact = true, picture, start,
+  best, newBest, local, shared, onShare, onNext, onBack }) {
   hideResult(true);
   el = node('div'); el.id = 'result';
   const col = node('div', 'col');
-  if (picture && picture.length) col.append(thumb(picture));
-  col.append(node('div', 'big bubble', plural(n)));
+  if (CARD_PAIR && start && picture && picture.length) {
+    const pair = node('div', 'pair');
+    pair.append(thumb(start), node('span', 'eq bubble', '='), thumb(picture));
+    col.append(pair);
+  } else if (picture && picture.length) col.append(thumb(picture));
+  col.append(bubble('div', 'big bubble', plural(n)));
   if (PLAIN_COPY) {
     if (optimal) {
       const bound = BEST_KNOWN ? `best known ${optimal}`
         : `best possible \u2264 ${optimal}`;
-      col.append(node('div', 'line bubble', exact && n <= optimal
+      col.append(bubble('div', 'line bubble', exact && n <= optimal
         ? 'perfect' : exact ? `best possible ${optimal}` : bound));
     }
     if (best !== undefined && best !== n) {
-      col.append(node('div', 'line bubble', `your best ${best}`));
+      col.append(bubble('div', 'line bubble', `your best ${best}`));
     }
   } else if (optimal) {
     col.append(node('div', 'line bubble',
