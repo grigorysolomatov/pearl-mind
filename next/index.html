@@ -706,6 +706,20 @@
   html.marks-bright #sub button.done.perfect .thumb {
     box-shadow: 0 0 14px 4px rgba(var(--glow, 0, 255, 136), .45),
       0 0 3px 1px rgba(var(--glow, 0, 255, 136), .55); }
+  /* WHEEL_TINT (12-11): the wheel, its hint and the steer arcs draw in
+     the theme's light-pearl colour (cream in Wood) rather than pure
+     white, so they sit with the board. Delete to restore white. */
+  #wheel circle, #wheel-ghost circle, #wheel-hint circle {
+    stroke: rgb(var(--pl, 255, 255, 255)); }
+  .steer .arc { stroke: rgb(var(--pl, 255, 255, 255)); }
+  .steer .head { fill: rgb(var(--pl, 255, 255, 255));
+    stroke: rgb(var(--pl, 255, 255, 255)); }
+  body.in-level #wheel, body.in-level #wheel-ghost {
+    filter: drop-shadow(0 0 2px rgb(var(--pl, 255, 255, 255)))
+      drop-shadow(0 0 6px rgba(var(--pl, 255, 255, 255), 0.45)); }
+  /* SETTINGS_THEME_GAP (12-11): Sound, God mode and Theme read as one
+     group, Close a step apart (margin 0.8vh was). Delete to restore. */
+  #settings #set-close { margin-top: 1.6vh; }
 </style>
 <script>
   // Font trial (polish 12-10, design/fonts/index.html): ?font=Name:wght
@@ -770,6 +784,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=th1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=th4"></script>
+<script type="module" src="src/pearls/main.js?v=th5"></script>
 </body>
 </html>
