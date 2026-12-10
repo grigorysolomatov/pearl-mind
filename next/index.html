@@ -569,7 +569,56 @@
     filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 3px rgba(200,140,255,.55)); }
   #sub .lmedal.diamond { filter: drop-shadow(0 0 1.5px #000)
     drop-shadow(0 0 3px rgba(255,0,136,.7)); }
+  /* Title shimmer (polish 12-10, main.js TITLE_SHIMMER sets
+     html.title-shimmer): the parked shimmer band above comes back for
+     the titles only (menu "Pearl Mind", in-level logo and "="), softer,
+     one sweep of ~1.4 s every 8 s. Off under prefers-reduced-motion.
+     Delete this block (or set the flag false) to remove. */
+  @keyframes titleShimmer {
+    0% { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+    18%, 100% { -webkit-mask-position: 0% 0; mask-position: 0% 0; } }
+  html.title-shimmer #title.bubble::after,
+  html.title-shimmer #levelhead .logo.bubble::after,
+  html.title-shimmer #levelhead .eq.bubble::after {
+    display: block !important; color: rgba(255, 240, 255, 0.35);
+    animation: titleShimmer 8s cubic-bezier(.45,0,.55,1) 2.5s infinite;
+    -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  html.title-shimmer #levelhead .eq.bubble::after { animation-delay: 2.9s; }
+  @media (prefers-reduced-motion: reduce) {
+    html.title-shimmer #title.bubble::after,
+    html.title-shimmer #levelhead .logo.bubble::after,
+    html.title-shimmer #levelhead .eq.bubble::after {
+      display: none !important; animation: none; } }
+  /* Level space (polish 12-10, main.js LEVEL_SPACE): the faint space
+     backdrop fades in once a level's board is up, out on leaving or
+     during the result card. Delete with the flag. */
+  #levelspace { position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: -1; pointer-events: none; opacity: 0;
+    transition: opacity 1200ms cubic-bezier(.33,1,.68,1); }
+  body.in-level:not(.diving):not(.leaving) #levelspace { opacity: 1; }
+  body.result-dim #levelspace, body.result #levelspace { opacity: 0.35; }
 </style>
+<script>
+  // Font trial (polish 12-10, design/fonts/index.html): ?font=Name:wght
+  // loads a Google Font and swaps it in for Cinzel Decorative, for the
+  // font gallery screenshots only; digits keep Baloo 2. Not sticky; the
+  // game's font is unchanged without the parameter. FONT_TRIAL = false
+  // (or delete this script) removes it.
+  const FONT_TRIAL = true;
+  (() => {
+    const f = new URLSearchParams(location.search).get('font');
+    if (!FONT_TRIAL || !f || !/^[A-Za-z0-9 ]+(:\d{3})?$/.test(f)) return;
+    const [name, w = '400'] = f.split(':');
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family='
+      + name.replace(/ /g, '+') + ':wght@' + w + '&display=block';
+    document.head.append(l);
+    const s = document.createElement('style');
+    s.textContent = `body, body *:not(.dg):not(.dg *) { font-family: '${name}',
+      sans-serif !important; font-weight: ${w} !important; }`;
+    document.head.append(s);
+  })();
+</script>
 </head>
 <body>
 <canvas id="pearls" aria-hidden="true"></canvas>
@@ -598,6 +647,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=r13d"></script>
+<script type="module" src="src/pearls/main.js?v=r13d-p4"></script>
 </body>
 </html>

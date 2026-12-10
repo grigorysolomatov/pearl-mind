@@ -171,6 +171,13 @@ if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
 if (BG_SHADER && BG === 'iq') import('./bgshader.js?v=bg1')
   .then((m) => m.startBgShader()).catch(() => {});
+// Level space (polish 12-10): a very faint, slowly drifting space
+// backdrop (soft violet/pink nebula, tiny stars) behind a level's
+// board, src/pearls/levelspace.js + index.html #levelspace.
+// false: levels on plain black again.
+const LEVEL_SPACE = true;
+if (LEVEL_SPACE) import('./levelspace.js?v=ls3')
+  .then((m) => m.startLevelSpace()).catch(() => {});
 startWarpFx();
 window.pearlsDebug = { ocean }; // for console experiments
 const cv = document.getElementById('pearls');
@@ -1098,6 +1105,14 @@ const HEAD_BIG_AIR = 0.04;
 // fills the height. false: the DESKTOP_FIT sizes.
 const DESKTOP_FILL = true;
 if (DESKTOP_FILL) document.documentElement.classList.add('desk-fill');
+// Level balance (polish 12-10): the header pair is a little smaller
+// (HEAD_SHRINK), the board shrinks a little if needed (not below
+// BOARD_SHRINK) and moves down so the room above it (around
+// the header) matches the room under the Undo line; Submit still clears
+// Back. false: the HEAD_BIG / DESKTOP_FILL layout as before.
+const LEVEL_BALANCE = true;
+const HEAD_SHRINK = 0.86;
+const BOARD_SHRINK = 0.88; // smallest board scale allowed for balance
 function buildLevel() {
   menuGeometry(); // sets CELL; keeps the dots around the board aligned
   rows = cols = N;
@@ -1116,7 +1131,8 @@ function buildLevel() {
     // HEAD_BIG on landscape screens: start big, the board yields a bit
     if (bigPair && DESKTOP_FIT && W > H) lh.style.setProperty(
       '--head-thumb', `${Math.round(Math.min(HEAD_BIG_MAX,
-        (DESKTOP_FILL ? 0.11 : 0.15) * H)) - 10}px`); // 10: frame padding
+        (DESKTOP_FILL ? 0.11 : 0.15) * H) * (LEVEL_BALANCE ? HEAD_SHRINK : 1))
+        - 10}px`); // 10: frame padding
     const extraH = () => (PAR_UPFRONT ? 1.6 * parseFloat(
       getComputedStyle(document.getElementById('moves')).fontSize) : 0)
       + (dailyDirect ? 1.6 * parseFloat(
@@ -1159,6 +1175,29 @@ function buildLevel() {
       if (size > t0.width) { // centred if it fits, else just low enough
         oy = Math.min(oyLow, Math.max(oy, headH + 8 + air + CELL / 2));
       } else lh.style.removeProperty('--head-thumb');
+    }
+    if (LEVEL_BALANCE) { // header + board + Undo as one balanced group
+      if (bigPair && !wide) { // phones: slightly smaller pair
+        const th = lh.querySelector('.thumb');
+        const tw = parseFloat(getComputedStyle(th).width);
+        lh.style.setProperty('--head-thumb',
+          `${Math.round(tw * HEAD_SHRINK)}px`);
+      }
+      headH = lh.getBoundingClientRect().height + extraH();
+      // shrink the board around its centre in small steps (at most to
+      // BOARD_SHRINK) until moving it down can even out the two gaps
+      const cy = oy + (N - 1) * CELL / 2; const c0 = CELL;
+      for (let k = 1; k >= BOARD_SHRINK - 1e-6; k -= 0.01) {
+        CELL = c0 * k;
+        ox = (W - (N - 1) * CELL) / 2; oy = cy - (N - 1) * CELL / 2;
+        const end = oy + (N - 1) * CELL + CELL * 0.75;
+        const topRoom = oy - CELL / 2 - headH; // empty room above the board
+        const lowRoom = backTop - (end + 1.3 * fs); // under the Undo line
+        const want = (lowRoom - topRoom) / 2;
+        const can = backTop - 0.4 * fs - (end + below * fs); // Submit clears Back
+        if (can >= want || k - 0.01 < BOARD_SHRINK - 1e-6) {
+          oy += Math.max(0, Math.min(want, can)); break; }
+      }
     }
   }
   // The header is centred in the space above the board.
@@ -2250,6 +2289,11 @@ function showLevelDate() {
 
 // Shimmer overlay text (Grigory 12-09): each .bubble mirrors its text in
 // data-t for the ::after band; kept in sync as texts and menus change.
+// Title shimmer (polish 12-10): a soft light band sweeps over the menu
+// title and the in-level "Pearl Mind" / "=" every 8 s (index.html
+// html.title-shimmer; off under reduced motion). false: no shimmer.
+const TITLE_SHIMMER = true;
+if (TITLE_SHIMMER) document.documentElement.classList.add('title-shimmer');
 function syncShimmer() {
   for (const el of document.querySelectorAll('.bubble')) {
     const t = el.innerText;
