@@ -31,6 +31,9 @@ const BEST_KNOWN = true;
 // Proven wording (12-10): a perfect run on an exact count says so in a
 // small "proven best" after "perfect". false: "perfect" alone.
 const PROVEN = true;
+// Proven one size (12-10): "perfect · proven best" is one calm line in
+// one size (index.html .line.proven). false: "proven best" smaller.
+const PROVEN_ONE = true;
 const EASE_OUT = 'cubic-bezier(.33,1,.68,1)'; // ease-out cubic
 let el = null;
 
@@ -126,6 +129,7 @@ export function showResult({ n, optimal, exact = true, picture, start,
         ? 'perfect' : exact ? `best possible ${optimal}` : bound);
       if (PROVEN && exact && n <= optimal) {
         line.append(node('span', 'proof', ' \u00b7 proven best'));
+        if (PROVEN_ONE) line.classList.add('proven');
       }
       col.append(line);
     }

@@ -15,7 +15,7 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap }
   from './sound.js?v=s1';
 import { record, isSolved, bestOf, localCounts, submitSolve }
   from './scores.js?v=sc4';
-import { showResult, hideResult } from './result.js?v=r5a';
+import { showResult, hideResult } from './result.js?v=r6a';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -36,6 +36,9 @@ const DAILY_EASY = true;
 // near-full boards) and keep the easier half, so dailies are short and
 // readable. false: the two thirds by best possible count alone.
 const DAILY_LIGHT = true;
+// Daily third (12-10): the light rank keeps the easiest third, not
+// half. false: the easier half.
+const DAILY_THIRD = true;
 function dailyPool() {
   if (!DAILY_EASY) return PLAY;
   const opt = (l) => l.optimal || 99;
@@ -45,7 +48,7 @@ function dailyPool() {
     : opt(l), opt(l), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]
     || a[2] - b[2]).map((x) => PLAY[x[2]]);
   return k.slice(0, Math.max(1, Math.ceil(k.length
-    * (DAILY_LIGHT ? 1 / 2 : 2 / 3))));
+    * (DAILY_LIGHT ? (DAILY_THIRD ? 1 / 3 : 1 / 2) : 2 / 3))));
 }
 function dailyLevel() {
   if (!PLAY.length) return null;
@@ -95,6 +98,11 @@ let autoPending = false; // this visit's solve still owes its card
 // the move count. false: the card follows the glow at once, no picture.
 const SOLVE_HOLD = true;
 const HOLD_MS = 1200;
+// Solve bloom (12-10): at the solve moment the picture's glow swells
+// once, wider and brighter, and settles over BLOOM_MS (drawn inside the
+// picture glow; twists and input untouched). false: the glow alone.
+const SOLVE_BLOOM = true;
+const BLOOM_MS = 800;
 const HOLD_K = 0.45; // glow strength the picture keeps through the hold
 let holdT = 0; let holdLit = false;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
@@ -694,6 +702,20 @@ function drawPictureGlow(now) {
     if (solved[r][c] !== 0) continue;
     ctx.drawImage(glowSpr, ox + c * CELL - D / 2, oy + r * CELL - D / 2, D, D);
   }
+  // SOLVE_BLOOM: one wider, brighter swell over the picture that
+  // settles back into the glow
+  const bt = wave && SOLVE_BLOOM && !REDUCED.matches
+    ? (now - wave.t0) / BLOOM_MS : 1;
+  if (bt < 1) {
+    const b = Math.sin(Math.PI * (1 - (1 - bt) ** 2)); // quick up, slow down
+    const B = D * (1 + 0.55 * b);
+    ctx.globalAlpha = 0.85 * b;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      if (solved[r][c] !== 0) continue;
+      ctx.drawImage(glowSpr, ox + c * CELL - B / 2, oy + r * CELL - B / 2,
+        B, B);
+    }
+  }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
 function drawWave(now) {
@@ -920,6 +942,11 @@ const MARKS_BRIGHT = true;
 if (FRAME_MARKS && MARKS_BRIGHT) {
   document.documentElement.classList.add('marks-bright');
 }
+// Proven equation (12-10): a solved pair's '=' glows bright
+// white-violet, pink when perfect (index.html html.eq-proven), so the
+// pair reads as a proven equation. false: the plain '='.
+const EQ_PROVEN = true;
+if (EQ_PROVEN) document.documentElement.classList.add('eq-proven');
 function isPerfect(id) {
   const lv = ALL.find((l) => l.id === id); const b = bestOf(id);
   return !!(lv && lv.optimal && lv.exact !== false && b !== null
@@ -965,6 +992,12 @@ const DESKTOP_FIT = true;
 const HEAD_BIG = true;
 const HEAD_BIG_MAX = 124;
 const HEAD_BIG_AIR = 0.04;
+// Desktop fill (12-10): on landscape screens the action list reserves
+// only what it uses (Undo + Submit lines), the header pair is a bit
+// smaller and Back sits lower (index.html html.desk-fill), so the board
+// fills the height. false: the DESKTOP_FIT sizes.
+const DESKTOP_FILL = true;
+if (DESKTOP_FILL) document.documentElement.classList.add('desk-fill');
 function buildLevel() {
   menuGeometry(); // sets CELL; keeps the dots around the board aligned
   rows = cols = N;
@@ -982,8 +1015,8 @@ function buildLevel() {
     lh.style.removeProperty('--head-thumb');
     // HEAD_BIG on landscape screens: start big, the board yields a bit
     if (bigPair && DESKTOP_FIT && W > H) lh.style.setProperty(
-      '--head-thumb', `${Math.round(Math.min(HEAD_BIG_MAX, 0.15 * H))
-        - 10}px`); // 10: the frame's padding
+      '--head-thumb', `${Math.round(Math.min(HEAD_BIG_MAX,
+        (DESKTOP_FILL ? 0.11 : 0.15) * H)) - 10}px`); // 10: frame padding
     const extraH = () => (PAR_UPFRONT ? 1.6 * parseFloat(
       getComputedStyle(document.getElementById('moves')).fontSize) : 0)
       + (dailyDirect ? 1.6 * parseFloat(
@@ -995,7 +1028,7 @@ function buildLevel() {
     // DESKTOP_FIT: landscape screens reserve only the Undo and Submit
     // lines and shrink in fine steps, so the board takes more height
     const wide = DESKTOP_FIT && W > H;
-    const below = wide ? 3.2 : 4.2; const step = wide ? 0.99 : 0.95;
+    const below = wide ? (DESKTOP_FILL ? 2.5 : 3.2) : 4.2; const step = wide ? 0.99 : 0.95;
     for (let k = 0; k < (wide ? 150 : 30); k++) {
       ox = (W - (N - 1) * CELL) / 2; oy = (H - (N - 1) * CELL) / 2;
       const listEnd = oy + (N - 1) * CELL + CELL * 0.75 + below * fs;

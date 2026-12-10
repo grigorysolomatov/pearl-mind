@@ -153,6 +153,9 @@
   body.in-level #title, body.in-level #menu, body.in-level #sub {
     opacity: 0 !important; pointer-events: none !important; }
   #back { z-index: 6; }
+  /* Desktop fill (12-10, main.js DESKTOP_FILL): Back sits lower on
+     landscape screens so the board can grow. Delete to restore 7vh. */
+  @media (min-aspect-ratio: 1/1) { html.desk-fill #back { bottom: 3.5vh; } }
   /* Dive (Grigory 12-09): while the tunnel dives into the dark, all
      text fades out; the level's text and board emerge after it (main.js
      removes .diving after LEVEL_DELAY_MS). Delete to undo. */
@@ -373,6 +376,10 @@
   #result .line { font-size: clamp(17px, 5vw, 26px); line-height: 1.2; }
   /* Proven best (12-10, result.js PROVEN): small, calm, same line */
   #result .line .proof { font-size: 0.62em; opacity: 0.75; }
+  /* Proven one size (12-10, result.js PROVEN_ONE): one line, one size */
+  #result .line.proven { font-size: clamp(14px, 4.1vw, 21px);
+    white-space: nowrap; }
+  #result .line.proven .proof { font-size: 1em; opacity: 1; }
   #result .hist { margin: 1.5vh 0 0.5vh; }
   #result .bars { display: flex; align-items: flex-end; gap: 6px;
     height: clamp(70px, 13vh, 120px); }
@@ -484,6 +491,23 @@
   html.marks-bright #sub button.done.perfect .thumb {
     box-shadow: 0 0 0 2.5px rgba(255,205,235,.98),
       0 0 8px 3px rgba(255,140,205,.85), 0 0 26px 10px rgba(255,0,136,.7); }
+  /* Proven equation (12-10, main.js EQ_PROVEN): a solved pair's '='
+     glows bright white-violet, pink when perfect, like its frames: the
+     equation reads as proven. Delete to restore the plain '='. */
+  html.eq-proven #sub button.done .eq { color: #fff;
+    text-shadow: 0 0 0.03em #fff, 0 0 0.08em #fff, 0 0 0.14em #efe0ff,
+      0 0 0.24em rgb(220, 180, 255), 0 0 0.24em rgb(220, 180, 255),
+      0 0 0.4em rgb(185, 120, 255), 0 0 0.4em rgb(185, 120, 255),
+      0 0 0.65em rgba(160, 80, 255, 0.95), 0 0 1em rgba(140, 40, 255, 0.8);
+    filter: drop-shadow(0 0 4px rgba(235, 215, 255, 0.95))
+      drop-shadow(0 0 12px rgba(180, 110, 255, 0.9)); }
+  html.eq-proven #sub button.done.perfect .eq {
+    text-shadow: 0 0 0.03em #fff, 0 0 0.08em #fff, 0 0 0.14em #ffe0f0,
+      0 0 0.24em rgb(255, 150, 210), 0 0 0.24em rgb(255, 150, 210),
+      0 0 0.4em rgb(255, 50, 160), 0 0 0.4em rgb(255, 50, 160),
+      0 0 0.65em rgba(255, 0, 136, 0.95), 0 0 1em rgba(255, 0, 136, 0.8);
+    filter: drop-shadow(0 0 4px rgba(255, 190, 225, 0.95))
+      drop-shadow(0 0 12px rgba(255, 0, 136, 0.9)); }
   /* Daily date in a direct Daily level (12-10, main.js DAILY_DIRECT):
      under the move counter, faint like it. Delete to restore. */
   body.in-level.daily-level:not(.diving):not(.result-out):not(.result)
@@ -521,6 +545,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=r5b"></script>
+<script type="module" src="src/pearls/main.js?v=r6g"></script>
 </body>
 </html>
