@@ -15,7 +15,7 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
-import { showResult, hideResult, medalArt } from './result.js?v=r8bx';
+import { showResult, hideResult, medalArt } from './result.js?v=r8by';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -868,6 +868,9 @@ function leaveCard(then) {
   document.body.classList.remove('result-dim');
   setTimeout(() => { cardLeaving = false; then(); }, CARD_OUT_MS);
 }
+// Retry on the receipt (12-10): same level, fresh start, no trip to
+// the menu. false: Share / Next / Back only.
+const RETRY = true;
 function openCard(lv, n, moves, prevBest, stats) {
   showResult({
     n, optimal: lv.optimal, exact: lv.exact !== false,
@@ -882,6 +885,9 @@ function openCard(lv, n, moves, prevBest, stats) {
     local: localCounts(lv.id),
     shared: submitSolve(lv.id, moves),
     onShare: () => share(lv, n),
+    onRetry: RETRY ? () => leaveCard(() => {
+      closeResult(RESULT_SEQ); switchLevel(lv);
+    }) : null,
     onNext: () => leaveCard(() => goNext(lv.id)),
     // result Back -> the level list (one history step, guarded)
     onBack: () => leaveCard(() => {
@@ -1038,11 +1044,12 @@ function isPerfect(id) {
 const LIST_MEDALS = true;
 function listMedal(li, id) {
   if (!LIST_MEDALS || !li) return;
-  li.querySelector('.lmedal')?.remove();
+  li.querySelectorAll('.lmedal').forEach((e) => e.remove());
   const lv = ALL.find((l) => l.id === id); const b = bestOf(id);
   if (!lv || b === null) return;
   const m = medalArt(medalFor(b, lv.optimal));
-  m.classList.add('lmedal'); li.append(m);
+  m.classList.add('lmedal');
+  (li.querySelector('.eq') || li).append(m);
 }
 function markSolved(id) {
   for (const b of document.querySelectorAll(`#sub button[data-level="${id}"]`)) {

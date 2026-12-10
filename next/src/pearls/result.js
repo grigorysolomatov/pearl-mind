@@ -217,7 +217,7 @@ function receipt(col, { n, ms, undos, medal, bestMedal, reveal }) {
 }
 
 export function showResult({ n, optimal, exact = true, picture, start,
-  best, newBest, local, shared, onShare, onNext, onBack,
+  best, newBest, local, shared, onShare, onNext, onBack, onRetry,
   receipt: asReceipt = false, ms = 0, undos = 0, medal = 'bronze',
   bestMedal = null, reveal = 0 }) {
   hideResult(true);
@@ -283,6 +283,8 @@ export function showResult({ n, optimal, exact = true, picture, start,
         1600);
     }
   });
+  // Retry (Grigory 12-10): play the same level again at once
+  if (onRetry) mk('Retry', onRetry);
   mk('Next', onNext);
   mk('Back', onBack);
   col.append(acts);

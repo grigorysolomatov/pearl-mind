@@ -561,7 +561,10 @@
   /* List medals (12-10, main.js LIST_MEDALS): a solved pair's best
      medal as a tiny mark right of its target. Delete to restore. */
   /* 12-10: centred above the '=' for symmetry (was right of target) */
-  #sub .lmedal { position: absolute; top: -9px; left: 50%;
+  /* 12-10: the medal sits inside the '=' just above its top bar, about
+     one bar-gap up (was 9px above the whole row) */
+  #sub .eq { position: relative; }
+  #sub .lmedal { position: absolute; top: var(--medal-top, 8%); left: 50%;
     width: 18px; height: 18px; margin-left: -9px; pointer-events: none;
     filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 3px rgba(200,140,255,.55)); }
   #sub .lmedal.diamond { filter: drop-shadow(0 0 1.5px #000)
@@ -595,6 +598,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=r13cs"></script>
+<script type="module" src="src/pearls/main.js?v=r13d"></script>
 </body>
 </html>
