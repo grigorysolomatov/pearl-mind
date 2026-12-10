@@ -86,7 +86,8 @@
     background: rgba(0, 0, 0, 0.78);
     filter: blur(0.18em); }
   #title { position: fixed; left: 50%; transform: translateX(-50%);
-    top: 16vh; margin: 0; white-space: nowrap;
+    top: 9vh; margin: 0; white-space: nowrap; /* 12-10: was 16vh; the Learn
+       heading overlapped the first pair */
     text-align: center; pointer-events: none; user-select: none;
     font: 700 clamp(44px, 14vw, 92px)/1.0 'Cinzel Decorative', serif;
     color: #fff; }
@@ -553,6 +554,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=r10i"></script>
+<script type="module" src="src/pearls/main.js?v=r10j"></script>
 </body>
 </html>
