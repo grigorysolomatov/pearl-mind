@@ -1652,10 +1652,12 @@ function releaseDrag(d) {
     // quicker snap (Grigory 12-09: swipes felt faster)
     t0: performance.now(), ms: flick ? PLAY_MS : SETTLE_MS });
   const free = NOOP_FREE && ringFixed(grid, h.r, h.c);
+  // one sound per gesture (Grigory 12-10: a half turn is one move, so
+  // one click, not one per quarter)
   for (let j = 0; j < Math.abs(k) % 4; j++) {
     if (!free) pushStep(h.r, h.c, Math.sign(k));
-    if (free && NOOP_CUE) noopCue(h.r, h.c, j * 0.07); else click(j * 0.07);
   }
+  if (k % 4) { if (free && NOOP_CUE) noopCue(h.r, h.c); else click(); }
   if (k % 4) lastPivot = { r: h.r, c: h.c };
   if (FIRST_HINT && k % 4 && !hasTurned()) markTurned();
   if (k) wiggle(Math.sign(k));
