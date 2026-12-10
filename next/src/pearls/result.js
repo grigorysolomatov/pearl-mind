@@ -1,0 +1,125 @@
+// Result card after Submit: a darkened backdrop with plain text
+// bubbles on it (no box), like the menus: the move count, the best
+// possible count, this device's best, a small histogram and the
+// actions Share, Next and Back. The histogram first shows this
+// device's own solves and switches to all players' results when the
+// score service answers; it never shows made-up data.
+
+const MS = 450;
+// Histogram range (12-10): always the slots optimal .. max(mine,
+// optimal + 3) (wider if real counts lie further out), at most
+// HIST_MAX slots; empty slots are faint stubs, the optimum is
+// labelled. false restores the data-driven range.
+const HIST_RANGE = true;
+const HIST_MAX = 12;
+// Share feedback (12-10): after Share the shared text (or "Copied")
+// shows briefly under the buttons. false: only the button label.
+const SHARE_PREVIEW = true;
+const EASE_OUT = 'cubic-bezier(.33,1,.68,1)'; // ease-out cubic
+let el = null;
+
+export const resultOpen = () => !!el;
+
+const node = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) { e.textContent = text; }
+  return e;
+};
+const plural = (n) => `${n} move${n === 1 ? '' : 's'}`;
+
+// counts: { n: how many }; mine: the bar to light up.
+function histogram(counts, mine, optimal, label) {
+  const box = node('div', 'hist');
+  const ns = Object.keys(counts).map(Number).filter(Number.isFinite);
+  if (mine) ns.push(mine);
+  if (optimal) ns.push(optimal);
+  let lo = Math.min(...ns); let hi = Math.max(...ns);
+  if (HIST_RANGE) {
+    lo = optimal || Math.min(...ns);
+    hi = Math.max(mine || lo, lo + 3);
+    // too wide: keep this result in view (the optimum is in the line
+    // above the histogram anyway)
+    if (hi - lo > HIST_MAX - 1) lo = hi - HIST_MAX + 1;
+  } else if (hi - lo > 11) { lo = Math.max(lo, mine - 6); hi = lo + 11; }
+  const peak = Math.max(1, ...Object.values(counts));
+  const bars = node('div', 'bars');
+  for (let n = lo; n <= hi; n++) {
+    const c = counts[n] || 0;
+    const b = node('div', 'bar');
+    if (n === mine) b.classList.add('mine');
+    if (n === optimal) b.classList.add('opt');
+    const fill = node('i');
+    fill.style.height = c ? `${Math.max(6, (c / peak) * 100)}%` : '2px';
+    if (!c) fill.classList.add('none');
+    b.append(fill, node('span', null, String(n)));
+    if (HIST_RANGE && n === optimal) b.append(node('em', null, 'best'));
+    b.title = `${n}: ${c}`;
+    bars.append(b);
+  }
+  box.append(bars, node('div', 'hlabel bubble', label));
+  return box;
+}
+
+export function showResult({ n, optimal, exact = true, best, newBest,
+  local, shared, onShare, onNext, onBack }) {
+  hideResult(true);
+  el = node('div'); el.id = 'result';
+  const col = node('div', 'col');
+  col.append(node('div', 'big bubble', plural(n)));
+  if (optimal) {
+    col.append(node('div', 'line bubble',
+      `best possible: ${exact ? '' : '\u2264 '}${optimal}`));
+  }
+  col.append(node('div', 'line bubble',
+    newBest && best === n ? `your best: ${best}` : `your best: ${best}`));
+  let hist = histogram(local, n, optimal, 'your solves');
+  col.append(hist);
+  const acts = node('div', 'acts');
+  const mk = (t, f) => {
+    const b = node('button', 'bubble', t);
+    b.addEventListener('click', f); acts.append(b); return b;
+  };
+  const note = node('div', 'sharenote');
+  let noteT = 0;
+  const sh = mk('Share', () => {
+    const res = onShare() || {};
+    const how = typeof res === 'string' ? res : res.how;
+    if (SHARE_PREVIEW && how) {
+      note.textContent = how === 'copied' ? `Copied:\n${res.text}`
+        : res.text || '';
+      note.classList.add('on'); clearTimeout(noteT);
+      noteT = setTimeout(() => note.classList.remove('on'), 3200);
+    }
+    if (how === 'copied') {
+      sh.textContent = 'Copied';
+      setTimeout(() => { if (sh.isConnected) sh.textContent = 'Share'; },
+        1600);
+    }
+  });
+  mk('Next', onNext);
+  mk('Back', onBack);
+  col.append(acts);
+  if (SHARE_PREVIEW) col.append(note);
+  el.append(col);
+  document.body.append(el);
+  el.animate([{ opacity: 0 }, { opacity: 1 }],
+    { duration: MS, easing: EASE_OUT, fill: 'forwards' });
+  const mine = el;
+  Promise.resolve(shared).then((h) => {
+    if (!h || el !== mine || !h.total) return;
+    const fresh = histogram(h.counts, n, optimal,
+      `all players (${h.total})`);
+    hist.replaceWith(fresh); hist = fresh;
+  }).catch(() => {});
+}
+
+export function hideResult(now = false) {
+  if (!el) return;
+  const old = el; el = null;
+  old.style.pointerEvents = 'none';
+  if (now) { old.remove(); return; }
+  old.animate([{ opacity: 1 }, { opacity: 0 }],
+    { duration: MS * 0.7, easing: EASE_OUT, fill: 'forwards' })
+    .finished.then(() => old.remove(), () => old.remove());
+}
