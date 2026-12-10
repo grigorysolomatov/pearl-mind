@@ -78,21 +78,25 @@ async function call(path, init) {
 }
 
 // Send a solve, then fetch the level's shared histogram. Resolves to
-// { total, counts } or null when the service can't be reached.
+// { total, counts, self } or null when the service can't be reached.
 // God mode (?dev=1) and automated browsers only read, so test runs
 // never count as players.
 const READ_ONLY = new URLSearchParams(location.search).get('dev') === '1'
   || (typeof navigator !== 'undefined' && navigator.webdriver);
+// self: the service holds a solve from this player (so the shared
+// counts include it once).
 export async function submitSolve(level, moves) {
+  let self = false;
   if (!READ_ONLY) try {
-    await call('/solve', { method: 'POST',
+    const r = await call('/solve', { method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ level, moves, cid: clientId(), v: 1 }) });
+    self = !!(r && r.ok);
   } catch (_) { /* still try to read the histogram */ }
   try {
     const h = await call(`/hist?level=${encodeURIComponent(level)}`);
     if (!h || typeof h.counts !== 'object') return null;
     return { total: h.total ?? Object.values(h.counts)
-      .reduce((a, b) => a + b, 0), counts: h.counts };
+      .reduce((a, b) => a + b, 0), counts: h.counts, self };
   } catch (_) { return null; }
 }

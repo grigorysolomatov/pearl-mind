@@ -433,6 +433,36 @@
     opacity: 0; transition: opacity 450ms cubic-bezier(.33,1,.68,1); }
   #dateline.on { opacity: 0.6; }
   body.in-level #dateline, body.diving #dateline { opacity: 0 !important; }
+  /* Solve hold (12-10, main.js SOLVE_HOLD): Submit waits while the lit
+     picture is held; the card shows the target picture small above the
+     move count, in the lists' thumbnail style. Delete to restore. */
+  body.solve-hold #submit { opacity: 0 !important;
+    pointer-events: none !important; }
+  #result .thumb { display: grid; grid-template-columns: repeat(7, 1fr);
+    width: clamp(64px, 18vw, 96px); aspect-ratio: 1; gap: 2px;
+    padding: 5px; border-radius: 8px; background: #000;
+    box-shadow: 0 0 18px 6px rgba(150,40,220,.55),
+      0 0 4px 1px rgba(200,120,255,.6); margin-bottom: 0.6vh; }
+  #result .thumb i { border-radius: 50%; background: #4a1574; }
+  #result .thumb i.w { background: #f4f0f8;
+    box-shadow: 0 0 6px rgba(255,255,255,.5); }
+  /* Frame marks (12-10, main.js FRAME_MARKS): a solved pair's two
+     thumbnails get a thin pearl-white edge and a lighter violet glow; a
+     perfect solve a pink one. No dot. Delete to restore the dots. */
+  #sub button.done .thumb { box-shadow: 0 0 0 1.5px rgba(236,220,255,.75),
+    0 0 20px 7px rgba(185,120,255,.6), 0 0 5px 1px rgba(235,210,255,.8); }
+  #sub button.done.perfect .thumb {
+    box-shadow: 0 0 0 1.5px rgba(255,190,230,.85),
+    0 0 20px 7px rgba(255,0,136,.5), 0 0 5px 1px rgba(255,150,210,.85); }
+  html.frame-marks #sub .dot { display: none !important; }
+  /* Daily date in a direct Daily level (12-10, main.js DAILY_DIRECT):
+     under the move counter, faint like it. Delete to restore. */
+  body.in-level.daily-level:not(.diving):not(.result-out):not(.result)
+    #dateline.lv { opacity: 0.6 !important; }
+  /* List clearance (12-10, main.js LIST_CLEAR): room under the last
+     row so it scrolls clear of the bottom fade. Delete to restore. */
+  #sub.scroll { padding-bottom: 7vh; }
+  #sub.scroll::after { content: ''; flex: none; height: 1px; }
 </style>
 </head>
 <body>
@@ -462,6 +492,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=r2a"></script>
+<script type="module" src="src/pearls/main.js?v=r3a"></script>
 </body>
 </html>

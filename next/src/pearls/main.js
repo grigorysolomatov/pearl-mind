@@ -14,8 +14,8 @@ import * as LV from './levels.js?v=lv5';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap }
   from './sound.js?v=s1';
 import { record, isSolved, bestOf, localCounts, submitSolve }
-  from './scores.js?v=sc3';
-import { showResult, hideResult } from './result.js?v=r2a';
+  from './scores.js?v=sc4';
+import { showResult, hideResult } from './result.js?v=r3a';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -66,6 +66,7 @@ const N = 7; // a level's board is N x N
 // "0 moves \u00b7 best 4"; false restores it showing only once moved.
 const PAR_UPFRONT = true;
 let level = null; // the open level, or null on the menus
+let dailyDirect = false; // the open level came straight from the menu
 // Solve celebration state (see checkSolved).
 const WAVE_MS = 900;
 // The solved picture lights up in place: one smooth purple/pink glow
@@ -78,6 +79,14 @@ const waveMs = () => (PICTURE_GLOW ? GLOW_MS : WAVE_MS);
 // ends, as if Submit were tapped (12-10). false: Submit only.
 const AUTO_RESULT = true;
 let autoPending = false; // this visit's solve still owes its card
+// Solve hold (12-10): after the glow the solved picture stays fully lit
+// for HOLD_MS (Submit hidden meanwhile) before the level layer fades
+// and the card opens; the card shows the target picture small above
+// the move count. false: the card follows the glow at once, no picture.
+const SOLVE_HOLD = true;
+const HOLD_MS = 1200;
+const HOLD_K = 0.45; // glow strength the picture keeps through the hold
+let holdT = 0; let holdLit = false;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 let wave = null; // { t0, r, c }
 let celebrated = false; // this level visit already had its wave
@@ -618,6 +627,9 @@ function checkSolved() {
     // an undo during the glow cancels the automatic card
     // and re-arms the glow for the next time the board is solved
     if (wave) { autoPending = false; celebrated = false; }
+    if (holdT) { clearTimeout(holdT); holdT = 0; celebrated = false; }
+    if (holdLit) { holdLit = false; kick(); }
+    document.body.classList.remove('solve-hold');
     wave = null; document.body.classList.remove('solved'); return;
   }
   const now = performance.now();
@@ -629,17 +641,29 @@ function checkSolved() {
   wave = null;
   document.body.classList.add('solved');
   if (autoPending && !resultFor && !leaving && level) {
-    autoPending = false; submitLevel();
+    autoPending = false;
+    if (!SOLVE_HOLD) { submitLevel(); return; }
+    // the lit picture stays up, untouched, before the level layer fades
+    const lv = level; holdLit = true;
+    if (!drag) hideSteer(); // nothing over the picture
+    document.body.classList.add('solve-hold');
+    holdT = setTimeout(() => {
+      holdT = 0; document.body.classList.remove('solve-hold');
+      if (level === lv && !resultFor && !leaving
+        && document.body.classList.contains('solved')) submitLevel();
+    }, HOLD_MS);
   }
 }
 // Picture glow: a soft pink-white halo on every picture (white) pearl
 // of the solved board, rising quickly (ease-out) and fading slowly.
 let glowSpr = null;
 function drawPictureGlow(now) {
-  const u = Math.min(1, (now - wave.t0) / GLOW_MS);
+  const u = wave ? Math.min(1, (now - wave.t0) / GLOW_MS) : 1;
   const up = 0.3; // share of the time spent rising
+  const floor = SOLVE_HOLD ? HOLD_K : 0; // the hold keeps it lit
   const k = u < up ? 1 - (1 - u / up) ** 3
-    : 0.5 + 0.5 * Math.cos(Math.PI * (u - up) / (1 - up));
+    : floor + (1 - floor) * (0.5 + 0.5 * Math.cos(Math.PI * (u - up)
+      / (1 - up)));
   if (k < 0.01) return;
   if (!glowSpr || glowSpr.cell !== CELL) {
     const px = Math.max(2, Math.round(CELL * 1.7 * dpr));
@@ -663,6 +687,9 @@ function drawPictureGlow(now) {
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
 function drawWave(now) {
+  if (level && solved && holdLit && !wave && PICTURE_GLOW) {
+    drawPictureGlow(now); return;
+  }
   if (!wave || !level) return;
   if (PICTURE_GLOW) { drawPictureGlow(now); return; }
   const u = Math.min(1, (now - wave.t0) / WAVE_MS);
@@ -746,6 +773,7 @@ function leaveCard(then) {
 function openCard(lv, n, moves, prevBest, stats) {
   showResult({
     n, optimal: lv.optimal, exact: lv.exact !== false,
+    picture: SOLVE_HOLD ? (lv.target || lv.pattern) : null,
     best: stats.best, newBest: prevBest === null || n < prevBest,
     local: localCounts(lv.id),
     shared: submitSolve(lv.id, moves),
@@ -862,6 +890,11 @@ function goNext(id) {
 // brighter pink one when solved in the best possible count. Solves are
 // stored on this device in every mode. false: one plain dot.
 const SOLVED_MARKS = true;
+// Frame marks (12-10): the mark sits on the pair's thumbnail frames (a
+// soft white-violet edge and glow, pink when perfect) instead of a dot
+// after the pair. false brings the dot back.
+const FRAME_MARKS = true;
+if (FRAME_MARKS) document.documentElement.classList.add('frame-marks');
 function isPerfect(id) {
   const lv = ALL.find((l) => l.id === id); const b = bestOf(id);
   return !!(lv && lv.optimal && lv.exact !== false && b !== null
@@ -911,6 +944,8 @@ function buildLevel() {
     // PAR_UPFRONT: the counter is always up, so leave room for it
     const headH = document.getElementById('levelhead')
       .getBoundingClientRect().height + (PAR_UPFRONT ? 1.6 * parseFloat(
+        getComputedStyle(document.getElementById('moves')).fontSize) : 0)
+      + (dailyDirect ? 1.6 * parseFloat( // room for the Daily date
         getComputedStyle(document.getElementById('moves')).fontSize) : 0);
     for (let k = 0; k < 30; k++) {
       ox = (W - (N - 1) * CELL) / 2; oy = (H - (N - 1) * CELL) / 2;
@@ -1220,8 +1255,12 @@ function syncUndo() {
   document.body.classList.toggle('has-moves',
     n > 0 || (PAR_UPFRONT && !!level));
 }
+// Undo clears the pivot (12-10): the wheel and its ring leave the board
+// on every undo unless a finger is down on the board. false: they stay.
+const UNDO_CLEARS_PIVOT = true;
 function undo() {
   if (!level || swap || trans || !undoStack.length) return;
+  if (UNDO_CLEARS_PIVOT && !drag) hideSteer();
   const u = undoStack.pop(); syncUndo();
   lastPivot = { r: u.r, c: u.c }; undoTick();
   active.forEach(commit); active = [];
@@ -1407,12 +1446,15 @@ function centreHeadPair() {
   const mv = document.getElementById('moves');
   const mh = mv.getBoundingClientRect().height || 16;
   // PAR_UPFRONT: pair and counter are centred as one block
-  const blockH = r.height + (PAR_UPFRONT ? 6 + mh + 4 : 0);
+  const dh = dailyDirect ? mh + 6 : 0; // the Daily date under the counter
+  const blockH = r.height + (PAR_UPFRONT ? 6 + mh + 4 : 0) + dh;
   const want = lb + (bt - lb - blockH) / 2;
   const dy = Math.max(lb - r.top, want - r.top);
   ln.style.transform = `translateY(${dy}px)`;
   // the move counter sits just under the pair, above the board
-  mv.style.top = `${Math.min(r.bottom + dy + 6, bt - mh - 4)}px`;
+  const mt = Math.min(r.bottom + dy + 6, bt - mh - 4 - dh);
+  mv.style.top = `${mt}px`;
+  if (dailyDirect && dateEl) dateEl.style.top = `${mt + mh + 6}px`;
 }
 if (HEAD_PAIR) document.documentElement.classList.add('head-pair');
 // A tiny board for the level list: purple pearls, white picture.
@@ -1500,6 +1542,8 @@ function labelFly(from, to) {
 function resetPlay() {
   undoStack = []; syncUndo();
   celebrated = false; wave = null; lastPivot = null; autoPending = false;
+  clearTimeout(holdT); holdT = 0; holdLit = false;
+  document.body.classList.remove('solve-hold');
 }
 // Header shows start = target instead of the level name (Grigory
 // 12-09); levels without pictures keep their name.
@@ -1525,12 +1569,17 @@ function switchLevel(lv) {
     resetPlay(); setHeader(lv); build(); syncHint();
   });
 }
-function openLevel(id) {
+// direct: opened straight from a start-menu item (Daily); the menu's own
+// history entry stands for the level, so one Back returns to the menu.
+function openLevel(id, direct = false) {
   const fromPair = document.querySelector(`#sub button[data-level="${id}"]`);
   const lv = ALL.find((l) => l.id === id);
   if (!lv || level || trans || isLocked(lv)) return;
   document.body.classList.remove('list-back');
-  history.pushState({ level: id }, '');
+  dailyDirect = direct;
+  document.body.classList.toggle('daily-level', direct);
+  if (direct) history.replaceState({ screen: 'daily', level: id }, '');
+  else history.pushState({ level: id }, '');
   // No black fade: the menu's dots stay, the board's dots grow into
   // the level's pearls.
   clearTimeout(timer);
@@ -1569,6 +1618,8 @@ const NAV_GUARD = true;
 let menuNav = null; // { back, flushLeave } from startMenu
 function levelGone() { // the way back ended: menu screen is up
   resetPlay(); syncHint();
+  dailyDirect = false; document.body.classList.remove('daily-level');
+  if (dateEl) dateEl.classList.remove('lv');
   document.body.classList.remove('released', 'in-level', 'solved',
     'result', 'result-out', 'result-dim', 'leaving');
   if (NAV_GUARD && menuNav) menuNav.flushLeave();
@@ -1779,11 +1830,20 @@ window.pearlsDebug.flyBalls = (now = performance.now()) => fly
 // A list taller than the room between the heading and Back scrolls
 // (#sub.scroll); a short one stays centred on the screen.
 const SUB_ROOM = 0.56; // share of the screen height a centred list may use
+// List clearance (12-10): a scrolling list ends a gap above Back and
+// has room at its foot, so its last row scrolls fully clear of the
+// fade and of Back. false restores the fixed CSS bottom.
+const LIST_CLEAR = true;
 function fitSub() {
   const top = sub.scrollTop;
-  sub.classList.remove('scroll');
+  sub.classList.remove('scroll'); sub.style.bottom = '';
   const tall = sub.scrollHeight > innerHeight * SUB_ROOM;
   sub.classList.toggle('scroll', tall);
+  if (tall && LIST_CLEAR) {
+    const b = document.getElementById('back').getBoundingClientRect();
+    sub.style.bottom = `${Math.max(innerHeight * 0.15,
+      innerHeight - b.top + innerHeight * 0.015)}px`;
+  }
   if (tall) sub.scrollTop = top;
 }
 // Keep a list item inside the scrolled list's view (the label glide
@@ -1800,8 +1860,19 @@ sub.addEventListener('click', (e) => {
 });
 window.pearlsDebug.openLevel = openLevel;
 
+// Daily opens directly (12-10): the Daily menu item opens today's level
+// at once (no one-item list); its date sits under the counter in the
+// level header; Back and the result's Next return to the start menu.
+// false restores the Daily list with the date under its heading.
+const DAILY_DIRECT = true;
 menuNav = startMenu({
-  onPop: closeLevel,
+  // a direct level holds the menu screen's history entry: closing it
+  // also closes the screen once the level is gone ('queue')
+  onPop: () => {
+    const direct = dailyDirect && !!level;
+    const r = closeLevel();
+    return direct && r === true ? 'queue' : r;
+  },
   // the Back button waits while a level is still on its way out
   busy: () => NAV_GUARD && !!level
     && (leaving || trans < 0 || !!(morph && morph.dir < 0)),
@@ -1810,6 +1881,10 @@ menuNav = startMenu({
     screenNow = screen;
     sub.innerHTML = ''; sub.scrollTop = 0;
     document.body.classList.add('in-screen');
+    if (DAILY_DIRECT && screen === 'daily') {
+      const lv = dailyLevel();
+      if (lv) { showDate(false); showLevelDate(); openLevel(lv.id, true); return; }
+    }
     for (const it of SCREENS[screen] || []) {
       const li = document.createElement('li');
       const b = document.createElement('button');
@@ -1822,8 +1897,12 @@ menuNav = startMenu({
         eq.textContent = '=';
         b.append(thumb(it.start), eq, thumb(it.target));
       } else b.append(it.name); // no numbers (Grigory 12-09)
-      const dot = document.createElement('i'); dot.className = 'dot';
-      li.append(b, dot); sub.append(li); // dot: solved mark, after the pair
+      li.append(b);
+      if (!FRAME_MARKS) { // dot: solved mark, after the pair
+        const dot = document.createElement('i'); dot.className = 'dot';
+        li.append(dot);
+      }
+      sub.append(li);
     }
     sub.getBoundingClientRect(); // start the fade from 0
     fitSub();
@@ -1863,6 +1942,14 @@ function showDate(on) {
 window.addEventListener('resize', () => {
   if (dateEl && dateEl.classList.contains('on')) setTimeout(placeDate, 50);
 });
+// In a direct Daily level the date line rides under the move counter
+// (placed by centreHeadPair).
+function showLevelDate() {
+  if (!dateEl) return;
+  dateEl.textContent = new Date().toLocaleDateString('en-US',
+    { month: 'long', day: 'numeric', timeZone: 'UTC' });
+  dateEl.classList.add('lv');
+}
 
 // Shimmer overlay text (Grigory 12-09): each .bubble mirrors its text in
 // data-t for the ::after band; kept in sync as texts and menus change.

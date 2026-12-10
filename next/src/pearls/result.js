@@ -19,6 +19,15 @@ const SHARE_PREVIEW = true;
 // "perfect", "your best K" only when it differs from this run, and the
 // histogram labelled by its source. false restores the old three lines.
 const PLAIN_COPY = true;
+// Shared histogram only (12-10): no chart from this device's own solves;
+// the chart shows only when the score service returns at least
+// HIST_MIN_OTHERS solves from other players. false restores the
+// device chart that the shared one replaces.
+const HIST_SHARED_ONLY = true;
+const HIST_MIN_OTHERS = 3;
+// Best line wording (12-10): "best possible M" only for proven counts,
+// "best known M" for upper bounds. false restores "best possible <= M".
+const BEST_KNOWN = true;
 const EASE_OUT = 'cubic-bezier(.33,1,.68,1)'; // ease-out cubic
 let el = null;
 
@@ -65,16 +74,32 @@ function histogram(counts, mine, optimal, label) {
   return box;
 }
 
-export function showResult({ n, optimal, exact = true, best, newBest,
-  local, shared, onShare, onNext, onBack }) {
+// The solved picture as a small pearl thumbnail (white pearls listed
+// as [dr, dc] offsets from the centre of the 7x7 board).
+function thumb(pts) {
+  const t = node('span', 'thumb');
+  const on = new Set(pts.map(([r, c]) => `${r + 3},${c + 3}`));
+  for (let r = 0; r < 7; r++) {
+    for (let c = 0; c < 7; c++) {
+      t.append(node('i', on.has(`${r},${c}`) ? 'w' : null));
+    }
+  }
+  return t;
+}
+
+export function showResult({ n, optimal, exact = true, picture, best,
+  newBest, local, shared, onShare, onNext, onBack }) {
   hideResult(true);
   el = node('div'); el.id = 'result';
   const col = node('div', 'col');
+  if (picture && picture.length) col.append(thumb(picture));
   col.append(node('div', 'big bubble', plural(n)));
   if (PLAIN_COPY) {
     if (optimal) {
+      const bound = BEST_KNOWN ? `best known ${optimal}`
+        : `best possible \u2264 ${optimal}`;
       col.append(node('div', 'line bubble', exact && n <= optimal
-        ? 'perfect' : `best possible ${exact ? '' : '\u2264 '}${optimal}`));
+        ? 'perfect' : exact ? `best possible ${optimal}` : bound));
     }
     if (best !== undefined && best !== n) {
       col.append(node('div', 'line bubble', `your best ${best}`));
@@ -87,10 +112,14 @@ export function showResult({ n, optimal, exact = true, best, newBest,
     col.append(node('div', 'line bubble',
       newBest && best === n ? `your best: ${best}` : `your best: ${best}`));
   }
-  let hist = histogram(local, n, optimal,
-    PLAIN_COPY ? 'this device' : 'your solves');
-  col.append(hist);
+  let hist = null;
+  if (!HIST_SHARED_ONLY) {
+    hist = histogram(local, n, optimal,
+      PLAIN_COPY ? 'this device' : 'your solves');
+    col.append(hist);
+  }
   const acts = node('div', 'acts');
+  const histSlot = acts; // the shared chart goes in before the actions
   const mk = (t, f) => {
     const b = node('button', 'bubble', t);
     b.addEventListener('click', f); acts.append(b); return b;
@@ -123,9 +152,19 @@ export function showResult({ n, optimal, exact = true, best, newBest,
   const mine = el;
   Promise.resolve(shared).then((h) => {
     if (!h || el !== mine || !h.total) return;
+    // solves by others: the service counts this player once if it
+    // recorded their solve
+    const others = h.total - (h.self ? 1 : 0);
+    if (HIST_SHARED_ONLY && others < HIST_MIN_OTHERS) return;
     const fresh = histogram(h.counts, n, optimal,
       PLAIN_COPY ? 'all players' : `all players (${h.total})`);
-    hist.replaceWith(fresh); hist = fresh;
+    if (hist) hist.replaceWith(fresh);
+    else {
+      histSlot.before(fresh);
+      fresh.animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration: MS, easing: EASE_OUT });
+    }
+    hist = fresh;
   }).catch(() => {});
 }
 
