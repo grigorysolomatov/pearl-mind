@@ -28,6 +28,9 @@ const HIST_MIN_OTHERS = 3;
 // Best line wording (12-10): "best possible M" only for proven counts,
 // "best known M" for upper bounds. false restores "best possible <= M".
 const BEST_KNOWN = true;
+// Proven wording (12-10): a perfect run on an exact count says so in a
+// small "proven best" after "perfect". false: "perfect" alone.
+const PROVEN = true;
 const EASE_OUT = 'cubic-bezier(.33,1,.68,1)'; // ease-out cubic
 let el = null;
 
@@ -119,8 +122,12 @@ export function showResult({ n, optimal, exact = true, picture, start,
     if (optimal) {
       const bound = BEST_KNOWN ? `best known ${optimal}`
         : `best possible \u2264 ${optimal}`;
-      col.append(bubble('div', 'line bubble', exact && n <= optimal
-        ? 'perfect' : exact ? `best possible ${optimal}` : bound));
+      const line = bubble('div', 'line bubble', exact && n <= optimal
+        ? 'perfect' : exact ? `best possible ${optimal}` : bound);
+      if (PROVEN && exact && n <= optimal) {
+        line.append(node('span', 'proof', ' \u00b7 proven best'));
+      }
+      col.append(line);
     }
     if (best !== undefined && best !== n) {
       col.append(bubble('div', 'line bubble', `your best ${best}`));

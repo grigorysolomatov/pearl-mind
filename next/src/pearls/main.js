@@ -15,7 +15,7 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap }
   from './sound.js?v=s1';
 import { record, isSolved, bestOf, localCounts, submitSolve }
   from './scores.js?v=sc4';
-import { showResult, hideResult } from './result.js?v=r4b';
+import { showResult, hideResult } from './result.js?v=r5a';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -31,11 +31,21 @@ const isLocked = (lv) => !DEV && !!(lv && lv.locked);
 // Easier daily (12-10): only from the easier two thirds of Play (by
 // best possible count, list order on ties). false: the whole list.
 const DAILY_EASY = true;
+// Light daily (12-10): rank by best possible count AND white pearls
+// (sum of the two ranks; a plain (optimal, whites) sort still kept
+// near-full boards) and keep the easier half, so dailies are short and
+// readable. false: the two thirds by best possible count alone.
+const DAILY_LIGHT = true;
 function dailyPool() {
   if (!DAILY_EASY) return PLAY;
-  const k = PLAY.map((l, i) => [l.optimal || 99, i]).sort((a, b) =>
-    a[0] - b[0] || a[1] - b[1]).map(([, i]) => PLAY[i]);
-  return k.slice(0, Math.max(1, Math.ceil(k.length * 2 / 3)));
+  const opt = (l) => l.optimal || 99;
+  const wh = (l) => (l.start || l.pattern || []).length;
+  const rank = (f, l) => PLAY.filter((m) => f(m) < f(l)).length;
+  const k = PLAY.map((l, i) => [DAILY_LIGHT ? rank(opt, l) + rank(wh, l)
+    : opt(l), opt(l), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]
+    || a[2] - b[2]).map((x) => PLAY[x[2]]);
+  return k.slice(0, Math.max(1, Math.ceil(k.length
+    * (DAILY_LIGHT ? 1 / 2 : 2 / 3))));
 }
 function dailyLevel() {
   if (!PLAY.length) return null;
@@ -812,13 +822,21 @@ function keepLayerSafe() {
 // false restores the emoji picture text.
 const SHARE_PLAIN = true;
 const SHARE_URL = 'https://grigorysolomatov.github.io/pearl-mind/';
+// Daily share date (12-10): "Pearl Mind Daily, Dec 10" (UTC day, as
+// the pick). false: "Pearl Mind \u00b7 Daily 2026-12-10".
+const SHARE_DAILY_DATE = true;
 function sharePlain(lv, n) {
-  const what = screenNow === 'daily'
+  const daily = dailyDirect || screenNow === 'daily';
+  const what = daily
     ? `Daily ${new Date().toISOString().slice(0, 10)}`
     : (lv.name || lv.id).toLowerCase().replace(/\s*=\s*/, ' = ');
+  const head = daily && SHARE_DAILY_DATE
+    ? `Pearl Mind Daily, ${new Date().toLocaleDateString('en-US',
+      { month: 'short', day: 'numeric', timeZone: 'UTC' })}`
+    : `Pearl Mind \u00b7 ${what}`;
   const best = lv.optimal ? `, best possible ${lv.exact === false
     ? '\u2264 ' : ''}${lv.optimal}` : '';
-  const text = `Pearl Mind \u00b7 ${what}\n${n} move${n === 1 ? '' : 's'}`
+  const text = `${head}\n${n} move${n === 1 ? '' : 's'}`
     + `${best}\n${SHARE_URL}`;
   if (navigator.share) {
     navigator.share({ text }).catch(() => {});
@@ -940,6 +958,13 @@ let keepBoard = null; // board to keep through a rebuild (resize)
 // Desktop fit (12-10): on landscape screens the board grows into the
 // height left between header and Back. false: the phone fit everywhere.
 const DESKTOP_FIT = true;
+// Big header pair (12-10): the start = target thumbnails under the
+// logo grow into the spare height (at most HEAD_BIG_MAX px each, frame
+// included), keeping HEAD_BIG_AIR of the height as breathing room.
+// false: the fixed clamp(56px, 15vw, 84px) size.
+const HEAD_BIG = true;
+const HEAD_BIG_MAX = 124;
+const HEAD_BIG_AIR = 0.04;
 function buildLevel() {
   menuGeometry(); // sets CELL; keeps the dots around the board aligned
   rows = cols = N;
@@ -952,8 +977,18 @@ function buildLevel() {
       document.getElementById('undo')).fontSize);
     const backTop = document.getElementById('back').getBoundingClientRect().top;
     // PAR_UPFRONT: the counter is always up, so leave room for it
-    const headH = document.getElementById('levelhead')
-      .getBoundingClientRect().height + (PAR_UPFRONT ? 1.6 * parseFloat(
+    const lh = document.getElementById('levelhead');
+    const bigPair = HEAD_BIG && lh.querySelector('.pair, .thumb');
+    lh.style.removeProperty('--head-thumb');
+    // HEAD_BIG on landscape screens: start big, the board yields a bit
+    if (bigPair && DESKTOP_FIT && W > H) lh.style.setProperty(
+      '--head-thumb', `${Math.round(Math.min(HEAD_BIG_MAX, 0.15 * H))
+        - 10}px`); // 10: the frame's padding
+    const extraH = () => (PAR_UPFRONT ? 1.6 * parseFloat(
+      getComputedStyle(document.getElementById('moves')).fontSize) : 0)
+      + (dailyDirect ? 1.6 * parseFloat(
+        getComputedStyle(document.getElementById('moves')).fontSize) : 0);
+    let headH = lh.getBoundingClientRect().height + (PAR_UPFRONT ? 1.6 * parseFloat(
         getComputedStyle(document.getElementById('moves')).fontSize) : 0)
       + (dailyDirect ? 1.6 * parseFloat( // room for the Daily date
         getComputedStyle(document.getElementById('moves')).fontSize) : 0);
@@ -967,6 +1002,30 @@ function buildLevel() {
       const lift = Math.max(0, listEnd + 0.4 * fs - backTop);
       if (oy - lift - CELL / 2 >= headH + 8) { oy -= lift; break; }
       CELL *= step;
+    }
+    // HEAD_BIG on phones: the pair grows into the room the board can
+    // give by sitting lower (its list still clears Back); the board
+    // keeps its size.
+    if (bigPair && !(DESKTOP_FIT && W > H)) {
+      const oyLow = backTop - 0.4 * fs - below * fs - CELL * 0.75
+        - (N - 1) * CELL;
+      const th = lh.querySelector('.thumb');
+      const t0 = th.getBoundingClientRect();
+      const pad = t0.width - parseFloat(getComputedStyle(th).width);
+      const eqW = lh.querySelector('.pair').getBoundingClientRect().width
+        - 2 * t0.width;
+      const air = HEAD_BIG_AIR * H; // calm room around the pair
+      const room = oyLow - CELL / 2 - 8 - air - headH;
+      let size = Math.floor(Math.min(HEAD_BIG_MAX, t0.width + room,
+        (W * 0.9 - eqW) / 2));
+      for (; size > t0.width; size -= 2) { // shrink until it fits
+        lh.style.setProperty('--head-thumb', `${size - pad}px`);
+        const h = lh.getBoundingClientRect().height + extraH();
+        if (oyLow - CELL / 2 >= h + 8 + air) { headH = h; break; }
+      }
+      if (size > t0.width) { // centred if it fits, else just low enough
+        oy = Math.min(oyLow, Math.max(oy, headH + 8 + air + CELL / 2));
+      } else lh.style.removeProperty('--head-thumb');
     }
   }
   // The header is centred in the space above the board.
