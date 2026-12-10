@@ -12,7 +12,7 @@ in vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }`;
 // Flat tunnel pearls (Grigory 12-10), matching the board's
 // PREVIEW_LOOK discs. false: the rimmed glowing orbs.
 const FLAT_TUNNEL = true;
-const FLAT_DIM = 0.6; // tunnel brightness, so the menu text stays readable
+const FLAT_DIM = 0.8; // tunnel brightness, so the menu text stays readable
 const FS = `#version 300 es
 precision highp float;
 ${FLAT_TUNNEL ? '#define FLAT' : ''}
@@ -47,7 +47,7 @@ vec3 orb(vec2 s, vec3 c) {
   float d = length(s) - .44; float fw = FW;
   float fill = smoothstep(fw, -fw, d);
   bool light = c.g > .5;
-  vec3 f = light ? vec3(.957, .941, .973) : vec3(.29, .082, .455);
+  vec3 f = light ? vec3(.957, .941, .973) : vec3(.42, .1, .72); // 12-10: livelier purple (was .29,.082,.455)
   float halo = light ? exp(-max(d, 0.) * 30.) * smoothstep(.06, .0, d) * .35 : 0.;
   return (f * fill + f * halo * (1. - fill)) * FLAT_DIM;
 #else

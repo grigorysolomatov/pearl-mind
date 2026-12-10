@@ -10,7 +10,7 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx1';
 import { glowColor, CYCLE } from './hue.js?v=purple2';
-import * as LV from './levels.js?v=lv20';
+import * as LV from './levels.js?v=lv21';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
@@ -99,6 +99,9 @@ const WAVE_MS = 900;
 // glow wave running out from the last pivot.
 const PICTURE_GLOW = true;
 const GLOW_MS = 1500; // length of the picture glow
+// Glow size (cells) and strength. 12-10: 2.4 / 1.0 (was 1.7 / 0.8,
+// which hid under the bigger flat pearls and barely showed on phones).
+const GLOW_SIZE = 2.4; const GLOW_GAIN = 1.0;
 const waveMs = () => (PICTURE_GLOW ? GLOW_MS : WAVE_MS);
 // After a real solve the result card opens on its own once the glow
 // ends, as if Submit were tapped (12-10). false: Submit only.
@@ -151,7 +154,7 @@ const ocean = startOcean();
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=flat3')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=flat4')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -736,7 +739,7 @@ function drawPictureGlow(now) {
       / (1 - up)));
   if (k < 0.01) return;
   if (!glowSpr || glowSpr.cell !== CELL) {
-    const px = Math.max(2, Math.round(CELL * 1.7 * dpr));
+    const px = Math.max(2, Math.round(CELL * GLOW_SIZE * dpr));
     glowSpr = document.createElement('canvas');
     glowSpr.width = glowSpr.height = px; glowSpr.cell = CELL;
     const g = glowSpr.getContext('2d'); const r = px / 2;
@@ -747,9 +750,9 @@ function drawPictureGlow(now) {
     gr.addColorStop(1, 'rgba(136,0,255,0)');
     g.fillStyle = gr; g.fillRect(0, 0, px, px);
   }
-  const D = CELL * 1.7;
+  const D = CELL * GLOW_SIZE;
   ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = k * 0.8;
+  ctx.globalAlpha = Math.min(1, k * GLOW_GAIN);
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     if (solved[r][c] !== 0) continue;
     ctx.drawImage(glowSpr, ox + c * CELL - D / 2, oy + r * CELL - D / 2, D, D);
@@ -760,8 +763,8 @@ function drawPictureGlow(now) {
     ? (now - wave.t0) / BLOOM_MS : 1;
   if (bt < 1) {
     const b = Math.sin(Math.PI * (1 - (1 - bt) ** 2)); // quick up, slow down
-    const B = D * (1 + 0.55 * b);
-    ctx.globalAlpha = 0.85 * b;
+    const B = D * (1 + 0.8 * b);
+    ctx.globalAlpha = b;
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
       if (solved[r][c] !== 0) continue;
       ctx.drawImage(glowSpr, ox + c * CELL - B / 2, oy + r * CELL - B / 2,
