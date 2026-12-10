@@ -10,7 +10,7 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx1';
 import { glowColor, CYCLE } from './hue.js?v=purple2';
-import * as LV from './levels.js?v=lv6';
+import * as LV from './levels.js?v=lv7';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap }
   from './sound.js?v=s1';
 import { record, isSolved, bestOf, localCounts, submitSolve }
@@ -959,6 +959,11 @@ if (FRAME_MARKS && MARKS_BRIGHT) {
 // pair reads as a proven equation. false: the plain '='.
 const EQ_PROVEN = true;
 if (EQ_PROVEN) document.documentElement.classList.add('eq-proven');
+// Lit lists (12-10): in the Learn and Play lists a solved pair's
+// pictures are drawn lit (the solve glow on the white pearls, index.html
+// html.list-lit). false: solved pictures look like unsolved ones.
+const LIST_LIT = true;
+if (LIST_LIT) document.documentElement.classList.add('list-lit');
 function isPerfect(id) {
   const lv = ALL.find((l) => l.id === id); const b = bestOf(id);
   return !!(lv && lv.optimal && lv.exact !== false && b !== null
@@ -1339,6 +1344,18 @@ function showSteer(r, c) {
     el.classList.add('on');
   }
 }
+// Free no-op turns (12-10): a quarter turn that leaves its ring as it
+// was (corners all alike and edges all alike, e.g. all eight equal)
+// still animates but adds no move, no undo step and no recorded move.
+// false: every turn counts.
+const NOOP_FREE = true;
+// The ring around pivot (r, c), read in turning order, is unchanged by
+// a quarter turn exactly when it repeats with period 2.
+function ringFixed(g, r, c) {
+  const ring = [[-1, -1], [-1, 0], [-1, 1], [0, 1],
+    [1, 1], [1, 0], [1, -1], [0, -1]].map(([dr, dc]) => g[r + dr][c + dc]);
+  return ring.every((v, i) => v === ring[(i + 2) % 8]);
+}
 // Taps never wait: a twist still turning is finished at once (snapped
 // into place) and the new one starts, so arrows can be spammed.
 function turn(dir) {
@@ -1347,7 +1364,9 @@ function turn(dir) {
   wiggle(dir);
   ripple(ox + pivot.c * CELL, oy + pivot.r * CELL);
   active.push({ ...pivot, dir, t0: performance.now(), ms: PLAY_MS });
-  undoStack.push({ r: pivot.r, c: pivot.c, dir }); syncUndo();
+  if (!(NOOP_FREE && ringFixed(grid, pivot.r, pivot.c))) {
+    undoStack.push({ r: pivot.r, c: pivot.c, dir }); syncUndo();
+  }
   lastPivot = { ...pivot }; click();
   if (FIRST_HINT && !hasTurned()) markTurned();
   if (!raf) raf = requestAnimationFrame(frame);
@@ -1494,8 +1513,9 @@ function releaseDrag(d) {
     // a swipe finishes at the old swipe's pace (PLAY_MS), not the
     // quicker snap (Grigory 12-09: swipes felt faster)
     t0: performance.now(), ms: flick ? PLAY_MS : SETTLE_MS });
+  const free = NOOP_FREE && ringFixed(grid, h.r, h.c);
   for (let j = 0; j < Math.abs(k) % 4; j++) {
-    undoStack.push({ r: h.r, c: h.c, dir: Math.sign(k) }); syncUndo();
+    if (!free) { undoStack.push({ r: h.r, c: h.c, dir: Math.sign(k) }); syncUndo(); }
     click(j * 0.07);
   }
   if (k % 4) lastPivot = { r: h.r, c: h.c };

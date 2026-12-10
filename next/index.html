@@ -501,6 +501,14 @@
       0 0 0.65em rgba(160, 80, 255, 0.95), 0 0 1em rgba(140, 40, 255, 0.8);
     filter: drop-shadow(0 0 4px rgba(235, 215, 255, 0.95))
       drop-shadow(0 0 12px rgba(180, 110, 255, 0.9)); }
+  /* Lit lists (12-10, main.js LIST_LIT): a solved pair's white pearls
+     are drawn lit, in the warm pink-white glow the board shows at the
+     solve; unsolved pairs stay plain. Delete to restore. */
+  html.list-lit #sub button.done .thumb i.w {
+    background: radial-gradient(circle, #fff 0 35%, #ffd9f2 100%);
+    box-shadow: 0 0 3px 1px rgba(255,235,250,.95),
+      0 0 7px 3px rgba(255,140,220,.8), 0 0 13px 5px rgba(200,60,255,.5); }
+  html.list-lit #sub button.done .thumb i:not(.w) { background: #5a1c8a; }
   html.eq-proven #sub button.done.perfect .eq {
     text-shadow: 0 0 0.03em #fff, 0 0 0.08em #fff, 0 0 0.14em #ffe0f0,
       0 0 0.24em rgb(255, 150, 210), 0 0 0.24em rgb(255, 150, 210),
@@ -545,6 +553,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=r7c"></script>
+<script type="module" src="src/pearls/main.js?v=r8b"></script>
 </body>
 </html>
