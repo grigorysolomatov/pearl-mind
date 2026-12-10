@@ -15,7 +15,7 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
-import { showResult, hideResult, medalArt } from './result.js?v=r8b';
+import { showResult, hideResult, medalArt } from './result.js?v=r8bx';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -26,6 +26,17 @@ const ALL = [...LEARN, ...PLAY, ...(LV.PARKED || []),
 // ?dev=1: god mode (everything unlocked; nothing is locked yet, the
 // hook stays for later) plus pearlsDebug.solveNow().
 const DEV = new URLSearchParams(location.search).get('dev') === '1';
+// Designer reveal (Grigory 12-10): players never see the optimum (a
+// mystery that invites replay; medals hint at it). ?best=1 shows it on
+// the receipt and remembers that on this device; ?best=0 hides it.
+const REVEAL_BEST = (() => {
+  const q = new URLSearchParams(location.search).get('best');
+  try {
+    if (q === '1') localStorage.setItem('pm-reveal-best', '1');
+    if (q === '0') localStorage.removeItem('pm-reveal-best');
+    return localStorage.getItem('pm-reveal-best') === '1';
+  } catch { return q === '1'; }
+})();
 // Lock hook for later: nothing is locked now; god mode unlocks all.
 const isLocked = (lv) => !DEV && !!(lv && lv.locked);
 // Daily: one Play pair per UTC date, picked by a hash of the day number.
@@ -861,6 +872,7 @@ function openCard(lv, n, moves, prevBest, stats) {
   showResult({
     n, optimal: lv.optimal, exact: lv.exact !== false,
     receipt: RECEIPT, undos: runUndos,
+    reveal: REVEAL_BEST && lv.exact !== false ? lv.optimal : 0,
     ms: runT0 ? (runSolveT || performance.now()) - runT0 : 0,
     medal: medalFor(n, lv.optimal), bestMedal: medalFor(stats.best,
       lv.optimal),

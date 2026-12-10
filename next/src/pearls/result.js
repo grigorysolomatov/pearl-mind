@@ -182,7 +182,7 @@ const MEDAL_LADDER = true;
 // Quiet time (12-10): the time line goes last and faintest, so it reads
 // as a note, not a race. false: moves, time, undos at one strength.
 const TIME_QUIET = true;
-function receipt(col, { n, ms, undos, medal, bestMedal }) {
+function receipt(col, { n, ms, undos, medal, bestMedal, reveal }) {
   const m = node('div', 'medalbox');
   if (MEDAL_LADDER) {
     const lad = node('div', 'ladder');
@@ -211,12 +211,15 @@ function receipt(col, { n, ms, undos, medal, bestMedal }) {
     col.append(node('div', 'line bubble earlier',
       `best: ${NAMES[bestMedal]}`));
   }
+  // reveal (12-10): the optimum, for the designer only (?best=1); for
+  // players it stays a mystery that the medal tiers hint at
+  if (reveal) col.append(node('div', 'line bubble earlier', `best possible ${reveal}`));
 }
 
 export function showResult({ n, optimal, exact = true, picture, start,
   best, newBest, local, shared, onShare, onNext, onBack,
   receipt: asReceipt = false, ms = 0, undos = 0, medal = 'bronze',
-  bestMedal = null }) {
+  bestMedal = null, reveal = 0 }) {
   hideResult(true);
   el = node('div'); el.id = 'result';
   const col = node('div', 'col');
@@ -225,7 +228,7 @@ export function showResult({ n, optimal, exact = true, picture, start,
     pair.append(thumb(start), node('span', 'eq bubble', '='), thumb(picture));
     col.append(pair);
   } else if (picture && picture.length) col.append(thumb(picture));
-  if (asReceipt) receipt(col, { n, ms, undos, medal, bestMedal });
+  if (asReceipt) receipt(col, { n, ms, undos, medal, bestMedal, reveal });
   else col.append(bubble('div', 'big bubble', plural(n)));
   if (asReceipt) { /* the receipt has its own lines */ } else if (PLAIN_COPY) {
     if (optimal) {
