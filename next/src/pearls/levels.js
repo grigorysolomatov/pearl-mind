@@ -28,6 +28,13 @@ export const LEARN = [
     target: [[-2, -2], [-2, 2], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1],
       [2, 0], [2, 1]],
     solution: [[5, 1, -1], [5, 5, 1]] },
+  { id: 'sleepy-sad-happy', name: 'Sleepy Sad = Awake Happy',
+    optimal: 4, exact: true,
+    start: [[-1, -2], [-1, -1], [-1, 1], [-1, 2], [2, -1], [2, 0], [2, 1],
+      [3, -2], [3, 2]],
+    target: [[-2, -2], [-2, 2], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1],
+      [2, 0], [2, 1]],
+    solution: [[2, 1, -1], [2, 5, 1], [5, 1, -1], [5, 5, 1]] },
 ];
 
 // Sorted by difficulty, see design/levels.md.
