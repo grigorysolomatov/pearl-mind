@@ -10,7 +10,7 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx1';
 import { glowColor, CYCLE } from './hue.js?v=purple2';
-import * as LV from './levels.js?v=lv9';
+import * as LV from './levels.js?v=lv10';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve }
@@ -792,7 +792,7 @@ const CARD_OUT_MS = 330; // card fade before leaving it
 let resultT = 0;
 function submitLevel() {
   const lv = level; const n = undoStack.length;
-  const moves = undoStack.map((m) => [m.r, m.c, m.dir]);
+  const moves = stepsOf(undoStack);
   const prevBest = bestOf(lv.id);
   const stats = record(lv.id, n);
   markSolved(lv.id);
@@ -1399,7 +1399,7 @@ function turn(dir) {
   const free = NOOP_FREE && ringFixed(grid, pivot.r, pivot.c);
   active.push({ ...pivot, dir, t0: performance.now(), ms: PLAY_MS });
   if (!free) {
-    undoStack.push({ r: pivot.r, c: pivot.c, dir }); syncUndo();
+    pushStep(pivot.r, pivot.c, dir);
   }
   lastPivot = { ...pivot };
   if (free && NOOP_CUE) noopCue(pivot.r, pivot.c); else click();
@@ -1410,6 +1410,29 @@ function turn(dir) {
 // often as there are twists since the level opened or was released.
 // Taps never wait, like turn().
 let undoStack = [];
+// Move counting (Grigory 12-10): a move is one block turned by any net
+// amount. Quarter steps on the block touched last merge into its entry
+// {r, c, q} (q = net clockwise quarters, 1..3); a net full turn removes
+// the entry, so turning back by hand undoes it and costs nothing. The
+// count is undoStack.length. MERGE_STEPS = false: one entry per quarter.
+const MERGE_STEPS = true;
+function pushStep(r, c, dir) {
+  const top = undoStack[undoStack.length - 1];
+  if (MERGE_STEPS && top && top.r === r && top.c === c) {
+    top.q = (((top.q + dir) % 4) + 4) % 4;
+    if (!top.q) undoStack.pop();
+  } else undoStack.push({ r, c, q: (dir + 4) % 4 });
+  syncUndo();
+}
+// The move list as quarter steps [r, c, dir] (q 3 = one step back).
+function stepsOf(stack) {
+  const out = [];
+  for (const m of stack) {
+    if (m.q === 3) out.push([m.r, m.c, -1]);
+    else for (let i = 0; i < m.q; i++) out.push([m.r, m.c, 1]);
+  }
+  return out;
+}
 // Undo shows only when there is something to undo (Grigory 12-09).
 // The move counter under the header pair follows the undo stack: the
 // net quarter turns on the board, shown only while there are any.
@@ -1448,7 +1471,12 @@ function undo() {
   lastPivot = { r: u.r, c: u.c }; undoTick();
   active.forEach(commit); active = [];
   ripple(ox + u.c * CELL, oy + u.r * CELL);
-  active.push({ r: u.r, c: u.c, dir: -u.dir, t0: performance.now(), ms: PLAY_MS });
+  // the whole move goes back at once: a quarter or a half turn
+  const back = u.q === 3 ? 1 : -u.q;
+  active.push(Math.abs(back) === 1
+    ? { r: u.r, c: u.c, dir: back, t0: performance.now(), ms: PLAY_MS }
+    : { r: u.r, c: u.c, from: 0, to: back * Math.PI / 2,
+      t0: performance.now(), ms: PLAY_MS * 1.3 });
   if (!raf) raf = requestAnimationFrame(frame);
 }
 document.getElementById('undo').addEventListener('pointerdown', (e) => {
@@ -1550,7 +1578,7 @@ function releaseDrag(d) {
     t0: performance.now(), ms: flick ? PLAY_MS : SETTLE_MS });
   const free = NOOP_FREE && ringFixed(grid, h.r, h.c);
   for (let j = 0; j < Math.abs(k) % 4; j++) {
-    if (!free) { undoStack.push({ r: h.r, c: h.c, dir: Math.sign(k) }); syncUndo(); }
+    if (!free) pushStep(h.r, h.c, Math.sign(k));
     if (free && NOOP_CUE) noopCue(h.r, h.c, j * 0.07); else click(j * 0.07);
   }
   if (k % 4) lastPivot = { r: h.r, c: h.c };
