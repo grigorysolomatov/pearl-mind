@@ -124,7 +124,8 @@
     /* purple glow instead of the black backing (Grigory 12-09);
        PREVIEW_GLOW: swap the two lines below back to go dark again */
     background: #000; /* black box, purple glow outside (12-09) */
-    box-shadow: 0 0 18px 6px rgba(150,40,220,.55), 0 0 4px 1px rgba(200,120,255,.6); }
+    box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55),
+      0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); } /* 12-10 green; was purple rgba(150,40,220,.55) / rgba(200,120,255,.6) */
   #sub .thumb i { border-radius: 50%; background: #4a1574; }
   #sub .thumb i.w { background: #f4f0f8;
     box-shadow: 0 0 6px rgba(255,255,255,.5); }
@@ -257,8 +258,8 @@
   #levelhead .thumb, #sub .thumb, #labelfly .thumb { display: grid;
     grid-template-columns: repeat(7, 1fr); aspect-ratio: 1; gap: 2px;
     padding: 5px; border-radius: 8px; background: #000;
-    box-shadow: 0 0 18px 6px rgba(150,40,220,.55),
-      0 0 4px 1px rgba(200,120,255,.6); }
+    box-shadow: 0 0 18px 6px rgba(var(--glow, 0, 255, 136), .55),
+      0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); } /* 12-10 green, was purple */
   #levelhead .thumb { width: clamp(56px, 15vw, 84px); }
   #levelhead .thumb i, #labelfly .thumb i { border-radius: 50%; background: #4a1574; }
   #levelhead .thumb i.w, #labelfly .thumb i.w { background: #f4f0f8;
@@ -290,6 +291,15 @@
   .steer.on { opacity: 0.001 !important; }
   /* Grigory 12-09: no triangles on the wheel for now (delete to restore) */
   #wheel path, #wheel-ghost path { display: none; }
+  /* CALM_LEVEL (Grigory 12-10): inside a level nothing should pull the
+     eye; glows stay but softer (wheel, header text, header thumbnails).
+     Delete this block to restore the full menu-strength glow. */
+  body.in-level #levelhead .bubble, body.in-level #back, body.in-level #undo,
+  body.in-level #submit { text-shadow: 0 0 0.06em rgb(var(--glow, 0, 255, 136)),
+    0 0 0.2em rgba(var(--glow, 0, 255, 136), 0.55); }
+  body.in-level #levelhead .thumb { box-shadow: 0 0 8px 2px rgba(var(--glow, 0, 255, 136), .3); }
+  body.in-level #wheel, body.in-level #wheel-ghost {
+    filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px rgba(255,255,255,0.45)); }
 </style>
 </head>
 <body>
@@ -316,6 +326,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=green1"></script>
+<script type="module" src="src/pearls/main.js?v=calm1"></script>
 </body>
 </html>

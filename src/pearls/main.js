@@ -755,8 +755,12 @@ let pivot = null;
 // Wheel wiggle: on each turn the outer circle and arrows swing a little
 // with the turn, overshoot back, and settle (damped rotation).
 const WIGGLE_DEG = 16;
+// WHEEL_WIGGLE off (Grigory 12-10: calm level); true restores the swing
+const WHEEL_WIGGLE = false;
+const TAP_FLASH = false;
 let wiggleAnim = null;
 function wiggle(dir) {
+  if (!WHEEL_WIGGLE) return;
   const g = wheel.querySelector('.spin');
   if (wiggleAnim) wiggleAnim.cancel();
   const a = WIGGLE_DEG * dir;
@@ -778,7 +782,8 @@ function hideSteer() { // arrows glide back into the pivot and fade
 function showSteer(r, c) {
   const was = pivot;
   pivot = { r, c };
-  flash = { r, c, t0: performance.now() };
+  // TAP_FLASH off (Grigory 12-10: no flicker inside a level); true restores
+  if (TAP_FLASH) flash = { r, c, t0: performance.now() };
   ring = { r, c, t0: performance.now(), t1: 0 };
   if (!raf) raf = requestAnimationFrame(frame);
   const x = ox + c * CELL; const y = oy + r * CELL;
