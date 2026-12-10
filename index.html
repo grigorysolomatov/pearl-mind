@@ -27,19 +27,19 @@
      CHROMA off: delete the animation line. */
   @keyframes chroma {
     from { text-shadow: 0 0 0 rgba(255, 0, 110, 0.85),
-      0 0 0 rgba(90, 40, 255, 0.85), 0 0 0.05em rgb(var(--glow, 136, 0, 255)),
-      0 0 0.12em rgb(var(--glow, 136, 0, 255)),
-      0 0 0.25em rgb(var(--glow, 136, 0, 255)),
-      0 0 0.45em rgba(var(--glow, 136, 0, 255), 0.8); }
+      0 0 0 rgba(90, 40, 255, 0.85), 0 0 0.05em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.12em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.25em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.45em rgba(var(--glow, 0, 255, 136), 0.8); }
     to { text-shadow: -0.08em 0 0 rgba(255, 0, 110, 0.85),
-      0.08em 0 0 rgba(90, 40, 255, 0.85), 0 0 0.05em rgb(var(--glow, 136, 0, 255)),
-      0 0 0.12em rgb(var(--glow, 136, 0, 255)),
-      0 0 0.25em rgb(var(--glow, 136, 0, 255)),
-      0 0 0.45em rgba(var(--glow, 136, 0, 255), 0.8); } }
-  .bubble { text-shadow: 0 0 0.05em rgb(var(--glow, 136, 0, 255)),
-    0 0 0.12em rgb(var(--glow, 136, 0, 255)),
-    0 0 0.25em rgb(var(--glow, 136, 0, 255)),
-    0 0 0.45em rgba(var(--glow, 136, 0, 255), 0.8);
+      0.08em 0 0 rgba(90, 40, 255, 0.85), 0 0 0.05em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.12em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.25em rgb(var(--glow, 0, 255, 136)),
+      0 0 0.45em rgba(var(--glow, 0, 255, 136), 0.8); } }
+  .bubble { text-shadow: 0 0 0.05em rgb(var(--glow, 0, 255, 136)),
+    0 0 0.12em rgb(var(--glow, 0, 255, 136)),
+    0 0 0.25em rgb(var(--glow, 0, 255, 136)),
+    0 0 0.45em rgba(var(--glow, 0, 255, 136), 0.8);
     /* chroma drift (option 7) parked; restore: */
     /* animation: chroma 2.25s ease-in-out infinite alternate; */ }
   /* Shimmer (Grigory 12-09, option 2 of letters-gallery.html, as in
@@ -75,7 +75,7 @@
     /* semi-transparent purple as originally (0.78), rounded (Grigory
        12-09; opaque purple and black tried) */
     /* semi-transparent black trial (Grigory 12-09); purple was
-       rgba(var(--glow, 136, 0, 255), 0.78) */
+       rgba(var(--glow, 0, 255, 136), 0.78) */
     background: rgba(0, 0, 0, 0.78);
     filter: blur(0.18em); }
   #title { position: fixed; left: 50%; transform: translateX(-50%);
@@ -316,6 +316,6 @@
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=imod2"></script>
+<script type="module" src="src/pearls/main.js?v=green1"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
 
 import { shaderLayer } from './shader.js';
 import { palette } from './palettes.js';
-import { glowColor } from './hue.js?v=purple2';
+import { glowColor } from './hue.js?v=green1';
 
 const BASE = palette().water.map((v) => (v / 255).toFixed(4));
 const FIXED_GLOW = palette().glow; // ring colour (when not cycling)

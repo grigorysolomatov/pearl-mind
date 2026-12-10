@@ -9,7 +9,7 @@ import { warp } from './warp.js?v=w2';
 import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=ddf9';
-import { glowColor, CYCLE } from './hue.js?v=purple2';
+import { glowColor, CYCLE } from './hue.js?v=green1';
 import { SCREENS, LEARN } from './levels.js?v=head1';
 
 const PAL = palette();
