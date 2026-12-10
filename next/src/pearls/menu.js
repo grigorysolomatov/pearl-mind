@@ -5,7 +5,9 @@
 // empty for now; onEnter/onLeave are where they will hook in.
 
 const MS = 650; // length of the glide and the fades
-const EASE = 'cubic-bezier(.65,0,.35,1)'; // ease in and out
+// ease-out cubic (12-10), the same curve as every other screen change;
+// old: 'cubic-bezier(.65,0,.35,1)' (ease in and out)
+const EASE = 'cubic-bezier(.33,1,.68,1)';
 
 // onPop() runs first on a back step; returning true means it handled
 // it (e.g. closing a level) and the screen stays open; 'queue' means a

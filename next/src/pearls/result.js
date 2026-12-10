@@ -219,10 +219,13 @@ function receipt(col, { n, ms, undos, medal, bestMedal, reveal }) {
 export function showResult({ n, optimal, exact = true, picture, start,
   best, newBest, local, shared, onShare, onNext, onBack, onRetry,
   receipt: asReceipt = false, ms = 0, undos = 0, medal = 'bronze',
-  bestMedal = null, reveal = 0 }) {
+  bestMedal = null, reveal = 0, name = '' }) {
   hideResult(true);
   el = node('div'); el.id = 'result';
   const col = node('div', 'col');
+  // Level name (12-10): the speakable name as a small title over the
+  // pair (main.js LEVEL_LABEL passes it; empty: no title line).
+  if (name) col.append(node('div', 'lname bubble', name));
   if (CARD_PAIR && start && picture && picture.length) {
     const pair = node('div', 'pair');
     pair.append(thumb(start), node('span', 'eq bubble', '='), thumb(picture));

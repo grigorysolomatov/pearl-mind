@@ -8,14 +8,14 @@ import { startStars } from './stars.js?v=st1';
 import { warp } from './warp.js?v=w2';
 import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
-import { startMenu } from './menu.js?v=fx1';
+import { startMenu } from './menu.js?v=fx2';
 import { glowColor, CYCLE } from './hue.js?v=purple2';
-import * as LV from './levels.js?v=lv22';
+import * as LV from './levels.js?v=lv24';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
-import { showResult, hideResult, medalArt } from './result.js?v=r8by';
+import { showResult, hideResult, medalArt } from './result.js?v=r9lab';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -37,8 +37,46 @@ const REVEAL_BEST = (() => {
     return localStorage.getItem('pm-reveal-best') === '1';
   } catch { return q === '1'; }
 })();
-// Lock hook for later: nothing is locked now; god mode unlocks all.
-const isLocked = (lv) => !DEV && !!(lv && lv.locked);
+// God mode (12-10): a setting (Settings panel, localStorage 'pm-god')
+// that unlocks every level, shows the perfect count in the level and
+// on the receipt, and offers Watch (a perfect solution played on the
+// board). ?dev=1 turns it on for this visit only; ?best=1 keeps its own
+// receipt reveal. GOD_MODE = false: ?dev=1 and ?best=1 alone, as before.
+const GOD_MODE = true;
+try { if (DEV) sessionStorage.setItem('pm-god-visit', '1'); } catch { /* */ }
+const godOn = () => (!GOD_MODE ? DEV : (() => {
+  try {
+    return localStorage.getItem('pm-god') === '1'
+      || sessionStorage.getItem('pm-god-visit') === '1';
+  } catch { return DEV; }
+})());
+function setGod(on) {
+  try {
+    if (on) localStorage.setItem('pm-god', '1');
+    else {
+      localStorage.removeItem('pm-god');
+      sessionStorage.removeItem('pm-god-visit');
+    }
+  } catch { /* */ }
+  document.documentElement.classList.toggle('god', godOn());
+}
+document.documentElement.classList.toggle('god', GOD_MODE && godOn());
+const revealOn = () => REVEAL_BEST || (GOD_MODE && godOn());
+// Gentle unlock (12-10): in Play the first GENTLE_OPEN unsolved levels
+// (list order) are open; solving one opens the next. Solved levels stay
+// open; Learn and Daily are always open; the list shows the open ones
+// and one quiet veiled pair as a hint that more exists. false: all open.
+const GENTLE_UNLOCK = true;
+const GENTLE_OPEN = 3;
+function gentleLocked(lv) {
+  const i = PLAY.indexOf(lv);
+  if (i < 0 || isSolved(lv.id) || lv === dailyLevel()) return false;
+  let before = 0; // unsolved levels earlier in the list
+  for (let k = 0; k < i; k++) if (!isSolved(PLAY[k].id)) before++;
+  return before >= GENTLE_OPEN;
+}
+const isLocked = (lv) => !godOn() && !!lv
+  && (!!lv.locked || (GENTLE_UNLOCK && gentleLocked(lv)));
 // Daily: one Play pair per UTC date, picked by a hash of the day number.
 // Easier daily (12-10): only from the easier two thirds of Play (by
 // best possible count, list order on ties). false: the whole list.
@@ -165,7 +203,7 @@ const ocean = startOcean();
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=flat4')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=fs2')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -178,6 +216,12 @@ if (BG_SHADER && BG === 'iq') import('./bgshader.js?v=bg1')
 const LEVEL_SPACE = true;
 if (LEVEL_SPACE) import('./levelspace.js?v=ls3')
   .then((m) => m.startLevelSpace()).catch(() => {});
+// Level backdrops (eve 12-10): per-level / per-group backdrop shaders
+// in src/pearls/levelbg.js (listens to the 'pm-level' event). Missing
+// file or false: only the level space above.
+const LEVEL_BG = true;
+if (LEVEL_BG) import('./levelbg.js?v=lb2')
+  .then((m) => m.startLevelBg && m.startLevelBg()).catch(() => {});
 startWarpFx();
 window.pearlsDebug = { ocean }; // for console experiments
 const cv = document.getElementById('pearls');
@@ -723,7 +767,7 @@ function checkSolved() {
   }
   const now = performance.now();
   if (!celebrated && undoStack.length) {
-    celebrated = true; chime(); autoPending = AUTO_RESULT;
+    celebrated = true; chime(); autoPending = AUTO_RESULT && !watched;
     runSolveT = now;
     if (WHEEL_CLOSE_SOLVE && !drag) hideSteer(); // wheel shrinks away
     wave = { t0: now, ...(lastPivot || { r: 3, c: 3 }) };
@@ -844,6 +888,7 @@ const LAYER_MS = 380; // level layer fade before the card
 const CARD_OUT_MS = 330; // card fade before leaving it
 let resultT = 0;
 function submitLevel() {
+  if (watched) return; // a watched solve is never recorded or sent
   const lv = level; const n = undoStack.length;
   const moves = stepsOf(undoStack);
   const prevBest = bestOf(lv.id);
@@ -875,6 +920,23 @@ function leaveCard(then) {
   document.body.classList.remove('result-dim');
   setTimeout(() => { cardLeaving = false; then(); }, CARD_OUT_MS);
 }
+// Receipt exits in one motion (12-10): Back, Retry, Next and a browser
+// back start their way out while the card is still fading. The board
+// stays dimmed (no stop on the full level in between): Back flies it
+// out into the tunnel, brightening on the way; Retry and Next fade it
+// through black. false: the card fades, the level returns, then it
+// leaves.
+const RESULT_EXIT_ONE = true;
+let fromResult = false; // the way out started on the receipt
+function exitCard(then) {
+  if (!RESULT_SEQ || !RESULT_EXIT_ONE) { leaveCard(then); return; }
+  if (cardLeaving) return;
+  cardLeaving = true; fromResult = true;
+  resultFor = null; clearTimeout(resultT); hideResult();
+  document.body.classList.remove('result');
+  then(); keepLayerSafe();
+  setTimeout(() => { cardLeaving = false; }, CARD_OUT_MS);
+}
 // Retry on the receipt (12-10): same level, fresh start, no trip to
 // the menu. false: Share / Next / Back only.
 const RETRY = true;
@@ -882,7 +944,8 @@ function openCard(lv, n, moves, prevBest, stats) {
   showResult({
     n, optimal: lv.optimal, exact: lv.exact !== false,
     receipt: RECEIPT, undos: runUndos,
-    reveal: REVEAL_BEST && lv.exact !== false ? lv.optimal : 0,
+    reveal: revealOn() && lv.exact !== false ? lv.optimal : 0,
+    name: LEVEL_LABEL ? lv.name || '' : '',
     ms: runT0 ? (runSolveT || performance.now()) - runT0 : 0,
     medal: medalFor(n, lv.optimal), bestMedal: medalFor(stats.best,
       lv.optimal),
@@ -892,13 +955,14 @@ function openCard(lv, n, moves, prevBest, stats) {
     local: localCounts(lv.id),
     shared: submitSolve(lv.id, moves),
     onShare: () => share(lv, n),
-    onRetry: RETRY ? () => leaveCard(() => {
-      closeResult(RESULT_SEQ); switchLevel(lv);
+    onRetry: RETRY ? () => exitCard(() => {
+      if (!fromResult) closeResult(RESULT_SEQ);
+      switchLevel(lv);
     }) : null,
-    onNext: () => leaveCard(() => goNext(lv.id)),
+    onNext: () => exitCard(() => goNext(lv.id)),
     // result Back -> the level list (one history step, guarded)
-    onBack: () => leaveCard(() => {
-      closeResult(true);
+    onBack: () => exitCard(() => {
+      if (!fromResult) closeResult(true);
       if (NAV_GUARD) menuNav.back(); else history.back();
       keepLayerSafe();
     }),
@@ -918,7 +982,8 @@ function keepLayerSafe() {
     if (level && !resultFor && !leaving && trans === 0
       && !(morph && morph.dir < 0)
       && !document.body.classList.contains('diving')) {
-      document.body.classList.remove('result-out');
+      document.body.classList.remove('result-out', 'result-dim');
+      fromResult = false;
     }
   }, 1500);
 }
@@ -994,7 +1059,7 @@ function goNext(id) {
   let next = null;
   for (let k = 1; k <= list.length && !next; k++) {
     const l = list[(Math.max(i, -1) + k) % list.length];
-    if (l.id !== id && !isSolved(l.id)) next = l;
+    if (l.id !== id && !isSolved(l.id) && !isLocked(l)) next = l;
   }
   if (!next && screenNow === 'learn') next = PLAY.find((l) => !isSolved(l.id));
   if (!next) next = list[(i + 1) % list.length] || null;
@@ -1004,12 +1069,13 @@ function goNext(id) {
     next = null;
     for (let k = 1; k < list.length && !next; k++) {
       const l = list[(Math.max(i, 0) + k) % list.length];
-      if (!isSolved(l.id)) next = l;
+      if (!isSolved(l.id) && !isLocked(l)) next = l;
     }
     if (!next && i >= 0 && list.length > 1) next = list[(i + 1) % list.length];
+    if (next && isLocked(next)) next = null; // GENTLE_UNLOCK
     if (screenNow === 'daily') next = null;
   }
-  closeResult(RESULT_SEQ);
+  if (!fromResult) closeResult(RESULT_SEQ);
   if (next && next.id !== id) switchLevel(next);
   else if (NAV_GUARD) menuNav.back();
   else history.back();
@@ -1064,6 +1130,7 @@ function markSolved(id) {
     if (SOLVED_MARKS && isPerfect(id)) b.classList.add('perfect');
     listMedal(b.parentElement, id);
   }
+  syncVeil(); // GENTLE_UNLOCK: the solve may open the next level
 }
 const peekBtn = document.getElementById('peek');
 const peek = (on) => (e) => {
@@ -1136,11 +1203,13 @@ function buildLevel() {
     const extraH = () => (PAR_UPFRONT ? 1.6 * parseFloat(
       getComputedStyle(document.getElementById('moves')).fontSize) : 0)
       + (dailyDirect ? 1.6 * parseFloat(
-        getComputedStyle(document.getElementById('moves')).fontSize) : 0);
+        getComputedStyle(document.getElementById('moves')).fontSize) : 0)
+      + labelRoom(); // LEVEL_LABEL
     let headH = lh.getBoundingClientRect().height + (PAR_UPFRONT ? 1.6 * parseFloat(
         getComputedStyle(document.getElementById('moves')).fontSize) : 0)
       + (dailyDirect ? 1.6 * parseFloat( // room for the Daily date
-        getComputedStyle(document.getElementById('moves')).fontSize) : 0);
+        getComputedStyle(document.getElementById('moves')).fontSize) : 0)
+      + labelRoom();
     // DESKTOP_FIT: landscape screens reserve only the Undo and Submit
     // lines and shrink in fine steps, so the board takes more height
     const wide = DESKTOP_FIT && W > H;
@@ -1217,6 +1286,8 @@ function buildLevel() {
   document.getElementById('submit').style.top =
     `${oy + (N - 1) * CELL + CELL * 0.75 + (slot + 1.5) * parseFloat(
       getComputedStyle(document.getElementById('undo')).fontSize)}px`;
+  document.getElementById('watch').style.top = // Submit's slot (God mode)
+    document.getElementById('submit').style.top;
   solved = pic(level.target || level.pattern); peekOn = 0; peekA = 0;
   if (keepBoard) { grid = keepBoard; keepBoard = null; }
   sprites = PEARLS.map((p) => pearl(p, CELL * SCALE));
@@ -1507,6 +1578,7 @@ function noopAlpha(now, r, c) {
 // into place) and the new one starts, so arrows can be spammed.
 function turn(dir) {
   if (!level || !pivot || swap || morph || trans) return;
+  if (watching && !watchStep) return; // Watch playback owns the board
   active.forEach(commit); active = [];
   wiggle(dir);
   ripple(ox + pivot.c * CELL, oy + pivot.r * CELL);
@@ -1574,19 +1646,21 @@ function syncUndo() {
   const n = undoStack.length;
   const txt = n === 1 ? '1 move' : `${n} moves`;
   if (PAR_UPFRONT && level) {
-    const par = level.optimal && !NO_PAR_IN_PLAY
+    const god = GOD_MODE && godOn() && level.optimal; // perfect N, quiet
+    const par = god ? ` \u00b7 perfect ${level.exact === false ? '\u2264 '
+      : ''}${level.optimal}` : level.optimal && !NO_PAR_IN_PLAY
       ? ` \u00b7 best ${level.exact === false ? '\u2264 ' : ''}${level.optimal}`
       : '';
     setDigits(movesEl, txt + par);
   } else if (n) setDigits(movesEl, txt);
-  document.body.classList.toggle('has-moves',
-    n > 0 || (PAR_UPFRONT && !NO_PAR_IN_PLAY && !!level));
+  document.body.classList.toggle('has-moves', n > 0 || (PAR_UPFRONT
+    && !!level && (!NO_PAR_IN_PLAY || (GOD_MODE && godOn()))));
 }
 // Undo clears the pivot (12-10): the wheel and its ring leave the board
 // on every undo unless a finger is down on the board. false: they stay.
 const UNDO_CLEARS_PIVOT = true;
 function undo() {
-  if (!level || swap || trans || !undoStack.length) return;
+  if (!level || swap || trans || !undoStack.length || watching) return;
   if (UNDO_CLEARS_PIVOT && !drag) hideSteer();
   const u = undoStack.pop(); runUndos++; syncUndo();
   lastPivot = { r: u.r, c: u.c }; undoTick();
@@ -1633,7 +1707,7 @@ const SETTLE_MS = 260;  // snap to the quarter turn
 const QUICK_MS = 280;   // a whole drag shorter than this is a swipe
 const angAt = (d, x, y) => Math.atan2(y - d.py, x - d.px);
 cv.addEventListener('pointerdown', (e) => {
-  if (!level || swap || morph || trans) return;
+  if (!level || swap || morph || trans || watching) return;
   const px = pivot && ox + pivot.c * CELL; const py = pivot && oy + pivot.r * CELL;
   const onWheel = pivot && Math.hypot(e.clientX - px, e.clientY - py) < SWIPE_R * CELL;
   drag = { x: e.clientX, y: e.clientY, px, py, onWheel, used: false,
@@ -1732,7 +1806,7 @@ window.pearlsDebug.nearSolve = (r = 3, c = 3) => {
 // ?dev=1 test hook: reset to the start picture and play the level's
 // stored solution quickly (short levels without one: found by search).
 window.pearlsDebug.solveNow = (gap = 260) => {
-  if (!DEV || !level || trans || swap) return false;
+  if (!godOn() || !level || trans || swap) return false;
   active = []; hideSteer();
   grid = startGrid(level); undoStack = []; resetRun(); syncUndo(); celebrated = false;
   autoPending = false;
@@ -1744,6 +1818,45 @@ window.pearlsDebug.solveNow = (gap = 260) => {
   kick();
   return moves;
 };
+// Watch (god mode, 12-10): the level resets to its start picture and a
+// perfect solution plays through the normal turn animation, one quarter
+// step every WATCH_MS; input waits meanwhile. A watched visit never
+// records a medal or submits (cleared by Retry, Next or reopening).
+const WATCH_MS = 600;
+let watching = false; let watchStep = false; let watched = false;
+let watchTimers = [];
+function stopWatch() {
+  watchTimers.forEach(clearTimeout); watchTimers = [];
+  watching = false; watched = false;
+  document.body.classList.remove('watching', 'watched');
+}
+function watchLevel() {
+  if (!level || trans || swap || morph || resultFor) return false;
+  const lv = level;
+  stopWatch(); active = []; hideSteer();
+  grid = startGrid(lv); undoStack = []; resetRun(); syncUndo();
+  celebrated = false; autoPending = false; wave = null;
+  clearTimeout(holdT); holdT = 0; holdLit = false;
+  document.body.classList.remove('solved', 'solve-hold');
+  const moves = lv.solution || findShort(grid, solved, 2) || [];
+  watching = true; watched = true;
+  document.body.classList.add('watching', 'watched');
+  moves.forEach(([r, c, dir], i) => watchTimers.push(setTimeout(() => {
+    if (level !== lv || !watching) return;
+    pivot = { r, c }; watchStep = true; turn(dir); watchStep = false;
+    pivot = null;
+  }, WATCH_MS * (i + 1))));
+  watchTimers.push(setTimeout(() => {
+    if (level !== lv) return;
+    watching = false; document.body.classList.remove('watching');
+  }, WATCH_MS * (moves.length + 1)));
+  kick();
+  return moves;
+}
+document.getElementById('watch')?.addEventListener('click', () => {
+  if (GOD_MODE && godOn()) watchLevel();
+});
+window.pearlsDebug.watch = watchLevel;
 function findShort(g0, goal, depth) { // tiny search for parked levels
   const same = (g) => g.every((row, r) => row.every((v, c) => v === goal[r][c]));
   const go = (g, d, path) => {
@@ -1768,6 +1881,16 @@ const NO_RELEASE = true;
 // No Solution button: the header shows start = target instead
 // (Grigory 12-09). HEAD_PAIR = false brings back name + Solution.
 const HEAD_PAIR = true;
+// Level label (12-10): the level's short speakable name (lv.name) as a
+// small quiet Cinzel line centred under the start = target pair, so a
+// level can be named aloud; also the receipt's title. false: no name.
+const LEVEL_LABEL = true;
+const labelEl = document.getElementById('levellabel')
+  || document.createElement('p');
+function labelRoom() { // header height the label needs (0 without one)
+  return LEVEL_LABEL && labelEl.textContent
+    ? labelEl.getBoundingClientRect().height + 6 : 0;
+}
 // The start = target pair sits midway between the "Pearl Mind" title
 // and the board's top edge (Grigory 12-09). Only shifts the pair.
 function centreHeadPair() {
@@ -1782,12 +1905,16 @@ function centreHeadPair() {
   const mh = mv.getBoundingClientRect().height || 16;
   // PAR_UPFRONT: pair and counter are centred as one block
   const dh = dailyDirect ? mh + 6 : 0; // the Daily date under the counter
-  const blockH = r.height + (PAR_UPFRONT ? 6 + mh + 4 : 0) + dh;
+  // LEVEL_LABEL: the level's name rides between the pair and counter
+  const lab = LEVEL_LABEL && labelEl.textContent ? labelEl : null;
+  const lh = lab ? lab.getBoundingClientRect().height + 6 : 0;
+  const blockH = r.height + lh + (PAR_UPFRONT ? 6 + mh + 4 : 0) + dh;
   const want = lb + (bt - lb - blockH) / 2;
   const dy = Math.max(lb - r.top, want - r.top);
   ln.style.transform = `translateY(${dy}px)`;
+  if (lab) lab.style.top = `${r.bottom + dy + 6}px`;
   // the move counter sits just under the pair, above the board
-  const mt = Math.min(r.bottom + dy + 6, bt - mh - 4 - dh);
+  const mt = Math.min(r.bottom + dy + 6 + lh, bt - mh - 4 - dh);
   mv.style.top = `${mt}px`;
   if (dailyDirect && dateEl) dateEl.style.top = `${mt + mh + 6}px`;
 }
@@ -1875,6 +2002,7 @@ function labelFly(from, to) {
 }
 // Fresh play state for a level visit.
 function resetPlay() {
+  stopWatch();
   undoStack = []; resetRun(); syncUndo();
   celebrated = false; wave = null; lastPivot = null; autoPending = false;
   clearTimeout(holdT); holdT = 0; holdLit = false;
@@ -1890,8 +2018,18 @@ function setHeader(lv) {
     ln.append(thumb(lv.start), eq, thumb(lv.target));
     ln.classList.add('pair');
   } else { ln.textContent = lv.name; ln.classList.remove('pair'); }
+  labelEl.textContent = LEVEL_LABEL && ln.classList.contains('pair')
+    ? lv.name || '' : '';
   requestAnimationFrame(centreHeadPair);
   return ln;
+}
+// Level event (12-10): other modules (backdrop shaders, settings)
+// learn which level is open from body[data-level] and a 'pm-level'
+// window event ({ id, index } in the Play list, index -1 elsewhere).
+function announceLevel(lv) {
+  document.body.dataset.level = lv ? lv.id : '';
+  window.dispatchEvent(new CustomEvent('pm-level', { detail: {
+    id: lv ? lv.id : null, index: lv ? PLAY.indexOf(lv) : -1 } }));
 }
 // Next from the result card: the board fades through black into the
 // next level, in place (the history entry is reused).
@@ -1900,7 +2038,9 @@ function switchLevel(lv) {
   throughBlack(() => {
     active = []; swap = null; hideSteer();
     level = lv; history.replaceState({ level: lv.id }, '');
-    document.body.classList.remove('solved', 'result-out');
+    announceLevel(lv);
+    fromResult = false;
+    document.body.classList.remove('solved', 'result-out', 'result-dim');
     resetPlay(); setHeader(lv); build(); syncHint();
   });
 }
@@ -1921,6 +2061,7 @@ function openLevel(id, direct = false) {
   active.forEach(commit); active = [];
   menuGrid = { grid, rows, cols };
   level = lv; ocean.clear();
+  announceLevel(lv);
   if (window.tunnelDive && !morphMode()) { // dive into the dark (12-09)
     window.tunnelDive(true);
     document.body.classList.add('diving'); clearTimeout(diveTimer);
@@ -1952,6 +2093,7 @@ function openLevel(id, direct = false) {
 const NAV_GUARD = true;
 let menuNav = null; // { back, flushLeave } from startMenu
 function levelGone() { // the way back ended: menu screen is up
+  announceLevel(null); fromResult = false;
   resetPlay(); syncHint();
   dailyDirect = false; document.body.classList.remove('daily-level');
   if (dateEl) dateEl.classList.remove('lv');
@@ -1961,7 +2103,11 @@ function levelGone() { // the way back ended: menu screen is up
 }
 function closeLevel() {
   if (!level) return false;
-  if (resultFor) closeResult();
+  if (resultFor && RESULT_SEQ && RESULT_EXIT_ONE) { // RESULT_EXIT_ONE
+    fromResult = true; resultFor = null; clearTimeout(resultT);
+    hideResult(); document.body.classList.remove('result');
+  } else if (resultFor) closeResult();
+  watchTimers.forEach(clearTimeout); watchTimers = []; // Watch stops
   if (NAV_GUARD && (leaving || trans < 0 || (morph && morph.dir < 0)))
     return 'queue';
   clearTimeout(hintTimer); queueMicrotask(syncHint);
@@ -2127,6 +2273,8 @@ function flyOut() {
   active.forEach(commit); active = [];
   if (swap) { grid = swap.target; swap = null; }
   undoStack = []; resetRun(); syncUndo();
+  // from the receipt the level text is already gone: fly at once
+  const quick = RESULT_EXIT_ONE && fromResult; fromResult = false;
   setTimeout(() => { // text gone: balls fly back to the lent cells
     const cells = [];
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) cells.push([r, c]);
@@ -2140,6 +2288,11 @@ function flyOut() {
     for (const it of items) it.delay = FLY_STAGGER - it.delay; // rim first
     fly = { t0: performance.now(), dir: -1, items };
     kick();
+    if (quick) { // the dimmed board brightens on its way out
+      cv.style.transition = `opacity ${FLY_MS}ms cubic-bezier(.33,1,.68,1)`;
+      document.body.classList.remove('result-dim');
+      setTimeout(() => { cv.style.transition = ''; }, FLY_MS + 50);
+    }
     setTimeout(() => window.tunnelFade(true, OUT_FADE_MS),
       Math.max(0, flyEnd() - OUT_FADE_MS));
     setTimeout(() => { // landed: the shader draws them again
@@ -2155,7 +2308,7 @@ function flyOut() {
         document.body.classList.remove('diving'); trans = 0;
       }, RESTART_MS * 0.5);
     }, flyEnd());
-  }, 400);
+  }, quick ? 0 : 400);
 }
 window.pearlsDebug.transition = () => ({ trans, fly: !!fly,
   hidden: hidden && hidden.length, level: level && level.id });
@@ -2189,6 +2342,57 @@ function scrollToItem(b) {
   if (r.top < s.top + pad) sub.scrollTop -= s.top + pad - r.top;
   else if (r.bottom > s.bottom - pad) sub.scrollTop += r.bottom - s.bottom + pad;
 }
+function listItem(it) { // one list entry: start = target pair (or name)
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.className = 'bubble'; b.dataset.level = it.id;
+  if (isSolved(it.id)) b.classList.add('done');
+  if (SOLVED_MARKS && isPerfect(it.id)) b.classList.add('perfect');
+  if (it.start && it.target) { // start = target, no name (12-09)
+    b.classList.add('pair'); b.setAttribute('aria-label', it.name);
+    const eq = document.createElement('span'); eq.className = 'eq bubble'; eq.dataset.t = '=';
+    eq.textContent = '=';
+    b.append(thumb(it.start), eq, thumb(it.target));
+  } else b.append(it.name); // no numbers (Grigory 12-09)
+  li.append(b);
+  if (isSolved(it.id)) listMedal(li, it.id);
+  if (!FRAME_MARKS) { // dot: solved mark, after the pair
+    const dot = document.createElement('i'); dot.className = 'dot';
+    li.append(dot);
+  }
+  return li;
+}
+// GENTLE_UNLOCK: keep the open Play list in step with the lock state
+// (a solve opens the next level; God mode opens all) and end it with
+// one veiled pair, two dim empty frames around a soft '?', while more
+// levels wait. Not a button; nothing to count.
+function syncVeil() {
+  if (screenNow !== 'play') return;
+  const list = SCREENS.play; let prev = null;
+  for (const it of list) {
+    const b = sub.querySelector(`button[data-level="${it.id}"]`);
+    const li = b && b.closest('li');
+    if (isLocked(it)) { if (li) li.remove(); continue; }
+    if (li) { prev = li; continue; }
+    const n = listItem(it);
+    if (prev) prev.after(n); else sub.prepend(n);
+    prev = n;
+  }
+  let v = sub.querySelector('li.veil');
+  if (GENTLE_UNLOCK && list.some(isLocked)) {
+    if (!v) {
+      v = document.createElement('li'); v.className = 'veil';
+      v.setAttribute('aria-label', 'more to come');
+      const p = document.createElement('span'); p.className = 'vpair';
+      const eq = document.createElement('span'); eq.className = 'eq bubble';
+      eq.textContent = '?';
+      p.append(thumb([]), eq, thumb([]));
+      v.append(p);
+    }
+    sub.append(v); // always last
+  } else if (v) v.remove();
+  fitSub();
+}
 sub.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-level]');
   if (b) openLevel(b.dataset.level);
@@ -2221,25 +2425,10 @@ menuNav = startMenu({
       if (lv) { showDate(false); showLevelDate(); openLevel(lv.id, true); return; }
     }
     for (const it of SCREENS[screen] || []) {
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.className = 'bubble'; b.dataset.level = it.id;
-      if (isSolved(it.id)) b.classList.add('done');
-      if (SOLVED_MARKS && isPerfect(it.id)) b.classList.add('perfect');
-      if (it.start && it.target) { // start = target, no name (12-09)
-        b.classList.add('pair'); b.setAttribute('aria-label', it.name);
-        const eq = document.createElement('span'); eq.className = 'eq bubble'; eq.dataset.t = '=';
-        eq.textContent = '=';
-        b.append(thumb(it.start), eq, thumb(it.target));
-      } else b.append(it.name); // no numbers (Grigory 12-09)
-      li.append(b);
-      if (isSolved(it.id)) listMedal(li, it.id);
-      if (!FRAME_MARKS) { // dot: solved mark, after the pair
-        const dot = document.createElement('i'); dot.className = 'dot';
-        li.append(dot);
-      }
-      sub.append(li);
+      if (isLocked(it)) continue; // GENTLE_UNLOCK: a veil stands for these
+      sub.append(listItem(it));
     }
+    if (screen === 'play') syncVeil();
     sub.getBoundingClientRect(); // start the fade from 0
     fitSub();
     showDate(screen === 'daily');
@@ -2342,14 +2531,46 @@ if (HOVER_POP) {
   });
 }
 
-// Sound toggle: a small text bubble in the corner of the menus.
-const soundBtn = document.getElementById('sound');
+// Settings (12-10): a small "Settings" bubble in the menus' top right
+// corner (it replaced the lone sound toggle) opens a calm panel: Sound,
+// God mode, Close; both kept on this device. Menus only: a level stays
+// uncluttered. Esc, a tap outside the panel or Close shut it.
+// SETTINGS = false brings back the plain sound toggle in the corner.
+const SETTINGS = true;
+const setBtn = document.getElementById('setbtn');
+const setPanel = document.getElementById('settings');
+const soundBtn = document.getElementById('set-sound');
+const godBtn = document.getElementById('set-god');
 function syncSoundBtn() {
-  soundBtn.textContent = soundOn() ? 'Sound on' : 'Sound off';
+  const t = soundOn() ? 'Sound on' : 'Sound off';
+  soundBtn.textContent = t; if (!SETTINGS) setBtn.textContent = t;
+  godBtn.textContent = godOn() ? 'God mode on' : 'God mode off';
 }
+function showSettings(on) {
+  setPanel.classList.toggle('on', on);
+  setPanel.setAttribute('aria-hidden', on ? 'false' : 'true');
+}
+setBtn.addEventListener('click', () => {
+  if (!SETTINGS) { setSound(!soundOn()); syncSoundBtn(); tap(); return; }
+  tap(); syncSoundBtn(); showSettings(true);
+});
 soundBtn.addEventListener('click', () => {
   setSound(!soundOn()); syncSoundBtn(); tap();
 });
+godBtn.addEventListener('click', () => {
+  setGod(!godOn()); syncSoundBtn(); tap(); syncVeil();
+});
+document.getElementById('set-close').addEventListener('click', () => {
+  tap(); showSettings(false);
+});
+setPanel.addEventListener('click', (e) => {
+  if (e.target === setPanel) showSettings(false);
+});
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && setPanel.classList.contains('on')) {
+    e.stopPropagation(); showSettings(false);
+  }
+}, true);
 syncSoundBtn();
 // Soft tap for menu choices.
 document.addEventListener('click', (e) => {

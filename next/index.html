@@ -9,7 +9,15 @@
 <title>Pearl Mind</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- Fast first load (12-10): fetch the tunnel at once (a font preload
+     was measured too: it delayed the first paint, so it is not used).
+     Delete this line and the early tunnel script below to restore the
+     old waterfall. -->
+<link rel="modulepreload" href="src/pearls/tunnelbg.js?v=fs2">
 <style>
+  /* One easing family (12-10): every opacity fade is ease-out cubic,
+     like the card and the tunnel. Old curve: --ease-out: ease. */
+  :root { --ease-out: cubic-bezier(.33, 1, .68, 1); }
   html, body { margin: 0; height: 100%; overflow: hidden; }
   html { background: #000000; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
@@ -102,7 +110,7 @@
     width: max-content;
     align-items: center !important; } /* levels centred (Grigory 12-09; was flex-start) */
   .mark { display: inline-block; min-width: 1.1em; margin-right: 0.25em;
-    text-align: right; opacity: 0.8; transition: opacity 650ms ease; }
+    text-align: right; opacity: 0.8; transition: opacity 650ms var(--ease-out); }
   .heading .mark { opacity: 0; }
   /* centred on the tunnel = screen centre (Grigory 12-09; was top: 52vh) */
   #menu { position: fixed; left: 0; right: 0; top: 50%;
@@ -119,7 +127,7 @@
   #sub { position: fixed; top: 40vh; margin: 0;
     padding: 0; list-style: none; display: flex; flex-direction: column;
     align-items: center; gap: 4vh; }
-  #sub li { opacity: 0; transition: opacity 450ms ease; }
+  #sub li { opacity: 0; transition: opacity 450ms var(--ease-out); }
   /* Level list as start = target thumbnails (Grigory 12-09) */
   #sub button.pair { display: flex; align-items: center; gap: 0.35em;
     margin: 0.25em 0; }
@@ -149,7 +157,7 @@
     cursor: pointer; -webkit-tap-highlight-color: transparent; }
   /* Level view: fade through black, menu text hidden, Back stays. */
   #fade { position: fixed; inset: 0; background: #000; opacity: 0;
-    pointer-events: none; transition: opacity 500ms ease; z-index: 5; }
+    pointer-events: none; transition: opacity 500ms var(--ease-out); z-index: 5; }
   #fade.on { opacity: 1; pointer-events: auto; }
   body.in-level #title, body.in-level #menu, body.in-level #sub {
     opacity: 0 !important; pointer-events: none !important; }
@@ -162,22 +170,22 @@
      removes .diving after LEVEL_DELAY_MS). Delete to undo. */
   #title, #menu, #sub, #back, #levelhead, #shuffle, #undo, #peek,
   #submit {
-    transition: opacity 600ms ease; }
+    transition: opacity 600ms var(--ease-out); }
   body.diving #title, body.diving #menu, body.diving #sub, body.diving #back,
   body.diving #levelhead, body.diving #shuffle, body.diving #undo,
   body.diving #peek, body.diving #submit {
     opacity: 0 !important; pointer-events: none !important;
-    transition: opacity 350ms ease !important; }
+    transition: opacity 350ms var(--ease-out) !important; }
   /* Back stays up through the dive in and out of a level (12-10), so
      there is always a button; delete to restore. */
   body.in-screen.diving #back { opacity: 1 !important;
     pointer-events: auto !important; }
-  #pearls { transition: opacity 400ms ease; }
+  #pearls { transition: opacity 400ms var(--ease-out); }
   body.leaving #pearls { opacity: 0; }
   /* Release (was Shuffle): text button right under a level's board (placed by
      main.js), shown only inside a level. Not wired yet. */
   #shuffle { position: fixed; left: 50%; transform: translateX(-50%);
-    opacity: 0; pointer-events: none; transition: opacity 450ms ease;
+    opacity: 0; pointer-events: none; transition: opacity 450ms var(--ease-out);
     font: 700 clamp(24px, 7vw, 40px)/1.1 'Cinzel Decorative', serif;
     color: #fff; background: none; border: 0; padding: 0.05em 0.3em;
     cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -186,7 +194,7 @@
   /* Undo: text button in Release's spot under the board once the level
      is released (Release is gone then); undoes the last twist. */
   #undo { position: fixed; left: 50%; transform: translateX(-50%);
-    opacity: 0; pointer-events: none; transition: opacity 450ms ease;
+    opacity: 0; pointer-events: none; transition: opacity 450ms var(--ease-out);
     font: 700 clamp(24px, 7vw, 40px)/1.1 'Cinzel Decorative', serif;
     color: #fff; background: none; border: 0; padding: 0.05em 0.3em;
     cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -196,7 +204,7 @@
      solved board over the live one. Shares the row under the board
      with Undo once released: a vertical list, Undo on top. */
   #peek { position: fixed; transform: translateX(-50%);
-    opacity: 0; pointer-events: none; transition: opacity 450ms ease;
+    opacity: 0; pointer-events: none; transition: opacity 450ms var(--ease-out);
     font: 700 clamp(24px, 7vw, 40px)/1.1 'Cinzel Decorative', serif;
     color: #fff; background: none; border: 0; padding: 0.05em 0.3em;
     cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -208,7 +216,7 @@
      board is solved; for now it just leaves the level (acknowledgement
      to come). */
   #submit { position: fixed; left: 50%; transform: translateX(-50%);
-    opacity: 0; pointer-events: none; transition: opacity 450ms ease;
+    opacity: 0; pointer-events: none; transition: opacity 450ms var(--ease-out);
     font: 700 clamp(24px, 7vw, 40px)/1.1 'Cinzel Decorative', serif;
     color: #fff; background: none; border: 0; padding: 0.05em 0.3em;
     cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -224,7 +232,7 @@
     font: 700 clamp(30px, 9vw, 48px)/1 serif; color: #fff;
     background: none; border: 0; padding: 0.15em 0.3em; opacity: 0;
     pointer-events: none;
-    transition: opacity 320ms ease, transform 450ms cubic-bezier(.2,.8,.2,1),
+    transition: opacity 320ms var(--ease-out), transform 450ms cubic-bezier(.2,.8,.2,1),
       scale 120ms ease;
     -webkit-tap-highlight-color: transparent; cursor: pointer; }
   .steer { touch-action: manipulation; user-select: none; }
@@ -353,14 +361,75 @@
     opacity: 0; transition: opacity 450ms cubic-bezier(.33,1,.68,1); }
   body.in-level.has-moves #moves { opacity: 0.6; }
   body.diving #moves, body.result #moves { opacity: 0 !important;
-    transition: opacity 350ms ease !important; }
-  /* Sound toggle: a small text bubble in the corner of the menus. */
-  #sound { position: fixed; right: 3vw; top: 2.2vh; z-index: 6;
-    font: 700 clamp(13px, 3.6vw, 18px)/1.1 'Cinzel Decorative', serif;
+    transition: opacity 350ms var(--ease-out) !important; }
+  /* Settings (12-10, main.js SETTINGS): a small text bubble in the
+     corner of the menus (it replaced the lone sound toggle) opens a
+     calm black panel with a purple glow frame. */
+  /* SETTINGS_READABLE (12-10): larger, brighter, equal corner insets;
+     was 13-18px at opacity 0.55, top 2.2vh. */
+  #setbtn { position: fixed; right: 3vw; top: 3vw; z-index: 6;
+    font: 700 clamp(15px, 4.3vw, 22px)/1.1 'Cinzel Decorative', serif;
     color: #fff; background: none; border: 0; padding: 0.4em 0.5em;
-    opacity: 0.55; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    opacity: 0.8; cursor: pointer; -webkit-tap-highlight-color: transparent;
     transition: opacity 450ms cubic-bezier(.33,1,.68,1); }
-  body.in-level #sound, body.diving #sound { opacity: 0; pointer-events: none; }
+  body.in-level #setbtn, body.diving #setbtn { opacity: 0; pointer-events: none; }
+  #settings { position: fixed; inset: 0; z-index: 9; display: flex;
+    align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.55); opacity: 0; pointer-events: none;
+    transition: opacity 380ms cubic-bezier(.33,1,.68,1); }
+  #settings.on { opacity: 1; pointer-events: auto; }
+  #settings .panel { display: flex; flex-direction: column;
+    align-items: center; gap: 2.2vh; padding: 3.2vh 9vw 3.6vh;
+    border-radius: 14px; background: #000;
+    box-shadow: 0 0 18px 6px rgba(150,40,220,.55),
+      0 0 4px 1px rgba(200,120,255,.6);
+    transform: scale(0.96); transition: transform 380ms cubic-bezier(.33,1,.68,1); }
+  #settings.on .panel { transform: scale(1); }
+  #settings .stitle { margin: 0 0 0.6vh; color: #fff;
+    font: 700 clamp(26px, 8vw, 44px)/1.1 'Cinzel Decorative', serif; }
+  #settings button { font: 700 clamp(18px, 5.4vw, 28px)/1.1
+      'Cinzel Decorative', serif;
+    color: #fff; background: none; border: 0; padding: 0.1em 0.3em;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    white-space: nowrap; }
+  #settings #set-close { margin-top: 0.8vh; opacity: 0.8; }
+  /* Level label (12-10, main.js LEVEL_LABEL): the level's name, small
+     and quiet under the start = target pair (main.js places it). */
+  #levellabel { position: fixed; left: 50%; transform: translate(-50%, 0);
+    margin: 0; pointer-events: none; white-space: nowrap; color: #fff;
+    font: 700 clamp(13px, 3.7vw, 19px)/1.15 'Cinzel Decorative', serif;
+    letter-spacing: 0.04em; opacity: 0;
+    transition: opacity 600ms var(--ease-out); }
+  body.in-level #levellabel:not(:empty) { opacity: 0.78; }
+  body.diving #levellabel, body.result #levellabel,
+  body.result-out #levellabel { opacity: 0 !important;
+    transition: opacity 350ms var(--ease-out) !important; }
+  #result .lname { font: 700 clamp(15px, 4.4vw, 22px)/1.15
+      'Cinzel Decorative', serif; letter-spacing: 0.04em; opacity: 0.8;
+    margin-bottom: 0.4em; }
+  /* Watch (12-10, god mode): plays a perfect solution; it sits in the
+     Submit slot (a watched solve is never submitted). */
+  #watch { position: fixed; left: 50%; transform: translateX(-50%);
+    opacity: 0; pointer-events: none; transition: opacity 450ms var(--ease-out);
+    font: 700 clamp(24px, 7vw, 40px)/1.1 'Cinzel Decorative', serif;
+    color: #fff; background: none; border: 0; padding: 0.05em 0.3em;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation; user-select: none; }
+  html.god body.in-level.released:not(.solved):not(.watching):not(.diving):not(.result):not(.result-out) #watch,
+  html.god body.in-level.watched.solved:not(.watching):not(.diving):not(.result):not(.result-out) #watch {
+    opacity: 0.8; pointer-events: auto; }
+  body.watching #undo, body.watched #submit { opacity: 0 !important;
+    pointer-events: none !important; }
+  /* Gentle unlock veil (12-10, main.js GENTLE_UNLOCK): one dim empty
+     pair with a soft '?' ends the Play list while more levels wait. */
+  #sub li.veil .vpair { display: flex; align-items: center; gap: 0.35em;
+    margin: 0.25em 0; opacity: 0.32; pointer-events: none;
+    font: 700 clamp(26px, 8vw, 46px)/1.1 'Cinzel Decorative', serif; }
+  #sub li.veil { margin-top: -1.5vh; } /* small: three pairs still fit */
+  #sub li.veil .vpair { font-size: clamp(18px, 5.5vw, 30px); }
+  #sub li.veil .thumb { width: clamp(34px, 9.5vw, 50px); padding: 3px;
+    gap: 1px; box-shadow: 0 0 10px 3px rgba(150,40,220,.35); }
+  #sub li.veil .thumb i { opacity: 0.45; }
   /* Result card after Submit: text bubbles over a darkened backdrop
      (src/pearls/result.js); the level's own buttons step aside. */
   body.result #back, body.result #undo, body.result #submit,
@@ -432,7 +501,7 @@
      pairs fade in together once the level text is gone; delete to
      restore. */
   body.list-back #menu, body.list-back #sub {
-    opacity: 1 !important; transition: opacity 450ms ease !important; }
+    opacity: 1 !important; transition: opacity 450ms var(--ease-out) !important; }
   /* Solved marks (12-10, main.js SOLVED_MARKS): the plain dot is calm
      and faint; a pink, brighter one for a solve in the best possible
      count; delete to restore the single dot. */
@@ -632,8 +701,14 @@
 <p id="dateline" class="bubble"></p>
 <header id="levelhead"><span class="logo bubble">Pearl Mind</span>
   <span class="sub bubble" id="levelname"></span></header>
+<p id="levellabel" class="bubble"></p>
 <p id="moves" class="bubble"></p>
-<button id="sound" class="bubble">Sound on</button>
+<button id="setbtn" class="bubble">Settings</button>
+<div id="settings" role="dialog" aria-label="Settings" aria-hidden="true">
+  <div class="panel"><p class="stitle bubble">Settings</p>
+  <button id="set-sound" class="bubble">Sound on</button>
+  <button id="set-god" class="bubble">God mode off</button>
+  <button id="set-close" class="bubble">Close</button></div></div>
 <button id="shuffle" class="bubble">Release</button>
 <button id="steerL" class="steer" aria-label="Turn left"></button>
 <button id="steerR" class="steer" aria-label="Turn right"></button>
@@ -646,7 +721,14 @@
 <button id="undo" class="bubble">Undo</button>
 <button id="peek" class="bubble">Solution</button>
 <button id="submit" class="bubble">Submit</button>
+<button id="watch" class="bubble">Watch</button>
 <button id="back" class="bubble">Back</button>
-<script type="module" src="src/pearls/main.js?v=r13d-p4"></script>
+<!-- Fast first load (12-10): start the tunnel before main.js and its
+     imports have loaded (main.js imports the same URL: one instance) -->
+<script type="module">
+  import { startTunnelBg } from './src/pearls/tunnelbg.js?v=fs2';
+  startTunnelBg();
+</script>
+<script type="module" src="src/pearls/main.js?v=e6"></script>
 </body>
 </html>

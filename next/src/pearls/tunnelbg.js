@@ -95,9 +95,28 @@ function travAt(o, t) {
   return -(Math.floor(t / o.P) + eio((t % o.P) / o.P / 0.4));
 }
 function frame(T, t, extra = 0) {
-  const { o, N, gl, U } = T; const vt = T.vt; const trav = travAt(o, vt) - extra;
+  const { o, gl, U } = T; const vt = T.vt; const trav = travAt(o, vt) - extra;
   T.trav = trav; T.roll = o.roll ? o.roll(vt) : 0;
   const turnS = o.turn || 0.9;
+  fillRows(T, trav);
+  frameTurns(T, t, turnS, trav);
+  if (T.dirty) {
+    gl.bindTexture(gl.TEXTURE_2D, T.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, T.N, D, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, T.data);
+    T.dirty = false;
+  }
+  const tw = new Float32Array(12).fill(-1);
+  T.turns.forEach((u, k) => {
+    const x = (t - u.t0) / turnS;
+    tw.set([u.x, u.y, u.dir * eio(x) * Math.PI / 2, Math.sin(Math.PI * Math.min(1, x))], k * 4);
+  });
+  gl.uniform4fv(U('tw'), tw);
+  gl.uniform1f(U('trav'), trav);
+  gl.uniform1f(U('roll'), T.roll);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+function fillRows(T, trav) {
+  const { o, N } = T;
   // fresh random rows entering the visible depth range; the range
   // follows the dive zoom, otherwise rows seen deep in the dive were
   // filled late and their pearls changed colour on screen (fix 12-09)
@@ -111,6 +130,9 @@ function frame(T, t, extra = 0) {
       const h = Math.random(); set(T, x, y, o.pal ? (h < 0.45 ? 0 : h < 0.75 ? 1 : 2) : (h < 0.5 ? 0 : 1));
     }
   }
+}
+function frameTurns(T, t, turnS, trav) {
+  const { o, N } = T;
   // start a turn now and then, on a block at mid depth
   if (t >= T.next && T.turns.length < o.M && T.sp >= 1) {
     const wy = Math.round(Math.log(0.55) * N / (2 * Math.PI) + trav + (Math.random() - 0.5) * 2);
@@ -134,20 +156,6 @@ function frame(T, t, extra = 0) {
     }
     T.dirty = true; return false;
   });
-  if (T.dirty) {
-    gl.bindTexture(gl.TEXTURE_2D, T.tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, N, D, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, T.data);
-    T.dirty = false;
-  }
-  const tw = new Float32Array(12).fill(-1);
-  T.turns.forEach((u, k) => {
-    const x = (t - u.t0) / turnS;
-    tw.set([u.x, u.y, u.dir * eio(x) * Math.PI / 2, Math.sin(Math.PI * Math.min(1, x))], k * 4);
-  });
-  gl.uniform4fv(U('tw'), tw);
-  gl.uniform1f(U('trav'), trav);
-  gl.uniform1f(U('roll'), T.roll);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
 // Dive (Grigory 12-09): opening a level zooms the tunnel into its dark
@@ -193,50 +201,128 @@ function visibleBalls(T) {
   return out;
 }
 
+// Fast first load (12-10): the program compiles without blocking
+// (KHR_parallel_shader_compile, polled each frame); until it has
+// linked, a plain 2D canvas draws the same tunnel (same pearls, same
+// flight, flat discs, no turns), then crossfades into the shader over
+// STILL_FADE_MS. startTunnelBg() is idempotent, so index.html can start
+// it before main.js has loaded. FAST_START = false: compile and link
+// synchronously as before (the page waits for the shader).
+const FAST_START = true;
+const STILL_FADE_MS = 300;
+// test hook: ?shaderdelay=ms pretends the compile takes that long
+const SHADER_DELAY = +new URLSearchParams(location.search).get('shaderdelay') || 0;
+let started = null;
+// One flat 2D frame of the tunnel, matching the shader's FLAT look at
+// zoom 1 (fill colours times FLAT_DIM, gain and the centre vignette).
+function drawStill(T, g, gain) {
+  const { w, h, dpr } = view;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  if (gain <= 0) return;
+  const k = FLAT_DIM * gain;
+  const LT = [0.957, 0.941, 0.973], DK = [0.42, 0.1, 0.72];
+  const css = (c, v) => `rgb(${c.map((x) => Math.round(255 * Math.min(1,
+    x * v))).join(',')})`;
+  const { N } = T;
+  const lo = Math.floor(Math.log(0.02) * N / (2 * Math.PI) + T.trav);
+  const hi = Math.ceil(Math.log(2.6) * N / (2 * Math.PI) + T.trav);
+  for (let cy = lo; cy <= hi; cy++) {
+    const b0 = ballAt(T, 0, cy);
+    if (b0.rad * dpr < 0.3) continue;
+    for (let cx = 0; cx < N; cx++) {
+      const c = at(T, cx, cy); if (c === 255) continue;
+      const b = ballAt(T, cx, cy);
+      g.fillStyle = css(c === 0 ? LT : DK, k * b.bright / T.o.gain);
+      g.beginPath();
+      g.arc(b.x * dpr, b.y * dpr, b.rad * dpr, 0, 2 * Math.PI); g.fill();
+    }
+  }
+}
+
 export function startTunnelBg() {
+  if (started) return started;
   const cv = document.createElement('canvas');
   cv.id = 'bgshader'; cv.setAttribute('aria-hidden', 'true');
   Object.assign(cv.style, { position: 'fixed', inset: '0', width: '100%',
     height: '100%', zIndex: '-1', pointerEvents: 'none' });
   const ocean = document.getElementById('ocean');
   if (ocean) ocean.after(cv); else document.body.prepend(cv);
-  const gl = cv.getContext('webgl2');
-  if (!gl) return null;
-  const sh = (type, src) => { const s = gl.createShader(type);
-    gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-      console.error('tunnelbg', gl.getShaderInfoLog(s));
-    return s; };
-  const pr = gl.createProgram();
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
-  gl.linkProgram(pr); gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
-    gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(pr, 'v');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const U = (n) => gl.getUniformLocation(pr, n);
+  started = cv;
+  // GL context creation can block the main thread for tens of ms: with
+  // FAST_START it waits until the first paint (text and 2D still) is on
+  // screen
+  let gl = null; let par = null; let pr = null; let vsh = null; let fsh = null;
+  const uloc = {};
+  const U = (n) => (n in uloc ? uloc[n] : (uloc[n] = gl.getUniformLocation(pr, n)));
   const o = TUNNEL; const N = o.N;
-  gl.uniform1f(U('N'), N); gl.uniform1f(U('pal'), o.pal);
-  gl.uniform1f(U('hl'), o.hl); gl.uniform1f(U('gain'), o.gain);
-  gl.uniform1i(U('cols'), 0);
-  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  const T = { o, gl, pr, U, N, tex, data: new Uint8Array(N * D),
+  const T = { o, gl: null, pr: null, U, N, tex: null, data: new Uint8Array(N * D),
     rowOf: new Array(D).fill(null), turns: [], next: 1, dirty: true,
-    vt: 0, sp: 1, trav: 0, roll: 0 };
+    vt: 0, sp: 1, trav: 0, roll: 0, ready: false, failed: false };
+  function initGL() {
+    gl = cv.getContext('webgl2');
+    if (!gl) { T.failed = true; cv.remove(); return; }
+    par = FAST_START && gl.getExtension('KHR_parallel_shader_compile');
+    const mk = (type, src) => { const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    pr = gl.createProgram();
+    vsh = mk(gl.VERTEX_SHADER, VS); fsh = mk(gl.FRAGMENT_SHADER, FS);
+    gl.attachShader(pr, vsh); gl.attachShader(pr, fsh);
+    gl.bindAttribLocation(pr, 0, 'v');
+    gl.linkProgram(pr);
+    T.gl = gl; T.pr = pr;
+  }
+  // everything that touches the program waits until it has linked
+  function setup() {
+    T.ready = true;
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) {
+      console.error('tunnelbg', gl.getShaderInfoLog(fsh)
+        || gl.getShaderInfoLog(vsh) || gl.getProgramInfoLog(pr));
+    }
+    window.tunnelOk = T.ready ? gl.getProgramParameter(pr, gl.LINK_STATUS) : null;
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+      gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform1f(U('N'), N); gl.uniform1f(U('pal'), o.pal);
+    gl.uniform1f(U('hl'), o.hl); gl.uniform1f(U('gain'), o.gain);
+    gl.uniform1i(U('cols'), 0);
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    T.tex = tex; T.dirty = true;
+    performance.mark('tunnel-shader-ready');
+  }
+  // the 2D stand-in, on its own canvas just above the shader canvas
+  let still = null; let stillG = null; let fadeAt = 0;
+  if (FAST_START) {
+    still = document.createElement('canvas');
+    still.id = 'tunnelstill'; still.setAttribute('aria-hidden', 'true');
+    Object.assign(still.style, { position: 'fixed', inset: '0', width: '100%',
+      height: '100%', zIndex: '-1', pointerEvents: 'none',
+      transition: `opacity ${STILL_FADE_MS}ms cubic-bezier(.33,1,.68,1)` });
+    cv.after(still); stillG = still.getContext('2d', { alpha: false });
+    requestAnimationFrame(() => setTimeout(initGL, 0));
+  } else {
+    initGL(); if (!gl) return null;
+    setup();
+  }
+  let firstDraw = false;
   const t0 = performance.now();
   function loop(now) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.round(innerWidth * dpr); const h = Math.round(innerHeight * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    gl.viewport(0, 0, w, h); gl.uniform2f(U('R'), w, h);
     const dt = Math.min(0.05, (now - (loop.last || now)) / 1000); loop.last = now;
     view.w = w; view.h = h; view.dpr = dpr;
+    // poll the compile; without the extension, link on the second
+    // frame, after the still has been painted once
+    if (!T.ready && gl && loop.n > 0 && now - t0 >= SHADER_DELAY && (!par
+      || gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR))) setup();
+    loop.n = (loop.n || 0) + 1;
     dive += Math.sign(diveTo - dive) * Math.min(Math.abs(diveTo - dive), dt * 1000 / DIVE_MS);
     const e = ease(dive);
     diveExtra += dt * 6 * e;                       // rush in while diving
@@ -248,11 +334,30 @@ export function startTunnelBg() {
     fade.v += Math.sign(fade.to - fade.v)
       * Math.min(Math.abs(fade.to - fade.v), dt * 1000 / fade.ms);
     T.zoom = Math.exp(-3.2 * e);
-    gl.uniform1f(U('zoom'), Math.exp(-3.2 * e));   // the dark centre fills the screen
-    gl.uniform1f(U('gain'), o.gain * (1 - e) * ease(fade.v));
-    if ((dive < 1 || diveTo < 1) && (fade.v > 0 || fade.to > 0 || T.sp > 0))
-      frame(T, (now - t0) / 1000, diveExtra);
-    else { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    const gain = o.gain * (1 - e) * ease(fade.v);
+    const live = (dive < 1 || diveTo < 1) && (fade.v > 0 || fade.to > 0 || T.sp > 0);
+    if (T.ready) {
+      gl.viewport(0, 0, w, h); gl.uniform2f(U('R'), w, h);
+      gl.uniform1f(U('zoom'), T.zoom);   // the dark centre fills the screen
+      gl.uniform1f(U('gain'), gain);
+      if (live) frame(T, (now - t0) / 1000, diveExtra);
+      else { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+      if (!firstDraw) { firstDraw = true; performance.mark('tunnel-first-draw');
+        if (still) { fadeAt = now + 2 * 16; } }
+    } else {
+      // no turns yet: the still cannot draw them
+      T.trav = travAt(o, T.vt) - diveExtra; T.roll = o.roll ? o.roll(T.vt) : 0;
+      fillRows(T, T.trav);
+    }
+    if (still) {
+      if (still.width !== w || still.height !== h) { still.width = w; still.height = h; }
+      // the 2D still knows no zoom: hide it once a dive starts
+      drawStill(T, stillG, dive > 0 ? 0 : gain);
+      if (!loop.stillMark) { loop.stillMark = true; performance.mark('tunnel-still'); }
+      // crossfade once the shader frame is on screen
+      if (fadeAt && now >= fadeAt && still.style.opacity !== '0') still.style.opacity = '0';
+      if (fadeAt && now >= fadeAt + STILL_FADE_MS + 50) { still.remove(); still = null; }
+    }
     loop.t = (now - t0) / 1000;
     requestAnimationFrame(loop);
   }
@@ -282,11 +387,14 @@ export function startTunnelBg() {
   window.tunnelFromDark = () => {
     dive = 0; diveTo = 0; run.u = 0; run.to = 0; T.sp = 0;
     fade.v = 0; fade.to = 0;
+    T.zoom = 1;
+    if (!T.ready) { T.trav = travAt(o, T.vt) - diveExtra; T.roll = o.roll ? o.roll(T.vt) : 0;
+      fillRows(T, T.trav); return; }
     gl.uniform1f(U('zoom'), 1); gl.uniform1f(U('gain'), 0);
     frame(T, loop.t || 0, diveExtra);  // positions for tunnelBalls()
   };
   window.tunnelDiveLevel = () => dive;
-  window.tunnelOk = gl.getProgramParameter(pr, gl.LINK_STATUS);
+  window.tunnelOk = T.ready ? gl.getProgramParameter(pr, gl.LINK_STATUS) : null;
   window.tunnelTurns = () => T.turns.length;
   return cv;
 }
