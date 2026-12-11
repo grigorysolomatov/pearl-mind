@@ -10,7 +10,7 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx2';
 import { glowColor, CYCLE } from './hue.js?v=th1';
-import * as LV from './levels.js?v=lv24';
+import * as LV from './levels.js?v=lv25';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
@@ -1534,10 +1534,42 @@ function markTurned() {
   try { localStorage.setItem(TURNED_KEY, '1'); } catch (_) { /* */ }
   syncHint();
 }
+// Tutorial tips (12-11, Grigory: Learn = Line only, explained step by
+// step): on the Learn level, while no move is made, 'Tap here' with an
+// arrow points at the centre pearl; once the wheel is up, 'Drag the
+// wheel' says how to turn. Shown on every visit until the first move.
+// false restores the old ghost-wheel-only hint (first turn ever).
+const TUTOR_TIPS = true;
+var tutorEl = null; var hintReady = false;
+function syncTutor(on, step) {
+  if (!tutorEl) {
+    tutorEl = document.createElement('div'); tutorEl.id = 'tutor';
+    tutorEl.setAttribute('aria-live', 'polite');
+    document.body.appendChild(tutorEl);
+  }
+  if (!on) { tutorEl.classList.remove('on'); return; }
+  const txt = step === 1 ? 'Tap here' : 'Drag the wheel';
+  if (tutorEl.dataset.step !== String(step)) {
+    tutorEl.dataset.step = String(step);
+    tutorEl.innerHTML = `<span class="bubble">${txt}</span>`
+      + (step === 1 ? '<svg viewBox="0 0 20 40" aria-hidden="true">'
+        + '<path d="M10 2 V36 M3 28 L10 37 L17 28"/></svg>' : '');
+  }
+  const m = (N - 1) / 2; const at = step === 2 && pivot ? pivot : { r: m, c: m };
+  tutorEl.style.left = `${ox + at.c * CELL}px`;
+  // the tip ends just above the wheel's ring (ring radius = 1 cell)
+  tutorEl.style.bottom = `${H - (oy + at.r * CELL - CELL * 1.25)}px`;
+  tutorEl.style.setProperty('--arrow', `${Math.round(CELL * 0.9)}px`);
+  tutorEl.classList.add('on');
+}
 function syncHint() {
-  const want = FIRST_HINT && level && LEARN[0] && level.id === LEARN[0].id
-    && !hasTurned() && !pivot && !trans && !leaving && !resultFor
+  if (!hintReady) return;
+  const lv0 = FIRST_HINT && level && LEARN[0] && level.id === LEARN[0].id
+    && !trans && !leaving && !resultFor
     && !document.body.classList.contains('diving');
+  const fresh = TUTOR_TIPS ? undoStack.length === 0 : !hasTurned();
+  if (TUTOR_TIPS) syncTutor(lv0 && fresh, pivot ? 2 : 1);
+  const want = lv0 && fresh && !pivot;
   if (!want) {
     if (hintEl) { const h = hintEl; hintEl = null; h.classList.remove('on');
       setTimeout(() => h.remove(), 600); }
@@ -1557,6 +1589,7 @@ function syncHint() {
   hintEl.classList.add('on');
 }
 // call after the board has appeared (the dive hides the hint first)
+hintReady = true;
 function hintSoon(ms) {
   clearTimeout(hintTimer);
   if (FIRST_HINT) hintTimer = setTimeout(syncHint, ms);
@@ -1713,6 +1746,7 @@ function setDigits(el, text) {
 }
 function syncUndo() {
   document.body.classList.toggle('can-undo', undoStack.length > 0);
+  if (FIRST_HINT && TUTOR_TIPS) syncHint();
   const n = undoStack.length;
   const txt = n === 1 ? '1 move' : `${n} moves`;
   if (PAR_UPFRONT && level) {

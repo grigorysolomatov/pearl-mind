@@ -331,6 +331,21 @@
   #wheel-hint .rim { stroke-width: 4; }
   #wheel-hint path { display: none; }
   body.diving #wheel-hint, body.result #wheel-hint { opacity: 0 !important; }
+  /* Tutorial tips (12-11, main.js TUTOR_TIPS): a quiet line above the
+     centre pearl of the Learn level ('Tap here' + arrow, then 'Drag the
+     wheel'). */
+  #tutor { position: fixed; z-index: 4; pointer-events: none;
+    transform: translateX(-50%); display: flex; flex-direction: column;
+    align-items: center; opacity: 0; white-space: nowrap;
+    transition: opacity 500ms cubic-bezier(.33,1,.68,1); color: #fff;
+    font: 700 clamp(17px, 5vw, 26px)/1.1 'Cinzel Decorative', serif; }
+  #tutor.on { opacity: 1; }
+  #tutor svg { width: calc(var(--arrow, 40px) * 0.5);
+    height: var(--arrow, 40px); margin-top: 0.15em; overflow: visible;
+    filter: drop-shadow(0 0 3px rgba(var(--glow, 0, 255, 136), .9)); }
+  #tutor path { fill: none; stroke: #fff; stroke-width: 2.6;
+    stroke-linecap: round; stroke-linejoin: round; }
+  body.diving #tutor, body.result #tutor { opacity: 0 !important; }
   /* Grigory 12-09: no triangles on the wheel for now (delete to restore) */
   #wheel path, #wheel-ghost path { display: none; }
 
@@ -822,6 +837,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=th1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=un2"></script>
+<script type="module" src="src/pearls/main.js?v=tu2"></script>
 </body>
 </html>
