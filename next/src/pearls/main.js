@@ -10,7 +10,7 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx2';
 import { glowColor, CYCLE } from './hue.js?v=th1';
-import * as LV from './levels.js?v=lv26';
+import * as LV from './levels.js?v=lv27';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
@@ -650,7 +650,11 @@ let fly = null; // { t0, dir, items: [{ cx, cy, r, c, v, delay }] }
 let trans = 0; // a morph transition runs (+1 in, -1 out): input blocked
 const morphMode = () => LEVEL_TRANSITION === 'morph' && !!window.tunnelBalls;
 // way back rebuilds the tunnel from the board (also after a dive)
-const morphOut = () => LEVEL_TRANSITION !== 'dive' && !!window.tunnelBalls;
+// RETURN_FLIGHT (12-11): false = Back from a level fades to dark, then the
+// tunnel fades in as it was (textures/orientation of the landing balls were
+// wrong); true restores the balls' flight into the tunnel (rebuildOut/flyOut).
+const RETURN_FLIGHT = false;
+const morphOut = () => RETURN_FLIGHT && LEVEL_TRANSITION !== 'dive' && !!window.tunnelBalls;
 let pendingClose = false; // Back during the way in: close after it
 let hidden = null; // tunnel cells lent to the board: [[cx, cy], ...]
 const eio3 = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
@@ -1825,7 +1829,7 @@ var tutorEl = null; var hintReady = false;
 // with the turn direction. The guide follows the moves made so far; a
 // move off the path drops it quietly (Undo back onto it resumes).
 // [] = off. Line keeps its own hint (first Learn level).
-const GUIDED_LEVELS = ['t-l'];
+const GUIDED_LEVELS = ['sleepy-awake-3', 't-l']; // 12-11: + 2-move smiley
 // Where the guide stands now: { at: {r,c}, step: 1|2, key, txt } or null.
 function guideState() {
   if (!level) return null;
