@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister: title looks</title>
+<style>
+@font-face { font-family: 'Cinzel Decorative'; font-weight: 700;
+  font-display: block;
+  src: url(fonts/cinzel-decorative-700-latin.woff2) format('woff2'); }
+:root { --g: 255, 168, 72; --cream: 240, 226, 196; }
+body { margin: 0; background: #000; color: #ddd;
+  font: 15px/1.4 system-ui, sans-serif; }
+header { padding: 18px 20px 4px; max-width: 1200px; margin: auto; }
+h1 { font-size: 20px; margin: 0 0 4px; color: #fff; }
+header p { margin: 0; opacity: .7; }
+main { display: grid; gap: 18px; padding: 18px 20px 40px; max-width: 1200px;
+  margin: auto; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+figure { margin: 0; }
+.stage { position: relative; height: 250px; border-radius: 10px;
+  overflow: hidden; background: url(title-bg.jpg) center / cover;
+  display: flex; align-items: center; justify-content: center; }
+.stage::before { content: ''; position: absolute; inset: 0;
+  background: rgba(0,0,0,.25); }
+.t { position: relative; margin: 0; text-align: center; color: #fff;
+  font: 700 64px/1 'Cinzel Decorative', serif; white-space: nowrap; }
+.t span { display: inline-block; }
+figcaption { padding: 8px 2px 0; }
+figcaption b { color: #fff; font-size: 17px; margin-right: 6px; }
+figcaption i { display: block; font-style: normal; opacity: .65;
+  font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .t, .t span { animation: none !important; } }
+
+/* 1 Now, minus the flash: the steady amber glow */
+.v1 { text-shadow: 0 0 .05em rgb(var(--g)), 0 0 .12em rgb(var(--g)),
+  0 0 .25em rgb(var(--g)), 0 0 .45em rgba(var(--g), .8); }
+
+/* 2 Breathing glow: the glow slowly swells and settles, every 7 s */
+@keyframes breathe { 0%,100% { text-shadow: 0 0 .04em rgba(var(--g),.7),
+  0 0 .14em rgba(var(--g),.35); } 50% { text-shadow: 0 0 .05em rgba(var(--g),.9),
+  0 0 .22em rgba(var(--g),.6), 0 0 .4em rgba(var(--g),.25); } }
+.v2 { animation: breathe 7s ease-in-out infinite; }
+
+/* 3 Quiet shadow: no glow, a soft dark shadow; the title floats slowly */
+@keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.v3 { color: rgb(var(--cream)); text-shadow: 0 3px 8px rgba(0,0,0,.85),
+  0 1px 2px rgba(0,0,0,.9); animation: float 9s ease-in-out infinite; }
+
+/* 4 Maple letters: the letters filled with light wood grain that drifts */
+@keyframes grain { to { background-position: 400px 0, 0 0; } }
+.v4 { color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: repeating-linear-gradient(100deg,
+      rgba(120,80,40,.0) 0 7px, rgba(120,80,40,.35) 8px, rgba(120,80,40,0) 10px 15px),
+    linear-gradient(180deg, #f6ead0, #d9c299);
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.8));
+  animation: grain 40s linear infinite; }
+
+/* 5 Letter wave: letters rise a little in turn, a slow ripple */
+@keyframes bob { 0%,70%,100% { transform: translateY(0); } 35% { transform: translateY(-7px); } }
+.v5 { text-shadow: 0 0 .1em rgba(var(--g),.55), 0 2px 6px rgba(0,0,0,.8); }
+.v5 span { animation: bob 6s ease-in-out infinite; }
+
+/* 6 Ember drift: a warm amber tone drifts slowly through the cream */
+@keyframes ember { to { background-position: -300% 0; } }
+.v6 { color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, rgb(var(--cream)) 0%, #ffc47a 20%,
+    rgb(var(--cream)) 40%, rgb(var(--cream)) 100%);
+  background-size: 300% 100%; filter: drop-shadow(0 2px 5px rgba(0,0,0,.85));
+  animation: ember 14s linear infinite; }
+
+/* 7 Carved: pressed into the screen, lit from above, static */
+.v7 { color: #2a160a; text-shadow: 0 1px 0 rgba(255,220,170,.55),
+  0 -1px 0 rgba(0,0,0,.9), 0 0 14px rgba(var(--g),.35); }
+
+/* 8 Twist: one letter at a time makes a quarter turn, like a block */
+@keyframes twist { 0%,88%,100% { transform: rotate(0); } 94% { transform: rotate(90deg); } 94.01% { transform: rotate(-90deg); } }
+@keyframes twist2 { 0%,90% { transform: rotate(0); } 96%,100% { transform: rotate(360deg); } }
+.v8 { text-shadow: 0 0 .1em rgba(var(--g),.5), 0 2px 6px rgba(0,0,0,.8); }
+.v8 span { animation: twist2 22s cubic-bezier(.65,0,.35,1) infinite; }
+
+/* 9 Sun around: the shadow moves as if the light circles the title */
+@keyframes orbit { 0% { text-shadow: 4px 4px 8px rgba(0,0,0,.9), 0 0 .12em rgba(var(--g),.4); }
+  25% { text-shadow: -4px 4px 8px rgba(0,0,0,.9), 0 0 .12em rgba(var(--g),.4); }
+  50% { text-shadow: -4px -4px 8px rgba(0,0,0,.9), 0 0 .12em rgba(var(--g),.4); }
+  75% { text-shadow: 4px -4px 8px rgba(0,0,0,.9), 0 0 .12em rgba(var(--g),.4); }
+  100% { text-shadow: 4px 4px 8px rgba(0,0,0,.9), 0 0 .12em rgba(var(--g),.4); } }
+.v9 { color: rgb(var(--cream)); animation: orbit 16s linear infinite; }
+
+/* 10 Outline fill: thin cream outline; the fill fades in and out slowly */
+@keyframes fill { 0%,100% { color: rgba(var(--cream), .15); } 50% { color: rgba(var(--cream), .95); } }
+.v10 { -webkit-text-stroke: 1.5px rgb(var(--cream));
+  text-shadow: 0 2px 6px rgba(0,0,0,.7); animation: fill 10s ease-in-out infinite; }
+
+/* 11 Letter glow walk: a soft glow passes from letter to letter */
+@keyframes lit { 0%,100% { text-shadow: 0 2px 6px rgba(0,0,0,.8); }
+  12% { text-shadow: 0 0 .12em rgba(var(--g),.8), 0 0 .3em rgba(var(--g),.35); } 24% { text-shadow: 0 2px 6px rgba(0,0,0,.8); } }
+.v11 { color: rgb(var(--cream)); }
+.v11 span { animation: lit 9s ease-in-out infinite; }
+
+/* 12 Walnut and maple: words in the two woods, a gentle sway */
+@keyframes sway { 0%,100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+.v12 { animation: sway 11s ease-in-out infinite;
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
+.v12 .w1 { color: #a5683c; } .v12 .w2 { color: rgb(var(--cream)); }
+</style></head><body>
+<header><h1>Ball Twister: 12 title looks</h1>
+<p>All live, over the wooden tunnel. None flashes white or purple. Tell me the numbers you like. The purple shimmer is already off in the game.</p></header>
+<main id="m"></main>
+<script>
+const V = [
+  ['Steady glow', 'today\'s title, just without the shimmer; still'],
+  ['Breathing glow', 'the amber glow swells and settles every 7 s'],
+  ['Quiet shadow', 'no glow, cream letters, a soft dark shadow, a slow float'],
+  ['Maple letters', 'light wood grain inside the letters, drifting very slowly'],
+  ['Letter wave', 'letters rise a little in turn, a slow ripple'],
+  ['Ember drift', 'a warm amber tone drifts slowly through the cream letters'],
+  ['Carved', 'dark letters pressed into the screen, lit from above; still'],
+  ['Twist', 'now and then one letter makes a full turn, like a block'],
+  ['Sun around', 'the shadow moves as if the light circles the title'],
+  ['Outline fill', 'thin cream outline, the fill fades in and out over 10 s'],
+  ['Glow walk', 'a soft glow passes from letter to letter'],
+  ['Walnut and maple', 'Ball in walnut, Twister in maple, a gentle sway'],
+];
+const m = document.getElementById('m');
+V.forEach(([n, d], i) => {
+  const k = i + 1; const f = document.createElement('figure');
+  const words = ['Ball', 'Twister'];
+  let html = '';
+  if ([5, 8, 11].includes(k)) {
+    let j = 0;
+    html = words.map((w) => [...w].map((ch) => {
+      const delay = k === 5 ? j * 0.25 : k === 8 ? j * 2.1 : j * 0.7; j++;
+      return `<span style="animation-delay:${delay}s">${ch}</span>`;
+    }).join('')).join('<br>');
+  } else if (k === 12) html = '<span class="w1">Ball</span><br><span class="w2">Twister</span>';
+  else html = 'Ball<br>Twister';
+  f.innerHTML = `<div class="stage"><p class="t v${k}">${html}</p></div>
+    <figcaption><b>${k}</b>${n}<i>${d}</i></figcaption>`;
+  m.append(f);
+});
+</script>
+</body></html>
