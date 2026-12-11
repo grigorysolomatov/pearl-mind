@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister fireworks</title>
+<style>
+  body { margin: 0; background: #000; color: #ddd;
+    font: 14px/1.35 system-ui, sans-serif; padding: 12px; }
+  h1 { font-weight: 500; color: #fff; font-size: 19px; margin: 0 0 4px; }
+  p.lead { color: #999; margin: 0 0 10px; max-width: 62em; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    margin: 0 0 12px; }
+  button { font: inherit; color: #ddd; background: #1a1410;
+    border: 1px solid #3a2c22; border-radius: 6px; padding: 4px 9px;
+    cursor: pointer; }
+  button.on { background: #ff0088; border-color: #ff0088; color: #fff; }
+  main { display: grid; gap: 12px; grid-template-columns: repeat(3, 1fr);
+    max-width: 900px; }
+  figure { margin: 0; min-width: 0; }
+  .stage { position: relative; width: 100%; aspect-ratio: 412 / 860;
+    background: #000 url(backdrop.jpg) center / cover no-repeat;
+    border-radius: 8px; overflow: hidden; cursor: pointer; }
+  .stage canvas { position: absolute; inset: 0; width: 100%;
+    height: 100%; }
+  figcaption { margin-top: 6px; color: #aaa; font-size: 13px; }
+  figcaption b { color: #ff0088; margin-right: 3px; }
+  figcaption .nm { color: #fff; }
+  figcaption .cost { color: #888; display: block; font-size: 12px; }
+  figcaption .sc { color: #8a7d70; display: block; font-size: 12px; }
+  .tiers { display: flex; gap: 3px; margin-top: 4px; }
+  .tiers button { padding: 2px 6px; font-size: 12px; }
+  #big { position: fixed; inset: 0; background: rgba(0,0,0,.97);
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; z-index: 5; }
+  #big.on { display: flex; }
+  #big .stage { width: min(412px, 92vw, calc(80vh * 412 / 860)); }
+  #big .cap { color: #ccc; margin-top: 8px; text-align: center; }
+  @media (max-width: 560px) {
+    body { padding: 8px; } main { gap: 8px; }
+    figcaption .sc, figcaption .desc { display: none; }
+    .tiers button { padding: 2px 5px; font-size: 11px; }
+    .tiers .lg { display: none; }
+  }
+</style></head>
+<body>
+<h1>Fireworks for a solved level</h1>
+<p class="lead">Nine original firework shaders over a real solved board
+(dark wood, Chevron). Each plays once after the white-ball glow pulse
+peaks, then loops here. Pick a medal per tile, or all at once: Bronze is
+modest, Diamond is the full show. Tap a tile to see it large. Cost =
+GPU ms per frame at 412x860 on the laptop's Radeon 860M (average over
+the burst / worst frame). Answer by number.</p>
+<div class="bar">
+  <span>All tiles:</span>
+  <button data-all="0">Bronze</button><button data-all="1">Silver</button>
+  <button data-all="2">Gold</button><button data-all="3">Diamond</button>
+  <button id="replay">Replay</button>
+  <button id="pulse" class="on">Glow pulse</button>
+</div>
+<main id="grid"></main>
+<div id="big"><div class="stage" id="bigstage"></div>
+  <div class="cap" id="bigcap"></div>
+  <div class="tiers" id="bigtiers"></div></div>
+<p class="lead" style="margin-top:14px">Inspired by BigWings' Shadertoy
+"Fireworks" (2015, CC BY-NC-SA 3.0, not usable in the game); all nine
+shaders here are our own code. Nothing here is wired into the game yet.</p>
+<script type="module">
+import { HEAD, VARIANTS } from './shaders.js?v=fw1';
+const COST = await fetch('cost.json?v=fw1').then(r => r.ok ? r.json() : {})
+  .catch(() => ({}));
+const TIERS = ['Bronze', 'Silver', 'Gold', 'Diamond'];
+const LOOP = [2.5, 2.9, 3.3, 3.8]; // seconds per loop incl. pre-roll
+const PRE = 0.45; // fireworks start as the glow pulse peaks
+// solved board geometry of backdrop.jpg (412x860 CSS px)
+const OX = 61.82, OY = 306.70, CELLPX = 48.06;
+const WHITE = [[1, 3], [2, 2], [2, 4], [3, 1], [3, 5]];
+const P = ([r, c]) => [(OX + c * CELLPX - 206) / 412,
+  (430 - (OY + r * CELLPX)) / 412];
+const PICS = WHITE.map(P), BC = P([3, 3]), CL = CELLPX / 412;
+window.errs = [];
+const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
+function makeGL(canvas, glsl) {
+  const gl = canvas.getContext('webgl2', { premultipliedAlpha: true,
+    alpha: true, antialias: false, preserveDrawingBuffer: true });
+  if (!gl) { window.errs.push('no webgl2'); return null; }
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s);
+    gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS))
+      window.errs.push(gl.getShaderInfoLog(o)); return o; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, HEAD + glsl));
+  gl.linkProgram(pr);
+  const ok = gl.getProgramParameter(pr, gl.LINK_STATUS);
+  if (!ok) window.errs.push(gl.getProgramInfoLog(pr));
+  gl.useProgram(pr);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]),
+    gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT,
+    false, 0, 0);
+  const U = n => gl.getUniformLocation(pr, n);
+  const u = { R: U('R'), T: U('T'), TIER: U('TIER'), SEED: U('SEED') };
+  gl.uniform2fv(U('PIC'), PICS.flat().concat(new Array(16 - 10).fill(0)));
+  gl.uniform1i(U('PICN'), PICS.length);
+  gl.uniform2f(U('BC'), BC[0], BC[1]); gl.uniform1f(U('CL'), CL);
+  return { gl, u, ok,
+    draw(T, tier, seed) { const w = canvas.width, h = canvas.height;
+      gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(u.R, w, h); gl.uniform1f(u.T, T);
+      gl.uniform1i(u.TIER, tier); gl.uniform1f(u.SEED, seed);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); } };
+}
+// the game's white-ball glow pulse (drawPictureGlow envelope, wood theme)
+function pulseK(s) { const u = Math.min(1, Math.max(0, s / 1.5)), up = .3;
+  return s < 0 ? 0 : u < up ? 1 - (1 - u / up) ** 3
+    : .45 + .55 * (.5 + .5 * Math.cos(Math.PI * (u - up) / (1 - up))); }
+function drawPulse(cv, s, on) {
+  const g = cv.getContext('2d'), w = cv.width, h = cv.height;
+  g.clearRect(0, 0, w, h); if (!on) return;
+  const k = pulseK(s) * .7; if (k < .01) return; const sc = w / 412;
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = k;
+  for (const [r, c] of WHITE) {
+    const x = (OX + c * CELLPX) * sc, y = (OY + r * CELLPX) * sc,
+      R = CELLPX * 1.2 * sc, gr = g.createRadialGradient(x, y, 0, x, y, R);
+    gr.addColorStop(0, 'rgba(255,246,226,.95)');
+    gr.addColorStop(.22, 'rgba(255,200,130,.7)');
+    gr.addColorStop(.5, 'rgba(220,130,50,.3)');
+    gr.addColorStop(1, 'rgba(220,130,50,0)');
+    g.fillStyle = gr; g.fillRect(x - R, y - R, 2 * R, 2 * R); }
+}
+const tiles = []; let pulseOn = true;
+const grid = document.getElementById('grid');
+function costText(i, t) {
+  const c = COST[i]; if (!c) return 'cost: not measured';
+  const m = c[t], d = c[3];
+  return `GPU ${TIERS[t]} ${m[0].toFixed(2)} / ${m[1].toFixed(2)} ms` +
+    (t === 3 ? '' : `, Diamond ${d[0].toFixed(2)} / ${d[1].toFixed(2)} ms`);
+}
+function makeTile(i, host, big) {
+  const st = document.createElement('div'); st.className = 'stage';
+  const pc = document.createElement('canvas'), fc = document.createElement('canvas');
+  st.append(pc, fc); host.prepend(st);
+  const t = { i, st, pc, fc, tier: 3, t0: performance.now(), big,
+    seed: i * 3.7 + 1, R: makeGL(fc, VARIANTS[i].glsl) };
+  return t;
+}
+const ONLY = new URLSearchParams(location.search).has('big');
+VARIANTS.forEach((v, i) => {
+  if (ONLY) { tiles.push({ i, fig: document.createElement('figure'),
+    st: document.createElement('div'), tier: 3 }); return; }
+  const fig = document.createElement('figure');
+  fig.innerHTML = `<figcaption><b>${i + 1}</b> <span class="nm">${v.name}</span>
+    <span class="desc"> &ndash; ${v.desc}</span>
+    <span class="sc">Scales: ${v.scale}</span>
+    <span class="cost"></span>
+    <span class="tiers">${TIERS.map((n, k) =>
+      `<button data-t="${k}">${n[0]}<span class="lg">${n.slice(1)}</span></button>`).join('')}</span>
+    </figcaption>`;
+  grid.append(fig);
+  const t = makeTile(i, fig, false); t.fig = fig; tiles.push(t);
+  fig.querySelectorAll('[data-t]').forEach(b => b.onclick = () => setTier(t, +b.dataset.t));
+  t.st.onclick = () => openBig(i);
+});
+let bigT = null;
+const big = document.getElementById('big');
+function openBig(i) {
+  if (bigT) { bigT.R.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+  const host = document.getElementById('bigstage'); host.replaceWith(Object.assign(
+    document.createElement('div'), { id: 'bigstage' }));
+  const wrap = document.getElementById('bigstage');
+  bigT = makeTile(i, wrap, true); bigT.st.style.width = '100%';
+  bigT.tier = tiles[i].tier; wrap.className = '';
+  wrap.style.width = 'min(412px, 92vw, calc(80vh * 412 / 860))';
+  document.getElementById('bigcap').innerHTML =
+    `<b style="color:#ff0088">${i + 1}</b> ${VARIANTS[i].name}: ${VARIANTS[i].desc}<br>` +
+    `<span id="bigcost"></span>`;
+  const bt = document.getElementById('bigtiers');
+  bt.innerHTML = TIERS.map((n, k) => `<button data-t="${k}">${n}</button>`).join('') +
+    '<button id="bigclose">Close</button>';
+  bt.querySelectorAll('[data-t]').forEach(b => b.onclick = e => {
+    e.stopPropagation(); setTier(bigT, +b.dataset.t); });
+  document.getElementById('bigclose').onclick = () => big.classList.remove('on');
+  big.classList.add('on'); setTier(bigT, bigT.tier);
+  big.onclick = e => { if (e.target === big) big.classList.remove('on'); };
+}
+function setTier(t, k) {
+  t.tier = k; t.t0 = performance.now(); t.seed += 1.31;
+  const root = t.big ? document.getElementById('bigtiers') : t.fig;
+  root.querySelectorAll('[data-t]').forEach(b =>
+    b.classList.toggle('on', +b.dataset.t === k));
+  const ct = t.big ? document.getElementById('bigcost') : t.fig.querySelector('.cost');
+  if (ct) ct.textContent = costText(t.i, k);
+}
+document.querySelectorAll('[data-all]').forEach(b => b.onclick = () => {
+  const now = performance.now();
+  tiles.forEach(t => { setTier(t, +b.dataset.all); t.t0 = now; });
+  document.querySelectorAll('[data-all]').forEach(x =>
+    x.classList.toggle('on', x === b)); });
+document.getElementById('replay').onclick = () => {
+  const now = performance.now(); tiles.forEach(t => t.t0 = now);
+  if (bigT) bigT.t0 = now; };
+document.getElementById('pulse').onclick = e => {
+  pulseOn = !pulseOn; e.target.classList.toggle('on', pulseOn); };
+tiles.forEach(t => setTier(t, 3));
+document.querySelector('[data-all="3"]').classList.add('on');
+// fixed clock for screenshots: ?t=1.2 freezes every tile at T=1.2 s
+const QS = new URLSearchParams(location.search);
+const FREEZE = QS.has('t') ? +QS.get('t') : null;
+if (QS.has('tier')) tiles.forEach(t => setTier(t, +QS.get('tier')));
+if (QS.has('big')) openBig(+QS.get('big'));
+function size(t) {
+  const r = t.st.getBoundingClientRect(), d = Math.min(devicePixelRatio, 2);
+  const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+  for (const c of [t.pc, t.fc]) if (c.width !== w || c.height !== h) {
+    c.width = w; c.height = h; }
+}
+function frame(now) {
+  for (const t of bigT && big.classList.contains('on') ? [...tiles, bigT] : tiles) {
+    if (!t.R) continue; size(t);
+    const loop = LOOP[t.tier];
+    const s = FREEZE !== null ? FREEZE + PRE
+      : ((now - t.t0) / 1000) % loop;
+    drawPulse(t.pc, s, pulseOn);
+    t.R.draw(s - PRE, t.tier, t.seed);
+  }
+  requestAnimationFrame(frame);
+}
+window.galleryOk = () => tiles.map(t => !!(t.R && t.R.ok));
+requestAnimationFrame(frame);
+// ?bench=1: GPU ms per frame at 412x860, every variant x tier, sweeping
+// T over the burst; results in window.BENCH = {i: [[avg, max] x 4]}
+if (QS.has('bench')) {
+  window.BENCH = null;
+  (async () => {
+    const cv = document.createElement('canvas'); cv.width = 412; cv.height = 860;
+    const out = {};
+    for (let i = 0; i < VARIANTS.length; i++) {
+      const c2 = document.createElement('canvas'); c2.width = 412; c2.height = 860;
+      const R = makeGL(c2, VARIANTS[i].glsl); const gl = R.gl;
+      const px = new Uint8Array(4);
+      out[i] = [];
+      // synchronous batches: 8 draws + a 1-pixel readPixels sync, best of 3
+      R.draw(0.5, 3, 1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      for (let k = 0; k < 4; k++) {
+        const ts = [];
+        for (let s = 0; s < 24; s++) {
+          const T = (s + .5) / 24 * (LOOP[k] - PRE); let best = 1e9;
+          for (let rep = 0; rep < 3; rep++) {
+            const a = performance.now();
+            for (let n = 0; n < 8; n++) R.draw(T, k, 1);
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+            best = Math.min(best, (performance.now() - a) / 8);
+          }
+          ts.push(best); window.BENCHN = (window.BENCHN || 0) + 1;
+        }
+        out[i].push([ts.reduce((x, y) => x + y) / ts.length, Math.max(...ts)]);
+      }
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    window.BENCH = out;
+  })();
+}
+</script>
+</body></html>
