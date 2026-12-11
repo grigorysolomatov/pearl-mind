@@ -261,7 +261,7 @@ let ocean = OCEAN_STUB; // started below COLOR_RIPPLES when it is true
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=b3d1')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=md1')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -2432,6 +2432,15 @@ function labelFly(from, to) {
     }
     el.append(k); return { k, a: r };
   });
+  // 12-11 MEDAL_FLIES: the medal rides with the arrow: out of a list
+  // pair it fades while flying (the header shows none); into a list
+  // pair (Back) it fades in, so nothing pops at the hand-off.
+  let medalK = null, medalIn = false;
+  {
+    const mf = from.querySelector('.lmedal'), mt = to.querySelector('.lmedal');
+    const m = mf || mt;
+    if (m) { medalK = m.cloneNode(true); medalIn = !mf; parts[1].k.append(medalK); }
+  }
   document.body.append(el);
   to.style.visibility = 'hidden';
   const t0 = performance.now();
@@ -2447,6 +2456,7 @@ function labelFly(from, to) {
       const sy = (a.height + (b.height - a.height) * e) / a.height;
       k.style.transform = `translate(${x}px, ${y}px) scale(${sx}, ${sy})`;
     });
+    if (medalK) medalK.style.opacity = medalIn ? e : 1 - e;
     if ((u >= 1 && seenOpacity(to) > 0.98) || now - t0 > 9000) { endFlyer(); return; }
     flyer.raf = requestAnimationFrame(step);
   };
