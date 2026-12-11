@@ -20,8 +20,10 @@ export const GLOSS = 0.5;
 // (boardgl.js) and in the tunnel (tunnelbg.js); false = the earlier
 // grain (flat on the board, GRAIN3D extruded in the tunnel). ?balls=flat
 // turns it off for one visit, to compare.
-export const BALLS3D = true
-  && new URLSearchParams(location.search).get('balls') !== 'flat';
+// 12-11: Grigory: off; balls turn about their own centre (axis toward
+// the camera). ?balls=3d shows the experiment for one visit.
+export const BALLS3D = false
+  || new URLSearchParams(location.search).get('balls') === '3d';
 export const BALL_GLSL = `
 float hs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);

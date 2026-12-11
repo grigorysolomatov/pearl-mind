@@ -45,7 +45,9 @@ const TUNNEL_WOOD_WALL = true;
 // grain rolls over the ball and a quarter-turned ball shows the rings'
 // end face. Lighting stays fixed. false: the flat-turning grain as before;
 // ?grain=flat does that for one visit.
-const GRAIN3D = !/[?&]grain=flat/.test(location.search);
+// 12-11: Grigory: off; grain spins about each ball's centre (axis toward
+// the camera). ?grain=3d shows the experiment for one visit.
+const GRAIN3D = /[?&]grain=3d/.test(location.search);
 const WALL_STAVE = 3;   // stave width in cells (N / WALL_STAVE staves)
 const WALL_PLANK = 16;  // plank length along depth, in cells
 // Themes 12-11: tunnel pearl colours from src/pearls/themes.js (0..1);
