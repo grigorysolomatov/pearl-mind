@@ -47,7 +47,8 @@ vec4 colour(vec2 cell) {
   // which split the seam pearl in half on some GPUs (fix 12-09 v2)
   uint k = texelFetch(cols, ivec2((ic.x + 64 * n) % n, ic.y & 63), 0).r;
   if (k == 255u) return vec4(0.);  // hidden: drawn by the game canvas
-  float vr = float(k >> 2u); k = k & 3u;
+  // bits 2..5 grain variant, 6..7 its quarter turns (12-11)
+  float vr = float((k >> 2u) & 15u) + 16. * float(k >> 6u); k = k & 3u;
   if (pal < .5) return vec4(k == 0u ? vec3(1., .93, 1.) * .9 : PU * .55, vr);
   return vec4(k == 0u ? PU : (k == 1u ? LA * .8 : PK), vr);
 }
@@ -55,23 +56,30 @@ float hs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
   return mix(mix(hs(i), hs(i + vec2(1., 0.)), u.x),
     mix(hs(i + vec2(0., 1.)), hs(i + vec2(1., 1.)), u.x), u.y); }
-// same grain as main.js woodGrain(), seeded by the pearl's variant
+// same grain as main.js woodGrain()/grainParams(), seeded per pearl
+float gh(float seed, float k) { return fract(sin(seed * 12.9898 + k * 78.233) * 43758.5453); }
 float wood(vec2 s, float seed, bool light) {
-  vec2 P0 = s / .44; float an = seed * 2.39996;
+  vec2 P0 = s / .44; float an = gh(seed, 1.) * 6.2832;
   float ca = cos(an), sa = sin(an);
   vec2 P = vec2(ca * P0.x - sa * P0.y, sa * P0.x + ca * P0.y);
-  float o = seed * 17.3; float fq = 11. + mod(seed, 4.) * 1.6;
-  float w = vn(P * 2.2 + vec2(o, 0.)) * .35 + vn(P * 7. + vec2(0., o)) * .08;
-  float d = length(vec2(P.x + 2.6 + mod(seed, 3.) * .5, (P.y + .4) * 3.2)) + w;
+  float cd = .9 + 3. * gh(seed, 2.), st = 1. + 2.5 * gh(seed, 3.);
+  float fq = 8. + 10. * gh(seed, 4.), wob = .2 + .4 * gh(seed, 5.);
+  float tone = .92 + .16 * gh(seed, 6.), o = gh(seed, 7.) * 50.;
+  float cy = (gh(seed, 8.) - .5) * 1.5;
+  float w = vn(P * 2.2 + vec2(o, 0.)) * wob + vn(P * 7. + vec2(0., o)) * .08;
+  float d = length(vec2(P.x + cd, (P.y + cy) * st)) + w;
   float ring = .5 + .5 * sin(d * fq + o); float late = ring * ring * ring;
   float fl = vn(vec2(P.x * 30. + o, P.y * 4.)) * .12;
-  float m = 1. - (light ? .17 : .3) * late - fl * (light ? .6 : 1.);
-  return m * (1.06 - .12 * length(P0 + .35) / 1.4);
+  return tone * (1. - (light ? .17 : .3) * late - fl * (light ? .6 : 1.));
 }
+// Sphere shading (12-11 experiment): light from the screen's top left,
+// in the pearl's own cell axes (LS, set per pixel in main)
+#define SHADE
+vec2 LS;
 // a round pearl in its cell; its glow fades to nothing at the cell edge,
 // so a turning cell never shows a square
 float FW;  // one screen pixel in grid units, computed once per pixel
-vec3 orb(vec2 s, vec4 c4) {
+vec3 orb(vec2 s, vec4 c4, float ta) {
   vec3 c = c4.rgb;
 #ifdef FLAT
   // flat discs like the board and thumbnails (12-10): solid fill,
@@ -81,12 +89,27 @@ vec3 orb(vec2 s, vec4 c4) {
   bool light = c.g > .5;
   vec3 f = light ? ${v3(TLT)} : ${v3(TDK)}; // 12-10: livelier purple (was .29,.082,.455)
   float halo = light ? exp(-max(d, 0.) * 30.) * smoothstep(.06, .0, d) * .35 : 0.;
+  vec3 f0 = f;
+  // ta: the block's turn now; sl = the pearl's offset in unturned axes
+  float cn = cos(ta), sn = sin(ta);
+  vec2 sl = vec2(cn * s.x + sn * s.y, -sn * s.x + cn * s.y);
 #ifdef WOOD
+  // the grain turns with the pearl: its stored quarter turns (in c4.a)
+  // plus the block's turn now (s is already turned by ta)
+  float qa = floor(c4.a / 16.) * 1.5707963; float cq = cos(qa), sq = sin(qa);
+  vec2 sg = vec2(cq * s.x - sq * s.y, sq * s.x + cq * s.y);
   // grain only where a pearl is big enough to show it (FW: grid units
   // per pixel; radius .44)
-  f *= mix(1., wood(s, c4.a + 1., light), .6 * smoothstep(.07, .025, FW)); // .6: subtler behind the menu
+  f *= mix(1., wood(sg, mod(c4.a, 16.) + 1., light), .6 * smoothstep(.07, .025, FW)); // .6: subtler behind the menu
 #endif
-  return (f * fill + f * halo * (1. - fill)) * FLAT_DIM;
+#ifdef SHADE
+  vec2 q = sl / .44; float z = sqrt(max(0., 1. - dot(q, q)));
+  vec3 L3 = normalize(vec3(LS * .75, .66));
+  float dif = max(dot(vec3(q, z), L3), 0.);
+  float spc = pow(max(dot(vec3(q, z), normalize(L3 + vec3(0., 0., 1.))), 0.), 30.);
+  f = f * (.62 + .38 * dif) * (.85 + .15 * z) + .22 * spc;
+#endif
+  return (f * fill + f0 * halo * (1. - fill)) * FLAT_DIM;
 #else
   float d = length(s) - .36; float fw = FW;
   float fill = smoothstep(fw, -fw, d);
@@ -102,6 +125,9 @@ void main() {
   FW = N / (TAU * max(r, 1e-3)) * 2. / R.y;
   // log-polar: round pearls stay round at every depth
   vec2 w = vec2(atan(p.y, p.x) / TAU * N, log(r + 1e-4) * N / TAU + trav);
+  { // the screen's top-left light in this pixel's cell axes
+    vec2 Ls = normalize(vec2(-.6, .8)); Ls = vec2(cr * Ls.x - sr * Ls.y, sr * Ls.x + cr * Ls.y);
+    vec2 rd = p / max(r, 1e-4); LS = vec2(dot(Ls, vec2(-rd.y, rd.x)), dot(Ls, rd)); }
   vec3 col = vec3(0.);
   vec2 cell = floor(w + .5);
   bool moving = false;
@@ -114,9 +140,9 @@ void main() {
     vec2 qr = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
     vec2 cc = floor(qr + .5);
     if (max(abs(cc.x), abs(cc.y)) < 1.5)
-      col = max(col, orb(qr - cc, colour(tw[k].xy + cc)) * (1. + hl * tw[k].w));
+      col = max(col, orb(qr - cc, colour(tw[k].xy + cc), a) * (1. + hl * tw[k].w));
   }
-  if (!moving) col = max(col, orb(w - cell, colour(cell)));
+  if (!moving) col = max(col, orb(w - cell, colour(cell), 0.));
   col *= smoothstep(0., .45, r) * gain;
   o = vec4(min(col, 1.), 1.);
 }`;
@@ -124,6 +150,10 @@ const eio = (x) => { x = Math.min(1, Math.max(0, x));
   return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2; };
 
 const mod = (a, n) => ((a % n) + n) % n;
+// random grain variant (bits 2..5, < 15 so 255 stays 'hidden') and
+// quarter turns (bits 6..7)
+const woodBits = () => (Math.floor(Math.random() * 15) << 2)
+  | (Math.floor(Math.random() * 4) << 6);
 const at = (T, x, y) => T.data[mod(y, D) * T.N + mod(x, T.N)];
 const set = (T, x, y, v) => { T.data[mod(y, D) * T.N + mod(x, T.N)] = v; };
 function travAt(o, t) {
@@ -165,7 +195,7 @@ function fillRows(T, trav) {
     T.rowOf[mod(y, D)] = y; T.dirty = true;
     for (let x = 0; x < N; x++) {
       const h = Math.random(); set(T, x, y, (o.pal ? (h < 0.45 ? 0 : h < 0.75 ? 1 : 2) : (h < 0.5 ? 0 : 1))
-        | (TUNNEL_WOOD ? Math.floor(Math.random() * 12) << 2 : 0));
+        | (TUNNEL_WOOD ? woodBits() : 0));
     }
   }
 }
@@ -190,7 +220,9 @@ function frameTurns(T, t, turnS, trav) {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) old.push(at(T, u.x + dx, u.y + dy));
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const sx = c * dx - s * dy; const sy = s * dx + c * dy; // same map as the shader
-      set(T, u.x + dx, u.y + dy, old[(sy + 1) * 3 + (sx + 1)]);
+      const ov = old[(sy + 1) * 3 + (sx + 1)]; // the grain keeps its turn
+      set(T, u.x + dx, u.y + dy, ov === 255 || !TUNNEL_WOOD ? ov
+        : (ov & 63) | ((((ov >> 6) + u.dir) & 3) << 6));
     }
     T.dirty = true; return false;
   });
@@ -417,7 +449,7 @@ export function startTunnelBg() {
   };
   window.tunnelShow = (cells, ks) => {
     cells.forEach(([x, y], i) => set(T, x, y, ks[i]
-      | (TUNNEL_WOOD ? Math.floor(Math.random() * 12) << 2 : 0)));
+      | (TUNNEL_WOOD ? woodBits() : 0)));
     T.dirty = true;
   };
   // Way back after a dive (Grigory 12-09): jump from the dark dive
