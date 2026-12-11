@@ -9,7 +9,7 @@
 const TUNNEL = { N: 24, pal: 0, speed: 0.27, roll: (t) => 0.03 * t,
   P: 2.6, M: 2, turn: 1.3, gain: 0.85, hl: 0.4 };
 const D = 64; // rows kept in the ring buffer
-import { BALL_GLSL } from './ballglsl.js?v=gl1';
+import { BALL_GLSL, GLOSS } from './ballglsl.js?v=gl1';
 const VS = `#version 300 es
 in vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }`;
 // Flat tunnel pearls (Grigory 12-10), matching the board's
@@ -259,17 +259,97 @@ const STILL_FADE_MS = 300;
 // test hook: ?shaderdelay=ms pretends the compile takes that long
 const SHADER_DELAY = +new URLSearchParams(location.search).get('shaderdelay') || 0;
 let started = null;
-// One flat 2D frame of the tunnel, matching the shader's FLAT look at
-// zoom 1 (fill colours times FLAT_DIM, gain and the centre vignette).
+// Wooden still (12-11, Grigory: the first half second showed flat,
+// single-colour balls before the shaded wood appeared): the 2D still
+// paints each ball like ballglsl.js ball(): flat theme disc, wood grain
+// (multiply, strength as the shader's gk), sphere shade from the
+// screen's top-left light (multiply) and the GLOSS highlight. false:
+// flat discs as before (12-10).
+const STILL_WOOD = true;
+const SPR = 64;                  // still sprite size, device px
+const SPR_R = SPR / 2.2;         // ball radius in it (sprites reach 1.1 r)
+// the shader's wood(), same numbers (ballglsl.js; main.js woodGrain())
+const fr = (v) => v - Math.floor(v);
+const hs = (x, y) => fr(Math.sin(x * 127.1 + y * 311.7) * 43758.5);
+function vn(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y); const fx = x - ix, fy = y - iy;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  return (hs(ix, iy) * (1 - u) + hs(ix + 1, iy) * u) * (1 - v)
+    + (hs(ix, iy + 1) * (1 - u) + hs(ix + 1, iy + 1) * u) * v;
+}
+function woodAt(X0, Y0, seed) {   // X0, Y0: -1..1 over the disc
+  const gh = (k) => fr(Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453);
+  const an = gh(1) * 6.2832; const ca = Math.cos(an), sa = Math.sin(an);
+  const X = ca * X0 - sa * Y0, Y = sa * X0 + ca * Y0;
+  const cd = 2.4 + 0.6 * gh(2), st = 3.2, fq = 12, wob = 0.25 + 0.25 * gh(5);
+  const tone = 0.95 + 0.1 * gh(6), o = gh(7) * 50, cy = (gh(8) - 0.5) * 1.2;
+  const w = vn(X * 2.2 + o, Y * 2.2) * wob + vn(X * 7, Y * 7 + o) * 0.08;
+  const d = Math.hypot(X + cd, (Y + cy) * st) + w;
+  const ring = 0.5 + 0.5 * Math.sin(d * fq + o);
+  return [tone, ring * ring * ring, vn(X * 30 + o, Y * 4) * 0.12];
+}
+// grain multiplier as in ballglsl.js wood(), light or dark wood
+const grainOf = ([tone, late, fl], light) =>
+  Math.min(1, tone * (1 - (light ? 0.17 : 0.3) * late - fl * (light ? 0.6 : 1)));
+let stillSpr = null;
+function sprite(fn) {
+  const c = document.createElement('canvas'); c.width = c.height = SPR;
+  const g = c.getContext('2d'); const im = g.createImageData(SPR, SPR);
+  for (let y = 0; y < SPR; y++) for (let x = 0; x < SPR; x++) {
+    const X = (x + 0.5 - SPR / 2) / SPR_R, Y = (y + 0.5 - SPR / 2) / SPR_R;
+    const i = (y * SPR + x) * 4;
+    const v = fn(X, Y, Math.hypot(X, Y), i >> 2); if (!v) continue;
+    im.data[i] = im.data[i + 1] = im.data[i + 2] = 255 * v[0];
+    im.data[i + 3] = 255 * v[1];
+  }
+  g.putImageData(im, 0, 0); return c;
+}
+function stillSprites() {
+  if (stillSpr) return stillSpr;
+  const t0 = performance.now();
+  // grey grain multipliers per variant (seed 1..15) and colour, as discs
+  // reaching 1.1 r (over black outside the ball, short of the
+  // neighbours), so they can turn freely
+  const disc = (f) => (X, Y, d, i) => (d < 1.1 ? [f(X, Y, i), 1] : null);
+  // one wood evaluation per variant feeds both the light and dark sprite
+  const grain = [[null], [null]];
+  for (let k = 1; k < 16; k++) {
+    const raw = [];
+    grain[0].push(sprite(disc((X, Y, i) => grainOf(raw[i] = woodAt(X, Y, k), true))));
+    grain[1].push(sprite(disc((X, Y, i) => grainOf(raw[i], false))));
+  }
+  const L = [-0.45, -0.6, 0.66]; const ln = Math.hypot(...L);
+  const Lx = L[0] / ln, Ly = L[1] / ln, Lz = L[2] / ln;
+  const hn = Math.hypot(Lx, Ly, Lz + 1);
+  const ex = Math.max(30 * GLOSS, 1);
+  const lit = (X, Y, d) => { const q = Math.min(d, 1); const k = d > 1 ? 1 / d : 1;
+    const qx = X * k, qy = Y * k; const z = Math.sqrt(Math.max(0, 1 - q * q));
+    return [qx * Lx + qy * Ly + z * Lz, qx * Lx + qy * Ly + z * (Lz + 1), z]; };
+  const shade = sprite((X, Y, d) => { if (d >= 1.1) return null;
+    const [dif, , z] = lit(X, Y, d);
+    return [(0.62 + 0.38 * Math.max(dif, 0)) * (0.85 + 0.15 * z), 1]; });
+  const hi = sprite((X, Y, d) => { if (d >= 1) return null;
+    const [, h] = lit(X, Y, d);
+    return [1, 0.22 * GLOSS * Math.pow(Math.max(h / hn, 0), ex)]; });
+  stillSpr = { grain, shade, hi };
+  window.tunnelStillSprMs = performance.now() - t0; // build cost probe
+  return stillSpr;
+}
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t); };
+// One 2D frame of the tunnel at zoom 1 (fill colours times FLAT_DIM,
+// gain and the centre vignette per ball), wooden if STILL_WOOD.
 function drawStill(T, g, gain) {
   const { w, h, dpr } = view;
   g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
   if (gain <= 0) return;
   const k = FLAT_DIM * gain;
   const LT = TLT, DK = TDK; // themes 12-11
   const css = (c, v) => `rgb(${c.map((x) => Math.round(255 * Math.min(1,
     x * v))).join(',')})`;
+  const S = STILL_WOOD ? stillSprites() : null;
   const { N } = T;
   const lo = Math.floor(Math.log(0.02) * N / (2 * Math.PI) + T.trav);
   const hi = Math.ceil(Math.log(2.6) * N / (2 * Math.PI) + T.trav);
@@ -277,11 +357,37 @@ function drawStill(T, g, gain) {
     const b0 = ballAt(T, 0, cy);
     if (b0.rad * dpr < 0.3) continue;
     for (let cx = 0; cx < N; cx++) {
-      let c = at(T, cx, cy); if (c === 255) continue; c &= 3;
+      const raw = at(T, cx, cy); if (raw === 255) continue; const c = raw & 3;
       const b = ballAt(T, cx, cy);
-      g.fillStyle = css(c === 0 ? LT : DK, k * b.bright / T.o.gain);
-      g.beginPath();
-      g.arc(b.x * dpr, b.y * dpr, b.rad * dpr, 0, 2 * Math.PI); g.fill();
+      const x = b.x * dpr, y = b.y * dpr, r = b.rad * dpr;
+      const kb = k * b.bright / T.o.gain;
+      g.fillStyle = css(c === 0 ? LT : DK, kb);
+      g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill();
+      if (!S || r < 1) continue;
+      const sz = r * 1.1 * 2; // sprite edge on screen
+      // grain: turns with the cell (screen angle a + roll) and the
+      // pearl's stored quarter turns; strength as the shader's gk
+      const seed = TUNNEL_WOOD ? ((raw >> 2) & 15) + 1 : 0;
+      const gk = 0.6 * sstep(0.07, 0.025, 1 / (b.s * dpr));
+      if (seed && gk > 0.01) {
+        const a = cx / N * 2 * Math.PI - T.roll; const q = (raw >> 6) * Math.PI / 2;
+        g.save(); g.translate(x, y);
+        // sprite axes = the grain's axes (sg); cell axes on the canvas:
+        // tangent (-sin a, -cos a), outward (cos a, -sin a)
+        const tx = -Math.sin(a), ty = -Math.cos(a), rx = Math.cos(a), ry = -Math.sin(a);
+        const cq = Math.cos(q), sq = Math.sin(q);
+        // s = R(-q) sg: s.x = cq u + sq v, s.y = -sq u + cq v
+        g.transform(cq * tx - sq * rx, cq * ty - sq * ry,
+          sq * tx + cq * rx, sq * ty + cq * ry, 0, 0);
+        g.globalCompositeOperation = 'multiply'; g.globalAlpha = gk;
+        g.drawImage(S.grain[c === 0 ? 0 : 1][seed], -sz / 2, -sz / 2, sz, sz);
+        g.restore();
+      }
+      g.globalCompositeOperation = 'multiply'; g.globalAlpha = 1;
+      g.drawImage(S.shade, x - sz / 2, y - sz / 2, sz, sz);
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, kb);
+      g.drawImage(S.hi, x - sz / 2, y - sz / 2, sz, sz);
+      g.globalAlpha = 1;
     }
   }
 }
