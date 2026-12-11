@@ -21,7 +21,7 @@
      old waterfall. -->
 <!-- Colour themes (12-11): sets --glow/--pl/--pd and window.PM_THEME
      before anything paints; src/pearls/themes.js is the one table. -->
-<script src="src/pearls/themes.js?v=th2"></script>
+<script src="src/pearls/themes.js?v=th3"></script>
 <link rel="modulepreload" href="src/pearls/tunnelbg.js?v=gl1">
 <style>
   /* One easing family (12-10): every opacity fade is ease-out cubic,
@@ -793,6 +793,10 @@
   .eq.arrow { display: inline-flex; align-items: center; justify-content: center; }
   .eq.arrow svg { width: 0.72em; height: 0.43em; display: block; overflow: visible; }
   #sub .eq.arrow svg { transform: translateY(0.04em); }
+  /* MEDAL_ABOVE_ARROW (12-11, Grigory: the list medal sat on the arrow):
+     the medal rests just above the arrow box.
+     Delete to restore (top: var(--medal-top, 0%)). */
+  #sub .eq.arrow .lmedal { top: auto; bottom: 100%; }
   /* RESULT_COMPACT (12-11, Grigory: the victory card felt too big):
      smaller pair, medals and buttons, tighter gaps, no glow on the
      pair (as in the lists). Delete this block to restore. */

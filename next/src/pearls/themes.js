@@ -22,6 +22,7 @@
       light: [240, 226, 196], dark: [112, 66, 36],
       tLight: [240, 226, 196], tDark: [138, 84, 46],
       glow: [255, 168, 72],
+      gem: [60, 200, 255], // 12-11 diamond cyan (Grigory); delete = amber
       solve: [[255, 246, 226], [255, 200, 130], [220, 130, 50]],
       bg: [[.10, .05, .02], [.40, .22, .10], [.85, .55, .25]] },
     purple: { name: 'Purple', note: 'the 12-10 look, green glow',
