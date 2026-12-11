@@ -590,7 +590,7 @@
     overflow: visible; filter: drop-shadow(0 0 6px rgba(255,255,255,.18))
       drop-shadow(0 0 14px rgba(var(--glow, 0, 255, 136), .55)); }
   #result svg.medal.diamond { filter: drop-shadow(0 0 5px rgba(255,255,255,.7))
-      drop-shadow(0 0 16px rgba(var(--glow, 0, 255, 136), .55)); }
+      drop-shadow(0 0 16px rgba(120, 215, 255, .55)); } /* 12-11 cyan; was --glow */
   #result svg.medal.gold { filter: drop-shadow(0 0 10px rgba(240,200,110,.4))
       drop-shadow(0 0 16px rgba(var(--glow, 0, 255, 136), .45)); }
   #result svg.medal.bronze { filter: drop-shadow(0 0 10px rgba(220,140,90,.35))
@@ -677,8 +677,9 @@
   #sub .lmedal { position: absolute; top: var(--medal-top, 0%); left: 50%;
     width: 18px; height: 18px; margin-left: -9px; pointer-events: none;
     filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 3px rgba(var(--glow, 0, 255, 136), .55)); }
+  /* 12-11 DIAMOND_CYAN_GLOW: ice-blue glow, not the theme's amber (was rgba(var(--glow...), .7)) */
   #sub .lmedal.diamond { filter: drop-shadow(0 0 1.5px #000)
-    drop-shadow(0 0 3px rgba(var(--glow, 0, 255, 136), .7)); }
+    drop-shadow(0 0 3px rgba(150, 225, 255, .7)); }
   /* Title shimmer (polish 12-10, main.js TITLE_SHIMMER sets
      html.title-shimmer): the parked shimmer band above comes back for
      the titles only (menu "Pearl Mind", in-level logo and "="), softer,
@@ -917,6 +918,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=ww1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=rf1"></script>
+<script type="module" src="src/pearls/main.js?v=dc1"></script>
 </body>
 </html>
