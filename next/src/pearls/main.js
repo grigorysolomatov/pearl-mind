@@ -239,7 +239,7 @@ const ocean = startOcean();
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=wd4')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=wd5')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -396,9 +396,12 @@ function blit(img, x, y, d, ang) {
 function grainParams(seed) {
   const h = (k) => { const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453;
     return v - Math.floor(v); };
-  return { an: h(1) * 6.2832, cd: 0.9 + 3 * h(2), st: 1 + 2.5 * h(3),
-    fq: 8 + 10 * h(4), wob: 0.2 + 0.4 * h(5), tone: 0.92 + 0.16 * h(6),
-    o: h(7) * 50, cy: (h(8) - 0.5) * 1.5 };
+  // 12-11 v3 (Grigory: one wood, one scale): ring spacing, stretch and
+  // curvature fixed at the first version's values; only the direction,
+  // which part of the log, the wobble and the tone vary
+  return { an: h(1) * 6.2832, cd: 2.4 + 0.6 * h(2), st: 3.2,
+    fq: 12, wob: 0.25 + 0.25 * h(5), tone: 0.95 + 0.1 * h(6),
+    o: h(7) * 50, cy: (h(8) - 0.5) * 1.2 };
 }
 // thumbnail dots (12-11): small grain tiles, cached as data URLs
 const woodDots = new Map();

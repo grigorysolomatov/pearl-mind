@@ -62,10 +62,11 @@ float wood(vec2 s, float seed, bool light) {
   vec2 P0 = s / .44; float an = gh(seed, 1.) * 6.2832;
   float ca = cos(an), sa = sin(an);
   vec2 P = vec2(ca * P0.x - sa * P0.y, sa * P0.x + ca * P0.y);
-  float cd = .9 + 3. * gh(seed, 2.), st = 1. + 2.5 * gh(seed, 3.);
-  float fq = 8. + 10. * gh(seed, 4.), wob = .2 + .4 * gh(seed, 5.);
-  float tone = .92 + .16 * gh(seed, 6.), o = gh(seed, 7.) * 50.;
-  float cy = (gh(seed, 8.) - .5) * 1.5;
+  // one wood, one scale (12-11 v3, as main.js grainParams)
+  float cd = 2.4 + .6 * gh(seed, 2.), st = 3.2;
+  float fq = 12., wob = .25 + .25 * gh(seed, 5.);
+  float tone = .95 + .1 * gh(seed, 6.), o = gh(seed, 7.) * 50.;
+  float cy = (gh(seed, 8.) - .5) * 1.2;
   float w = vn(P * 2.2 + vec2(o, 0.)) * wob + vn(P * 7. + vec2(0., o)) * .08;
   float d = length(vec2(P.x + cd, (P.y + cy) * st)) + w;
   float ring = .5 + .5 * sin(d * fq + o); float late = ring * ring * ring;
