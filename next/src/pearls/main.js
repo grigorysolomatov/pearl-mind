@@ -1139,9 +1139,9 @@ function sharePlain(lv, n) {
     ? `Daily ${new Date().toISOString().slice(0, 10)}`
     : (lv.name || lv.id).toLowerCase().replace(/\s*=\s*/, ' = ');
   const head = daily && SHARE_DAILY_DATE
-    ? `Pearl Mind Daily, ${new Date().toLocaleDateString('en-US',
+    ? `Ball Twister Daily, ${new Date().toLocaleDateString('en-US',
       { month: 'short', day: 'numeric', timeZone: 'UTC' })}`
-    : `Pearl Mind \u00b7 ${what}`;
+    : `Ball Twister \u00b7 ${what}`;
   const best = lv.optimal && !NO_PAR_IN_PLAY
     ? `, best possible ${lv.exact === false
     ? '\u2264 ' : ''}${lv.optimal}` : '';
@@ -1177,7 +1177,7 @@ function share(lv, n) {
   const best = lv.optimal ? ` (best ${lv.exact === false ? '\u2264' : ''}`
     + `${lv.optimal})` : '';
   const url = location.origin + location.pathname;
-  const text = `Pearl Mind\n${pic}solved in ${n}${best}\n${url}`;
+  const text = `Ball Twister\n${pic}solved in ${n}${best}\n${url}`;
   if (navigator.share) {
     navigator.share({ text }).catch(() => {});
     return 'shared';
