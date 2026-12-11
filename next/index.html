@@ -773,6 +773,15 @@
       0 0 4px 1px rgba(var(--glow, 0, 255, 136), .6); } }
   @media (prefers-reduced-motion: reduce) {
     #sub li.fresh .thumb { animation: none; } }
+  /* NO_PAIR_GLOW (12-11, Grigory: simplify): level pairs carry no
+     glow, in the lists, the in-level header and the flight between
+     them: plain black thumbnail boxes and a plain white '='.
+     Delete this block to restore the glow. */
+  #sub .thumb, #sub button.done .thumb, #sub button.done.perfect .thumb,
+  html.marks-bright #sub button.done .thumb,
+  html.marks-bright #sub button.done.perfect .thumb,
+  #levelhead .thumb, #labelfly .thumb { box-shadow: none !important; }
+  #sub .eq, #levelhead .eq, #labelfly .eq { text-shadow: none !important; }
 </style>
 <script>
   // Font trial (polish 12-10, design/fonts/index.html): ?font=Name:wght
@@ -837,6 +846,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=sl1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=wd1"></script>
+<script type="module" src="src/pearls/main.js?v=ng1"></script>
 </body>
 </html>
