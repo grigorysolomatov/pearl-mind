@@ -382,6 +382,7 @@
     mask-image: linear-gradient(transparent, #000 4vh,
       #000 calc(100% - 4vh), transparent); }
   #sub.scroll::-webkit-scrollbar { display: none; }
+  #sub.snug { gap: 1.5vh; } /* polish 12-11: a list that nearly fits */
   #sub:not(.on) { pointer-events: none; }
   #sub.scroll li { flex: none; }
   /* Solved pairs: a small glowing pearl-white dot after the pair. */
@@ -918,6 +919,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=p1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=p1"></script>
+<script type="module" src="src/pearls/main.js?v=p2"></script>
 </body>
 </html>

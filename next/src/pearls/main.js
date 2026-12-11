@@ -2781,7 +2781,26 @@ const LIST_CLEAR = true;
 function fitSub() {
   const top = sub.scrollTop;
   sub.classList.remove('scroll'); sub.style.bottom = '';
-  const tall = sub.scrollHeight > innerHeight * SUB_ROOM;
+  // Room (polish 12-11): a list stays on the screen centre when it fits
+  // there between the heading and Back; else, if it fits the room
+  // between them, it sits centred in that room (a 3-pair Learn list
+  // used to scroll behind fades on desktop and touch the heading on
+  // small phones); only a list taller than the room scrolls.
+  sub.style.removeProperty('top'); sub.classList.remove('snug');
+  const tt = document.getElementById('title').getBoundingClientRect();
+  const bk = document.getElementById('back').getBoundingClientRect();
+  const gap = innerHeight * 0.03; const mid = innerHeight / 2;
+  let hh = sub.scrollHeight;
+  const known = tt.height > 0 && bk.height > 0;
+  const room = known ? bk.top - tt.bottom - 2 * gap : innerHeight * SUB_ROOM;
+  // nearly fits: tighter row gap (.snug) rather than a scrolling list
+  if (known && hh > room && hh < room + innerHeight * 0.1) {
+    sub.classList.add('snug'); hh = sub.scrollHeight;
+    if (hh > room) { sub.classList.remove('snug'); hh = sub.scrollHeight; }
+  }
+  const tall = hh > room;
+  if (!tall && known && (mid - hh / 2 < tt.bottom + gap || mid + hh / 2 > bk.top - gap))
+    sub.style.setProperty('top', `${(tt.bottom + bk.top) / 2}px`, 'important');
   sub.classList.toggle('scroll', tall);
   if (tall && LIST_CLEAR) {
     const b = document.getElementById('back').getBoundingClientRect();
