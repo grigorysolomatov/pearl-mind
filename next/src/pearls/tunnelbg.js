@@ -19,7 +19,8 @@ const FLAT_DIM = 0.8;
 // Straight-line twists (12-11, Grigory's original design): balls walk
 // cell to cell in straight lines, never outside their block. false
 // restores rigid circular arcs (main.js LINEAR_TWIST is the board's)
-const LINEAR_TWIST = !/[?&]twist=arc/.test(location.search); // ?twist=arc: old arcs for one visit
+// 12-11: Grigory reverted to circular arcs (was true: !/[?&]twist=arc/.test(...)); ?twist=linear = straight lines for one visit
+const LINEAR_TWIST = /[?&]twist=linear/.test(location.search);
 // Wood grain (12-11 experiment, with main.js WOOD_GRAIN): each tunnel
 // pearl carries a random grain variant (texel bits 2..5, colour in bits
 // 0..1); the grain fades out on small, deep pearls. false: plain discs.

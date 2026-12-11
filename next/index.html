@@ -22,7 +22,7 @@
 <!-- Colour themes (12-11): sets --glow/--pl/--pd and window.PM_THEME
      before anything paints; src/pearls/themes.js is the one table. -->
 <script src="src/pearls/themes.js?v=th3"></script>
-<link rel="modulepreload" href="src/pearls/tunnelbg.js?v=p3">
+<link rel="modulepreload" href="src/pearls/tunnelbg.js?v=p5">
 <style>
   /* One easing family (12-10): every opacity fade is ease-out cubic,
      like the card and the tunnel. Old curve: --ease-out: ease. */
@@ -916,9 +916,9 @@
 <!-- Fast first load (12-10): start the tunnel before main.js and its
      imports have loaded (main.js imports the same URL: one instance) -->
 <script type="module">
-  import { startTunnelBg } from './src/pearls/tunnelbg.js?v=p3';
+  import { startTunnelBg } from './src/pearls/tunnelbg.js?v=p5';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=p4"></script>
+<script type="module" src="src/pearls/main.js?v=p5"></script>
 </body>
 </html>

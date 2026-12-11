@@ -261,7 +261,7 @@ let ocean = OCEAN_STUB; // started below COLOR_RIPPLES when it is true
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=p3')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=p5')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -786,7 +786,8 @@ function drawHalo(x, y, d, a) {
 // ball walks in a straight line from cell to cell per quarter turn
 // (corners slide along the block's side, edges cut the chord), so no
 // ball swings outside its 3x3 block. false restores rigid circular arcs.
-const LINEAR_TWIST = !/[?&]twist=arc/.test(location.search); // ?twist=arc: old arcs for one visit
+// 12-11: Grigory reverted to circular arcs (was true: !/[?&]twist=arc/.test(...)); ?twist=linear = straight lines for one visit
+const LINEAR_TWIST = /[?&]twist=linear/.test(location.search);
 const linOut = [0, 0]; // reused: no allocation per ball (perf 12-11)
 function linPos(cx, cy, x, y, th) { // offset x, y turned by th, linearly
   const Q = Math.PI / 2; const k = Math.floor(th / Q + 1e-9);
