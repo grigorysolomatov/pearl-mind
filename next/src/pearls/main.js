@@ -16,6 +16,7 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap,
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
 import { showResult, hideResult, medalArt, pairMark } from './result.js?v=pa1';
+import { createBoardGL } from './boardgl.js?v=bg1';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -239,7 +240,7 @@ const ocean = startOcean();
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=ng1')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=bs1')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -340,6 +341,7 @@ function makeWoodVars() {
   if (!WOOD_GRAIN) { woodVars = null; return; }
   woodVars = PEARLS.map((p) => Array.from({ length: WOOD_VARS }, (_, k) => {
     grainSeed = k + 1; const sp = pearl(p, CELL * SCALE); grainSeed = 0;
+    sp.bv = PEARLS.indexOf(p); sp.seed = k + 1; // BOARD_SHADER: which ball
     return sp; }));
   makeShade();
 }
@@ -387,8 +389,34 @@ function makeShade() {
   gm.fillStyle = '#fff'; gm.beginPath(); gm.arc(c, c, r, 0, 2 * Math.PI);
   gm.fill(); scratch = mk();
 }
+// Board balls by shader (12-11 experiment, Grigory: the sprite balls'
+// rims looked jagged and "glued on", the tunnel's smooth): in a level,
+// every ball that goes through blit() (board, turning blocks, swap,
+// peek, the flight in and out) is queued and drawn by WebGL with the
+// tunnel's own GLSL ball() (ballglsl.js, boardgl.js): same wood grain
+// numbers, sphere shade and an analytic rim ~1 device px wide. The
+// queue is copied into this canvas at flushBalls(), so glows, peek
+// discs and input stay in the 2D path. false: the sprite balls
+// (?balls=sprite does the same for one visit, for comparing).
+const BOARD_SHADER = true
+  && new URLSearchParams(location.search).get('balls') !== 'sprite';
+let boardGL = null; let boardGLTried = false;
+function boardBall(img, x, y, d, ang) {
+  if (!BOARD_SHADER || !level || !img || img.bv === undefined) return false;
+  if (!boardGLTried) { boardGLTried = true;
+    try { boardGL = createBoardGL(THEME); } catch (e) { console.error(e); } }
+  if (!boardGL || !boardGL.ok) return false;
+  const cell = d / SCALE; // sprite = SCALE of a cell; ball radius .44 cell
+  boardGL.push(x + d / 2, y + d / 2, cell, ang || 0, img.seed || 0,
+    img.bv === 0, ctx.globalAlpha, dpr);
+  return true;
+}
+function flushBalls() {
+  if (boardGL && boardGL.count) boardGL.flush(ctx, cv.width, cv.height);
+}
 const BALL_EDGE = true; let maskSpr = null; let scratch = null;
 function blit(img, x, y, d, ang) {
+  if (boardBall(img, x, y, d, ang)) return;
   if (BALL_EDGE && SPHERE_SHADE && level && shadeSpr && img !== sprites[0]
     && img !== sprites[1] && scratch.width === img.width) {
     // grain (turned) x shade, cut by the mask, highlight on top; then one
@@ -733,7 +761,7 @@ function draw(now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const d = sprites[0].width / dpr; const h = d / 2;
   mg = morphAt(now);
-  if (fly) { drawFly(now); return; }
+  if (fly) { drawFly(now); flushBalls(); return; }
   if (level && !hidden && morphMode()) return; // tunnel still stopping
   if (!level && !MENU_ORBS) return;
   if (level) backDots(d);
@@ -781,7 +809,9 @@ function draw(now) {
     }
   }
   drawSwap(now, d);
+  flushBalls(); // shader balls land before the peek discs
   drawPeek(now, d);
+  flushBalls();
   drawWave(now);
   // (the pivot's white rim is now part of the wheel UI, see #wheel .rim)
 }
@@ -1529,6 +1559,7 @@ function buildLevel() {
   solved = pic(level.target || level.pattern); peekOn = 0; peekA = 0;
   if (keepBoard) { grid = keepBoard; keepBoard = null; }
   sprites = PEARLS.map((p) => pearl(p, CELL * SCALE));
+  sprites.forEach((sp, i) => { sp.bv = i; }); // BOARD_SHADER: plain balls
   makeWoodVars(); vgrid = null; // fresh random grain per level
   halo = haloSprite(CELL * SCALE);
   flashHalo = haloSprite(CELL * SCALE, [255, 255, 255]);
@@ -2178,6 +2209,7 @@ function findShort(g0, goal, depth) { // tiny search for parked levels
   for (let d = 0; d <= depth; d++) { const p = go(g0, d, []); if (p) return p; }
   return null;
 }
+window.pearlsDebug.st = () => ({ swap: !!swap, morph: !!morph, trans, watching, fly: !!fly, level: !!level });
 window.pearlsDebug.board = () => ({ id: level && level.id, ox, oy, CELL, pivot, undo: undoStack.length,
   grid: grid.map((r) => r.join('')).join('/'),
   active: active.map((x) => ({ ang: x.ang, to: x.to, dir: x.dir })) });

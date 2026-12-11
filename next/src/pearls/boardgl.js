@@ -1,0 +1,108 @@
+// Board balls in WebGL (12-11 experiment, main.js BOARD_SHADER): the
+// level's balls are drawn by the same GLSL ball() as the tunnel
+// (ballglsl.js) on an offscreen WebGL2 canvas, then copied into the
+// game's 2D canvas in one drawImage, so the 2D layering (menu dots,
+// peek discs, solve glow) and input stay as they were. Each ball is one
+// instanced quad; its rim is antialiased analytically over ~1 device
+// pixel. No WebGL2 or a shader error: create() returns null and main.js
+// keeps the sprite path.
+import { BALL_GLSL } from './ballglsl.js?v=bg1';
+
+const VS = `#version 300 es
+in vec2 corner;            // -1..1 quad corner
+in vec4 a0;                // centre x, y (device px, y down), cell px, grain angle
+in vec4 a1;                // grain seed (0 none), light 0/1, alpha, -
+uniform vec2 R;            // canvas size, device px
+out vec2 s; out float ang, seed, lt, al, fw;
+void main() {
+  float h = .5 * a0.z + 2.;                    // quad half size: cell/2 + 2 px
+  vec2 p = a0.xy + corner * h;
+  s = corner * h / a0.z;                       // offset in cells, y down
+  ang = a0.w; seed = a1.x; lt = a1.y; al = a1.z; fw = 1. / a0.z;
+  gl_Position = vec4(p.x / R.x * 2. - 1., 1. - p.y / R.y * 2., 0., 1.);
+}`;
+const FS = () => `#version 300 es
+precision highp float;
+#define SHADE
+${window.PM_NO_GLOW ? '#define NOGLOW' : ''}
+${BALL_GLSL}
+in vec2 s; in float ang, seed, lt, al, fw;
+uniform vec3 LT, DK;
+out vec4 o;
+void main() {
+  // the grain turns with the ball (screen y down: +ang is clockwise);
+  // the light stays at the screen's top left
+  float c = cos(ang), sn = sin(ang);
+  vec2 sg = vec2(c * s.x + sn * s.y, -sn * s.x + c * s.y);
+  bool light = lt > .5;
+  vec4 b = ball(s, sg, light ? LT : DK, light, seed, vec2(-.6, -.8), fw, 1.);
+  o = b * al;
+}`;
+
+const MAXI = 512;
+export function createBoardGL(theme) {
+  const cv = document.createElement('canvas');
+  const gl = cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true,
+    antialias: false, preserveDrawingBuffer: false });
+  if (!gl) return null;
+  const sh = (type, src) => { const x = gl.createShader(type);
+    gl.shaderSource(x, src); gl.compileShader(x);
+    if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) {
+      console.error('boardgl', gl.getShaderInfoLog(x)); return null; }
+    return x; };
+  const vs = sh(gl.VERTEX_SHADER, VS); const fs = sh(gl.FRAGMENT_SHADER, FS());
+  if (!vs || !fs) return null;
+  const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs);
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) {
+    console.error('boardgl', gl.getProgramInfoLog(pr)); return null; }
+  gl.useProgram(pr);
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+    gl.STATIC_DRAW);
+  const lc = gl.getAttribLocation(pr, 'corner');
+  gl.enableVertexAttribArray(lc); gl.vertexAttribPointer(lc, 2, gl.FLOAT, false, 0, 0);
+  const data = new Float32Array(MAXI * 8);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib);
+  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+  for (const [name, off] of [['a0', 0], ['a1', 16]]) {
+    const l = gl.getAttribLocation(pr, name); gl.enableVertexAttribArray(l);
+    gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, off);
+    gl.vertexAttribDivisor(l, 1);
+  }
+  const uR = gl.getUniformLocation(pr, 'R');
+  const c3 = (c) => c.map((v) => v / 255);
+  gl.uniform3fv(gl.getUniformLocation(pr, 'LT'), c3(theme.light));
+  gl.uniform3fv(gl.getUniformLocation(pr, 'DK'), c3(theme.dark));
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  let n = 0; let lost = false;
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
+  return {
+    canvas: cv,
+    get ok() { return !lost; },
+    // one ball: centre (CSS px), cell size (CSS px), grain angle, seed
+    // (variant + 1, 0 = plain), light, alpha; dpr maps CSS to device px
+    push(cx, cy, cell, ang, seed, light, alpha, dpr) {
+      if (n >= MAXI || alpha <= 0) return;
+      data.set([cx * dpr, cy * dpr, cell * dpr, ang, seed, light ? 1 : 0,
+        alpha, 0], n * 8); n++;
+    },
+    get count() { return n; },
+    // render the queued balls and copy them into the 2D context
+    flush(ctx, w, h) {
+      if (!n) return;
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(uR, w, h);
+      gl.bindBuffer(gl.ARRAY_BUFFER, ib);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * 8);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+      n = 0;
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(cv, 0, 0); ctx.restore();
+    },
+  };
+}

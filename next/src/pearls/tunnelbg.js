@@ -9,6 +9,7 @@
 const TUNNEL = { N: 24, pal: 0, speed: 0.27, roll: (t) => 0.03 * t,
   P: 2.6, M: 2, turn: 1.3, gain: 0.85, hl: 0.4 };
 const D = 64; // rows kept in the ring buffer
+import { BALL_GLSL } from './ballglsl.js?v=bg1';
 const VS = `#version 300 es
 in vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }`;
 // Flat tunnel pearls (Grigory 12-10), matching the board's
@@ -30,6 +31,7 @@ precision highp float;
 ${FLAT_TUNNEL ? '#define FLAT' : ''}
 ${window.PM_NO_GLOW ? '#define NOGLOW' : ''}
 ${TUNNEL_WOOD ? '#define WOOD' : ''}
+#define SHADE
 #define FLAT_DIM ${FLAT_DIM.toFixed(2)}
 uniform vec2 R; uniform float N, trav, roll, pal, gain, hl, zoom;
 uniform highp usampler2D cols;   // N x 64 pearl colours (ring of rows)
@@ -53,30 +55,11 @@ vec4 colour(vec2 cell) {
   if (pal < .5) return vec4(k == 0u ? vec3(1., .93, 1.) * .9 : PU * .55, vr);
   return vec4(k == 0u ? PU : (k == 1u ? LA * .8 : PK), vr);
 }
-float hs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
-float vn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
-  return mix(mix(hs(i), hs(i + vec2(1., 0.)), u.x),
-    mix(hs(i + vec2(0., 1.)), hs(i + vec2(1., 1.)), u.x), u.y); }
-// same grain as main.js woodGrain()/grainParams(), seeded per pearl
-float gh(float seed, float k) { return fract(sin(seed * 12.9898 + k * 78.233) * 43758.5453); }
-float wood(vec2 s, float seed, bool light) {
-  vec2 P0 = s / .44; float an = gh(seed, 1.) * 6.2832;
-  float ca = cos(an), sa = sin(an);
-  vec2 P = vec2(ca * P0.x - sa * P0.y, sa * P0.x + ca * P0.y);
-  // one wood, one scale (12-11 v3, as main.js grainParams)
-  float cd = 2.4 + .6 * gh(seed, 2.), st = 3.2;
-  float fq = 12., wob = .25 + .25 * gh(seed, 5.);
-  float tone = .95 + .1 * gh(seed, 6.), o = gh(seed, 7.) * 50.;
-  float cy = (gh(seed, 8.) - .5) * 1.2;
-  float w = vn(P * 2.2 + vec2(o, 0.)) * wob + vn(P * 7. + vec2(0., o)) * .08;
-  float d = length(vec2(P.x + cd, (P.y + cy) * st)) + w;
-  float ring = .5 + .5 * sin(d * fq + o); float late = ring * ring * ring;
-  float fl = vn(vec2(P.x * 30. + o, P.y * 4.)) * .12;
-  return tone * (1. - (light ? .17 : .3) * late - fl * (light ? .6 : 1.));
-}
+// ball(), wood() and their noise: shared with the board (ballglsl.js)
+${BALL_GLSL}
 // Sphere shading (12-11 experiment): light from the screen's top left,
-// in the pearl's own cell axes (LS, set per pixel in main)
-#define SHADE
+// in the pearl's own cell axes (LS, set per pixel in main); SHADE is
+// defined at the top, before ball()
 vec2 LS;
 // a round pearl in its cell; its glow fades to nothing at the cell edge,
 // so a turning cell never shows a square
@@ -84,38 +67,25 @@ float FW;  // one screen pixel in grid units, computed once per pixel
 vec3 orb(vec2 s, vec4 c4, float ta) {
   vec3 c = c4.rgb;
 #ifdef FLAT
-  // flat discs like the board and thumbnails (12-10): solid fill,
-  // radius .44, a soft halo only around the light pearls
-  float d = length(s) - .44; float fw = FW;
-  float fill = smoothstep(fw, -fw, d);
+  // flat discs like the board and thumbnails (12-10); since 12-11 the
+  // same ball() as the in-level board (ballglsl.js), so both look alike
   bool light = c.g > .5;
   vec3 f = light ? ${v3(TLT)} : ${v3(TDK)}; // 12-10: livelier purple (was .29,.082,.455)
-#ifdef NOGLOW
-  float halo = 0.;
-#else
-  float halo = light ? exp(-max(d, 0.) * 30.) * smoothstep(.06, .0, d) * .35 : 0.;
-#endif
-  vec3 f0 = f;
   // ta: the block's turn now; sl = the pearl's offset in unturned axes
   float cn = cos(ta), sn = sin(ta);
   vec2 sl = vec2(cn * s.x + sn * s.y, -sn * s.x + cn * s.y);
-#ifdef WOOD
   // the grain turns with the pearl: its stored quarter turns (in c4.a)
   // plus the block's turn now (s is already turned by ta)
   float qa = floor(c4.a / 16.) * 1.5707963; float cq = cos(qa), sq = sin(qa);
   vec2 sg = vec2(cq * s.x - sq * s.y, sq * s.x + cq * s.y);
+#ifdef WOOD
   // grain only where a pearl is big enough to show it (FW: grid units
-  // per pixel; radius .44)
-  f *= mix(1., wood(sg, mod(c4.a, 16.) + 1., light), .6 * smoothstep(.07, .025, FW)); // .6: subtler behind the menu
+  // per pixel); .6: subtler behind the menu
+  float gk = .6 * smoothstep(.07, .025, FW), seed = mod(c4.a, 16.) + 1.;
+#else
+  float gk = 0., seed = 0.;
 #endif
-#ifdef SHADE
-  vec2 q = sl / .44; float z = sqrt(max(0., 1. - dot(q, q)));
-  vec3 L3 = normalize(vec3(LS * .75, .66));
-  float dif = max(dot(vec3(q, z), L3), 0.);
-  float spc = pow(max(dot(vec3(q, z), normalize(L3 + vec3(0., 0., 1.))), 0.), 30.);
-  f = f * (.62 + .38 * dif) * (.85 + .15 * z) + .22 * spc;
-#endif
-  return (f * fill + f0 * halo * (1. - fill)) * FLAT_DIM;
+  return ball(sl, sg, f, light, seed, LS, FW, gk).rgb * FLAT_DIM;
 #else
   float d = length(s) - .36; float fw = FW;
   float fill = smoothstep(fw, -fw, d);
