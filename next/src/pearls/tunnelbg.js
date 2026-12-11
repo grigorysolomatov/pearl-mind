@@ -28,6 +28,7 @@ const v3 = (c) => `vec3(${c.map((x) => x.toFixed(3)).join(', ')})`;
 const FS = `#version 300 es
 precision highp float;
 ${FLAT_TUNNEL ? '#define FLAT' : ''}
+${window.PM_NO_GLOW ? '#define NOGLOW' : ''}
 ${TUNNEL_WOOD ? '#define WOOD' : ''}
 #define FLAT_DIM ${FLAT_DIM.toFixed(2)}
 uniform vec2 R; uniform float N, trav, roll, pal, gain, hl, zoom;
@@ -89,7 +90,11 @@ vec3 orb(vec2 s, vec4 c4, float ta) {
   float fill = smoothstep(fw, -fw, d);
   bool light = c.g > .5;
   vec3 f = light ? ${v3(TLT)} : ${v3(TDK)}; // 12-10: livelier purple (was .29,.082,.455)
+#ifdef NOGLOW
+  float halo = 0.;
+#else
   float halo = light ? exp(-max(d, 0.) * 30.) * smoothstep(.06, .0, d) * .35 : 0.;
+#endif
   vec3 f0 = f;
   // ta: the block's turn now; sl = the pearl's offset in unturned axes
   float cn = cos(ta), sn = sin(ta);

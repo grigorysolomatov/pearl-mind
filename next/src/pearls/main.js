@@ -239,7 +239,7 @@ const ocean = startOcean();
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=wd5')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=ng1')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -292,6 +292,8 @@ const BALL_R = 0.36;
 const PREVIEW_LOOK = true;
 const PREVIEW_R = 0.44; // radius in cells, as in the thumbnails
 const THEME_HALO = true;
+// NO_GLOW 12-11: index.html's window.PM_NO_GLOW (true) drops every canvas halo
+const NO_GLOW = !!window.PM_NO_GLOW;
 // Colour theme (12-11, src/pearls/themes.js, loaded by index.html);
 // the fallback is the purple look.
 const THEME = window.PM_THEME || { key: 'purple', light: [244, 240, 248],
@@ -306,7 +308,7 @@ function previewBall(p, d) {
   const r = PREVIEW_R * k; const light = p !== PEARLS[1];
   // THEME_HALO 12-11: the light pearl's halo in its own colour (was
   // white rgba(255,255,255,.5)), so cream pearls do not look grey-edged
-  if (light) { g.shadowColor = THEME_HALO ? rgb(THEME.light, 0.5)
+  if (light && !NO_GLOW) { g.shadowColor = THEME_HALO ? rgb(THEME.light, 0.5)
     : 'rgba(255,255,255,.5)'; g.shadowBlur = 0.12 * k; }
   g.fillStyle = rgb(light ? THEME.light : THEME.dark); // themes 12-11
   g.beginPath(); g.arc(px / 2, px / 2, Math.min(r, px / 2 - 0.03 * k), 0,
@@ -717,6 +719,7 @@ function rimGlow(x, y, rad, t) {
   return m;
 }
 function drawHalo(x, y, d, a) {
+  if (NO_GLOW) return;
   if (a < 0.02) return;
   const D = d * (1 + 2 * halo.pad);
   ctx.globalAlpha = Math.min(1, a);
@@ -1008,6 +1011,7 @@ function checkSolved() {
 // of the solved board, rising quickly (ease-out) and fading slowly.
 let glowSpr = null;
 function drawPictureGlow(now) {
+  if (NO_GLOW) return;
   const u = wave ? Math.min(1, (now - wave.t0) / GLOW_MS) : 1;
   const up = 0.3; // share of the time spent rising
   const floor = SOLVE_HOLD ? HOLD_K : 0; // the hold keeps it lit

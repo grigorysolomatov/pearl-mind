@@ -9,6 +9,12 @@
 <title>Ball Twister</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- NO_GLOW (12-11, Grigory: no glow anywhere for now): one switch. true
+     adds html.no-glow (CSS override block at the end of the style) and
+     is read by main.js (canvas halos, solve glow) and tunnelbg.js
+     (light-pearl halo). Set false to restore every glow. -->
+<script>window.PM_NO_GLOW = true;
+  if (window.PM_NO_GLOW) document.documentElement.classList.add('no-glow');</script>
 <!-- Fast first load (12-10): fetch the tunnel at once (a font preload
      was measured too: it delayed the first paint, so it is not used).
      Delete this line and the early tunnel script below to restore the
@@ -16,7 +22,7 @@
 <!-- Colour themes (12-11): sets --glow/--pl/--pd and window.PM_THEME
      before anything paints; src/pearls/themes.js is the one table. -->
 <script src="src/pearls/themes.js?v=th2"></script>
-<link rel="modulepreload" href="src/pearls/tunnelbg.js?v=wd5">
+<link rel="modulepreload" href="src/pearls/tunnelbg.js?v=ng1">
 <style>
   /* One easing family (12-10): every opacity fade is ease-out cubic,
      like the card and the tunnel. Old curve: --ease-out: ease. */
@@ -796,6 +802,14 @@
   #result .bestm { display: flex; align-items: center; gap: 0.35em; }
   #result .bestm svg.medal.mini { width: 1.3em; height: auto;
     filter: none; }
+  /* NO_GLOW (12-11): no coloured halo anywhere: text, boxes, SVG
+     drop-shadows, medals. Only a small dark shadow stays under text for
+     legibility over the tunnel. Switch: window.PM_NO_GLOW at the top. */
+  html.no-glow body, html.no-glow body * {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7) !important;
+    box-shadow: none !important; }
+  html.no-glow body * { filter: none !important; }
+  html.no-glow #sub li.fresh .thumb { animation: none; }
 </style>
 <script>
   // Font trial (polish 12-10, design/fonts/index.html): ?font=Name:wght
@@ -857,9 +871,9 @@
 <!-- Fast first load (12-10): start the tunnel before main.js and its
      imports have loaded (main.js imports the same URL: one instance) -->
 <script type="module">
-  import { startTunnelBg } from './src/pearls/tunnelbg.js?v=wd5';
+  import { startTunnelBg } from './src/pearls/tunnelbg.js?v=ng1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=ed3"></script>
+<script type="module" src="src/pearls/main.js?v=ng1"></script>
 </body>
 </html>
