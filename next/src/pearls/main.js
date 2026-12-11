@@ -1092,8 +1092,11 @@ function checkSolved() {
 // Picture glow: a soft pink-white halo on every picture (white) pearl
 // of the solved board, rising quickly (ease-out) and fading slowly.
 let glowSpr = null;
+// SOLVE_GLOW 12-11: the solve pulse stays on although NO_GLOW drops all
+// other glows (Grigory: bring it back); false = old behaviour (no pulse).
+const SOLVE_GLOW = true;
 function drawPictureGlow(now) {
-  if (NO_GLOW) return;
+  if (NO_GLOW && !SOLVE_GLOW) return;
   const u = wave ? Math.min(1, (now - wave.t0) / GLOW_MS) : 1;
   const up = 0.3; // share of the time spent rising
   const floor = SOLVE_HOLD ? HOLD_K : 0; // the hold keeps it lit
