@@ -14,6 +14,11 @@ export const LEARN = [
     start: [[0, -1], [0, 0], [0, 1]],
     target: [[-1, 0], [0, 0], [1, 0]],
     solution: [[3, 3, 1]] },
+  { id: 't-l', name: 'T = L',
+    optimal: 3, exact: true,
+    start: [[-1, -1], [-1, 0], [-1, 1], [0, 0], [1, 0]],
+    target: [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1]],
+    solution: [[3, 3, -1], [3, 4, -1], [4, 4, -1]] },
 ];
 
 // Sorted by difficulty, see design/levels.md.
@@ -23,11 +28,6 @@ export const PLAY = [
     start: [[-1, -1], [-1, 1], [0, 0], [1, -1], [1, 1]],
     target: [[-2, 2], [-1, 1], [0, -2], [0, 0], [1, -1]],
     solution: [[1, 4, -1], [2, 1, 1], [3, 4, 1]] },
-  { id: 't-l', name: 'T = L',
-    optimal: 3, exact: true,
-    start: [[-1, -1], [-1, 0], [-1, 1], [0, 0], [1, 0]],
-    target: [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1]],
-    solution: [[3, 3, -1], [3, 4, -1], [4, 4, -1]] },
   { id: 'chevron-up', name: 'Chevron',
     optimal: 3, exact: true,
     start: [[0, -2], [0, 2], [1, -1], [1, 1], [2, 0]],

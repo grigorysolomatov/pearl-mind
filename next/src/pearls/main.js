@@ -10,7 +10,7 @@ import { startWarpFx, frameWarpFx } from './warpfx.js?v=fx1';
 import { palette } from './palettes.js';
 import { startMenu } from './menu.js?v=fx2';
 import { glowColor, CYCLE } from './hue.js?v=th1';
-import * as LV from './levels.js?v=lv25';
+import * as LV from './levels.js?v=lv26';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
@@ -1711,21 +1711,49 @@ function markTurned() {
 // false restores the old ghost-wheel-only hint (first turn ever).
 const TUTOR_TIPS = true;
 var tutorEl = null; var hintReady = false;
-function syncTutor(on, step) {
+// Guided levels (12-11, Grigory: T = L in Learn, tap by tap): for the
+// ids listed, the level's stored solution is walked step by step: the
+// pivot to tap gets the hint wheel + 'Tap here', then 'Drag the wheel'
+// with the turn direction. The guide follows the moves made so far; a
+// move off the path drops it quietly (Undo back onto it resumes).
+// [] = off. Line keeps its own hint (first Learn level).
+const GUIDED_LEVELS = ['t-l'];
+// Where the guide stands now: { at: {r,c}, step: 1|2, key, txt } or null.
+function guideState() {
+  if (!level) return null;
+  const first = FIRST_HINT && LEARN[0] && level.id === LEARN[0].id;
+  const m = (N - 1) / 2;
+  if (first) {
+    if (undoStack.length) return null;
+    return pivot ? { at: pivot, step: 2, key: 'a2', txt: 'Drag the wheel' }
+      : { at: { r: m, c: m }, step: 1, key: 'a1', txt: 'Tap here' };
+  }
+  if (!GUIDED_LEVELS.includes(level.id) || !level.solution) return null;
+  const done = stepsOf(undoStack); const sol = level.solution;
+  if (done.length >= sol.length) return null;
+  if (!done.every((d, i) => d[0] === sol[i][0] && d[1] === sol[i][1]
+    && d[2] === sol[i][2])) return null; // off the path
+  const [r, c, dir] = sol[done.length]; const k = done.length;
+  const on = pivot && pivot.r === r && pivot.c === c;
+  return on
+    ? { at: { r, c }, step: 2, key: `g${k}t`,
+      txt: dir < 0 ? 'Turn it anticlockwise' : 'Turn it clockwise' }
+    : { at: { r, c }, step: 1, key: `g${k}p`, txt: 'Tap here' };
+}
+function syncTutor(g) {
   if (!tutorEl) {
     tutorEl = document.createElement('div'); tutorEl.id = 'tutor';
     tutorEl.setAttribute('aria-live', 'polite');
     document.body.appendChild(tutorEl);
   }
-  if (!on) { tutorEl.classList.remove('on'); return; }
-  const txt = step === 1 ? 'Tap here' : 'Drag the wheel';
-  if (tutorEl.dataset.step !== String(step)) {
-    tutorEl.dataset.step = String(step);
-    tutorEl.innerHTML = `<span class="bubble">${txt}</span>`
-      + (step === 1 ? '<svg viewBox="0 0 20 40" aria-hidden="true">'
+  if (!g) { tutorEl.classList.remove('on'); return; }
+  if (tutorEl.dataset.step !== g.key) {
+    tutorEl.dataset.step = g.key;
+    tutorEl.innerHTML = `<span class="bubble">${g.txt}</span>`
+      + (g.step === 1 ? '<svg viewBox="0 0 20 40" aria-hidden="true">'
         + '<path d="M10 2 V36 M3 28 L10 37 L17 28"/></svg>' : '');
   }
-  const m = (N - 1) / 2; const at = step === 2 && pivot ? pivot : { r: m, c: m };
+  const at = g.at;
   tutorEl.style.left = `${ox + at.c * CELL}px`;
   // the tip ends just above the wheel's ring (ring radius = 1 cell)
   tutorEl.style.bottom = `${H - (oy + at.r * CELL - CELL * 1.25)}px`;
@@ -1734,18 +1762,17 @@ function syncTutor(on, step) {
 }
 function syncHint() {
   if (!hintReady) return;
-  const lv0 = FIRST_HINT && level && LEARN[0] && level.id === LEARN[0].id
-    && !trans && !leaving && !resultFor
+  const live = level && !trans && !leaving && !resultFor
     && !document.body.classList.contains('diving');
-  const fresh = TUTOR_TIPS ? undoStack.length === 0 : !hasTurned();
-  if (TUTOR_TIPS) syncTutor(lv0 && fresh, pivot ? 2 : 1);
-  const want = lv0 && fresh && !pivot;
+  const g = live ? guideState() : null;
+  const fresh = TUTOR_TIPS || !g || g.key[0] !== 'a' ? true : !hasTurned();
+  if (TUTOR_TIPS) syncTutor(g);
+  const want = g && fresh && g.step === 1;
   if (!want) {
     if (hintEl) { const h = hintEl; hintEl = null; h.classList.remove('on');
       setTimeout(() => h.remove(), 600); }
     return;
   }
-  const m = (N - 1) / 2;
   if (!hintEl) {
     hintEl = wheel.cloneNode(true); hintEl.id = 'wheel-hint';
     hintEl.classList.remove('on');
@@ -1753,8 +1780,8 @@ function syncHint() {
     wheel.after(hintEl);
     void hintEl.getBoundingClientRect();
   }
-  hintEl.style.left = `${ox + m * CELL}px`;
-  hintEl.style.top = `${oy + m * CELL}px`;
+  hintEl.style.left = `${ox + g.at.c * CELL}px`;
+  hintEl.style.top = `${oy + g.at.r * CELL}px`;
   hintEl.style.width = hintEl.style.height = `${CELL * 2.4}px`;
   hintEl.classList.add('on');
 }
