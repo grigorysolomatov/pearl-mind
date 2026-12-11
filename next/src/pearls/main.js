@@ -15,7 +15,7 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
-import { showResult, hideResult, medalArt } from './result.js?v=un1';
+import { showResult, hideResult, medalArt } from './result.js?v=rc1';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.

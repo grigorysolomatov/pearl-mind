@@ -782,6 +782,20 @@
   html.marks-bright #sub button.done.perfect .thumb,
   #levelhead .thumb, #labelfly .thumb { box-shadow: none !important; }
   #sub .eq, #levelhead .eq, #labelfly .eq { text-shadow: none !important; }
+  /* RESULT_COMPACT (12-11, Grigory: the victory card felt too big):
+     smaller pair, medals and buttons, tighter gaps, no glow on the
+     pair (as in the lists). Delete this block to restore. */
+  #result .pair .thumb { width: clamp(56px, min(21vw, 11vh), 100px);
+    box-shadow: none !important; }
+  #result .pair .eq { font-size: clamp(32px, 9.5vw, 50px);
+    text-shadow: none !important; }
+  #result svg.medal { width: clamp(38px, 10.5vw, 52px); }
+  #result .ladder svg.medal.rung { width: clamp(13px, 3.8vw, 18px); }
+  #result .acts { gap: 1vh; margin-top: 1.4vh; }
+  #result button { font-size: clamp(19px, 5.4vw, 30px); }
+  #result .bestm { display: flex; align-items: center; gap: 0.35em; }
+  #result .bestm svg.medal.mini { width: 1.3em; height: auto;
+    filter: none; }
 </style>
 <script>
   // Font trial (polish 12-10, design/fonts/index.html): ?font=Name:wght
@@ -846,6 +860,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=wd4';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=wd4"></script>
+<script type="module" src="src/pearls/main.js?v=rc1"></script>
 </body>
 </html>

@@ -191,6 +191,7 @@ const MEDAL_LADDER = true;
 // Quiet time (12-10): the time line goes last and faintest, so it reads
 // as a note, not a race. false: moves, time, undos at one strength.
 const TIME_QUIET = true;
+const MEDAL_WORDLESS = true;
 function receipt(col, { n, ms, undos, medal, bestMedal, reveal }) {
   const m = node('div', 'medalbox');
   if (MEDAL_LADDER) {
@@ -202,7 +203,10 @@ function receipt(col, { n, ms, undos, medal, bestMedal, reveal }) {
     }
     m.append(lad);
   } else m.append(medalArt(medal));
-  m.append(node('div', `mname bubble ${medal}`, NAMES[medal]));
+  // MEDAL_WORDLESS (12-11, Grigory: the symbol, not the word): the
+  // medal's name is no longer written under it; kept for screen readers
+  if (MEDAL_WORDLESS) m.setAttribute('aria-label', NAMES[medal]);
+  else m.append(node('div', `mname bubble ${medal}`, NAMES[medal]));
   col.append(m);
   const st = node('div', 'stats');
   const row = (k, v, cls) => {
@@ -217,7 +221,12 @@ function receipt(col, { n, ms, undos, medal, bestMedal, reveal }) {
   col.append(st);
   const order = ['bronze', 'silver', 'gold', 'diamond'];
   if (bestMedal && order.indexOf(bestMedal) > order.indexOf(medal)) {
-    col.append(node('div', 'line bubble earlier',
+    if (MEDAL_WORDLESS) { // 'best' and the small medal symbol
+      const b = node('div', 'line bubble earlier bestm', 'best ');
+      const a = medalArt(bestMedal); a.classList.add('mini');
+      b.setAttribute('aria-label', `best: ${NAMES[bestMedal]}`);
+      b.append(a); col.append(b);
+    } else col.append(node('div', 'line bubble earlier',
       `best: ${NAMES[bestMedal]}`));
   }
   // reveal (12-10): the optimum, for the designer only (?best=1); for
