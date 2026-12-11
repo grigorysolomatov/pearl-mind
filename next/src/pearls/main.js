@@ -363,8 +363,12 @@ function makeShade() {
   for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
     const qx = (x + 0.5 - c) / r; const qy = (y + 0.5 - c) / r;
     const q2 = qx * qx + qy * qy; const edge = (1 - Math.sqrt(q2)) * r;
-    const al = Math.max(0, Math.min(1, edge + 0.5)); if (!al) continue;
-    const z = Math.sqrt(Math.max(0, 1 - q2));
+    // BALL_EDGE (12-11): the shade is opaque a little past the rim and
+    // the ball is cut by one clean mask afterwards (see blit), so the
+    // rim pixels get the full shade (was: a bright, dotted outline)
+    const al = BALL_EDGE ? (edge > -2 ? 1 : 0)
+      : Math.max(0, Math.min(1, edge + 0.5)); if (!al) continue;
+    const z = Math.sqrt(Math.max(0, 1 - Math.min(1, q2)));
     const dif = Math.max(0, qx * L[0] + qy * L[1] + z * L[2]);
     const m = (0.62 + 0.38 * dif) * (0.85 + 0.15 * z);
     const sp = Math.pow(Math.max(0, (qx * H[0] + qy * H[1] + z * H[2]) / hn), 30);
@@ -376,8 +380,29 @@ function makeShade() {
   }
   ga.putImageData(ia, 0, 0); gb.putImageData(ib, 0, 0);
   shadeSpr = a; hiSpr = b;
+  // the mask: one antialiased disc, and a scratch canvas per frame-ball
+  maskSpr = mk(); const gm = maskSpr.getContext('2d');
+  gm.fillStyle = '#fff'; gm.beginPath(); gm.arc(c, c, r, 0, 2 * Math.PI);
+  gm.fill(); scratch = mk();
 }
+const BALL_EDGE = true; let maskSpr = null; let scratch = null;
 function blit(img, x, y, d, ang) {
+  if (BALL_EDGE && SPHERE_SHADE && level && shadeSpr && img !== sprites[0]
+    && img !== sprites[1] && scratch.width === img.width) {
+    // grain (turned) x shade, cut by the mask, highlight on top; then one
+    // draw onto the board, so the edge is antialiased exactly once
+    const g = scratch.getContext('2d'); const n = scratch.width;
+    g.globalCompositeOperation = 'copy';
+    if (ang) { g.save(); g.translate(n / 2, n / 2); g.rotate(ang);
+      g.scale(1.04, 1.04); // cover the mask's rim after turning
+      g.drawImage(img, -n / 2, -n / 2, n, n); g.restore();
+    } else { g.drawImage(img, -n * 0.02, -n * 0.02, n * 1.04, n * 1.04); }
+    g.globalCompositeOperation = 'multiply'; g.drawImage(shadeSpr, 0, 0);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(maskSpr, 0, 0);
+    g.globalCompositeOperation = 'source-atop'; g.drawImage(hiSpr, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    ctx.drawImage(scratch, x, y, d, d); return;
+  }
   if (ang) { ctx.save(); ctx.translate(x + d / 2, y + d / 2); ctx.rotate(ang);
     ctx.drawImage(img, -d / 2, -d / 2, d, d); ctx.restore();
   } else ctx.drawImage(img, x, y, d, d);
