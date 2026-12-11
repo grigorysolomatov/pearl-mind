@@ -77,6 +77,7 @@ export function createBoardGL(theme) {
   gl.uniform3fv(gl.getUniformLocation(pr, 'DK'), c3(theme.dark));
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   let n = 0; let lost = false;
+  let bx0 = Infinity; let by0 = Infinity; let bx1 = -Infinity; let by1 = -Infinity;
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
   return {
     canvas: cv,
@@ -85,15 +86,26 @@ export function createBoardGL(theme) {
     // (variant + 1, 0 = plain), light, alpha; dpr maps CSS to device px
     push(cx, cy, cell, ang, seed, light, alpha, dpr) {
       if (n >= MAXI || alpha <= 0) return;
-      data.set([cx * dpr, cy * dpr, cell * dpr, ang, seed, light ? 1 : 0,
-        alpha, 0], n * 8); n++;
+      const o = n * 8; // no temp array per ball (perf 12-11)
+      data[o] = cx * dpr; data[o + 1] = cy * dpr; data[o + 2] = cell * dpr;
+      data[o + 3] = ang; data[o + 4] = seed; data[o + 5] = light ? 1 : 0;
+      data[o + 6] = alpha; data[o + 7] = 0; n++;
+      const m = cell * dpr; const x = cx * dpr; const y = cy * dpr; // bbox
+      if (x - m < bx0) bx0 = x - m; if (x + m > bx1) bx1 = x + m;
+      if (y - m < by0) by0 = y - m; if (y + m > by1) by1 = y + m;
     },
     get count() { return n; },
     // render the queued balls and copy them into the 2D context
     flush(ctx, w, h) {
       if (!n) return;
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      // dirty rect (perf 12-11): clear and copy only the balls' box
+      const x0 = Math.max(0, Math.floor(bx0)); const y0 = Math.max(0, Math.floor(by0));
+      const x1 = Math.min(w, Math.ceil(bx1)); const y1 = Math.min(h, Math.ceil(by1));
+      bx0 = by0 = Infinity; bx1 = by1 = -Infinity;
+      if (x1 <= x0 || y1 <= y0) { n = 0; return; }
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0);
+      gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, h - y1, x1 - x0, y1 - y0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(uR, w, h);
       gl.bindBuffer(gl.ARRAY_BUFFER, ib);
@@ -102,7 +114,8 @@ export function createBoardGL(theme) {
       n = 0;
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(cv, 0, 0); ctx.restore();
+      ctx.drawImage(cv, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+      ctx.restore();
     },
   };
 }

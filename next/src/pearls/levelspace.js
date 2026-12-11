@@ -87,6 +87,12 @@ export function startLevelSpace() {
     requestAnimationFrame(loop);
     const b = document.body.classList;
     if (!b.contains('in-level')) { still = -1; return; } // idle in menus
+    // Perf (polish 12-11): a level backdrop (levelbg.js, opaque) fully
+    // covers this canvas once faded in; skip drawing while it does.
+    const lb = document.getElementById('levelbg');
+    const on = lb && lb.classList.contains('on');
+    if (!on) loop.onAt = 0; else if (!loop.onAt) loop.onAt = now;
+    if (on && now - loop.onAt > 1400) return; // its CSS fade is 1200 ms
     // sit just above the tunnel canvas (it may load after us), so the
     // dived, black tunnel never covers the backdrop
     const tn = document.getElementById('bgshader');

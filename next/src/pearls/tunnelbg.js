@@ -606,7 +606,7 @@ export function startTunnelBg() {
   function loop(now) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.round(innerWidth * dpr); const h = Math.round(innerHeight * dpr);
-    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; loop.dark = false; }
     const dt = Math.min(0.05, (now - (loop.last || now)) / 1000); loop.last = now;
     view.w = w; view.h = h; view.dpr = dpr;
     // poll the compile; without the extension, link on the second
@@ -627,6 +627,11 @@ export function startTunnelBg() {
     T.zoom = Math.exp(-3.2 * e);
     const gain = o.gain * (1 - e) * ease(fade.v);
     const live = (dive < 1 || diveTo < 1) && (fade.v > 0 || fade.to > 0 || T.sp > 0);
+    // Perf (polish 12-11): fully dived (inside a level) the tunnel is
+    // black; clear once and then skip all GL work until it lives again.
+    if (T.ready && !live && loop.dark && !still) { loop.t = (now - t0) / 1000;
+      requestAnimationFrame(loop); return; }
+    loop.dark = T.ready && !live;
     if (T.ready) {
       gl.viewport(0, 0, w, h); gl.uniform2f(U('R'), w, h);
       gl.uniform1f(U('zoom'), T.zoom);   // the dark centre fills the screen

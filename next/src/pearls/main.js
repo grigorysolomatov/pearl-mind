@@ -16,7 +16,7 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap,
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
 import { showResult, hideResult, medalArt, pairMark } from './result.js?v=pa1';
-import { createBoardGL } from './boardgl.js?v=gl1';
+import { createBoardGL } from './boardgl.js?v=p1';
 import { GLOSS } from './ballglsl.js?v=gl1';
 import { woodTexture } from './woodboard.js?v=wb1';
 // WOOD_BOARD (12-11): dark wooden board under thumbnails and the level
@@ -249,7 +249,11 @@ const PEARLS = [
   { body: PAL.dark },
 ];
 
-const ocean = startOcean();
+// Perf (polish 12-11): the ocean shader layer only draws colour ripples;
+// with COLOR_RIPPLES off it ran unseen at 30 fps under the tunnel. The
+// stub keeps every ocean.* call a no-op; COLOR_RIPPLES = true starts it.
+const OCEAN_STUB = { ripple() {}, clear() {}, glowAt: () => 0, live: () => false };
+let ocean = OCEAN_STUB; // started below COLOR_RIPPLES when it is true
 // startStars(); // stars off for now (Grigory 12-09)
 // Background shader trial (Grigory 12-09). bgshader.js is local only
 // (third-party licence, not in git); a missing file just means no
@@ -257,7 +261,7 @@ const ocean = startOcean();
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=g3d1')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=p1')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -268,13 +272,13 @@ if (BG_SHADER && BG === 'iq') import('./bgshader.js?v=bg1')
 // board, src/pearls/levelspace.js + index.html #levelspace.
 // false: levels on plain black again.
 const LEVEL_SPACE = true;
-if (LEVEL_SPACE) import('./levelspace.js?v=th1')
+if (LEVEL_SPACE) import('./levelspace.js?v=p1')
   .then((m) => m.startLevelSpace()).catch(() => {});
 // Level backdrops (eve 12-10): per-level / per-group backdrop shaders
 // in src/pearls/levelbg.js (listens to the 'pm-level' event). Missing
 // file or false: only the level space above.
 const LEVEL_BG = true;
-if (LEVEL_BG) import('./levelbg.js?v=th1')
+if (LEVEL_BG) import('./levelbg.js?v=p1')
   .then((m) => m.startLevelBg && m.startLevelBg()).catch(() => {});
 startWarpFx();
 window.pearlsDebug = { ocean }; // for console experiments
@@ -670,6 +674,7 @@ function morphAt(now) {
 // brings the old colour rings back as well.
 const COLOR_RIPPLES = false;
 const SPACE_RIPPLES = false; // too distracting (Grigory 12-09); true restores
+if (COLOR_RIPPLES) { ocean = startOcean(); window.pearlsDebug.ocean = ocean; }
 function ripple(x, y, space = true) {
   if (COLOR_RIPPLES) ocean.ripple(x, y);
   if (space && SPACE_RIPPLES) { warp.add(x, y); kick(); }
@@ -744,6 +749,7 @@ const RIM_SAMPLES = 12;
 // (ripple-driven rims) is kept for a quick switch back.
 const RIM_ALWAYS = 0; // off for now (Grigory 12-09); was 0.6
 function haloSprite(d, col = glow) {
+  if (NO_GLOW && col === glow) return null; // perf 12-11: drawHalo never draws it
   const pad = 0.35; // room for the blur outside the pearl
   const px = Math.max(2, Math.round(d * (1 + 2 * pad) * dpr));
   const s = document.createElement('canvas');
@@ -781,16 +787,19 @@ function drawHalo(x, y, d, a) {
 // (corners slide along the block's side, edges cut the chord), so no
 // ball swings outside its 3x3 block. false restores rigid circular arcs.
 const LINEAR_TWIST = !/[?&]twist=arc/.test(location.search); // ?twist=arc: old arcs for one visit
+const linOut = [0, 0]; // reused: no allocation per ball (perf 12-11)
 function linPos(cx, cy, x, y, th) { // offset x, y turned by th, linearly
   const Q = Math.PI / 2; const k = Math.floor(th / Q + 1e-9);
   const f = th / Q - k;
-  const qt = (n) => { // offset after n clockwise quarter turns (exact)
-    let px = x; let py = y;
-    for (let i = 0; i < ((n % 4) + 4) % 4; i++) [px, py] = [-py, px];
-    return [px, py]; };
-  const [x0, y0] = qt(k); const [x1, y1] = qt(k + 1);
-  return [cx + x0 + (x1 - x0) * f, cy + y0 + (y1 - y0) * f];
+  // offsets after k and k + 1 clockwise quarter turns (exact)
+  const q = ((k % 4) + 4) % 4;
+  const x0 = q === 0 ? x : q === 1 ? -y : q === 2 ? -x : y;
+  const y0 = q === 0 ? y : q === 1 ? x : q === 2 ? -y : -x;
+  const x1 = -y0; const y1 = x0;
+  linOut[0] = cx + x0 + (x1 - x0) * f; linOut[1] = cy + y0 + (y1 - y0) * f;
+  return linOut;
 }
+const busySet = new Set();
 function draw(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
@@ -802,7 +811,7 @@ function draw(now) {
   if (!level && !MENU_ORBS) return;
   if (level) backDots(d);
   const snap = (v) => Math.round(v * dpr) / dpr;
-  const busy = new Set();
+  const busy = busySet; busy.clear(); // reused (perf 12-11)
   for (const a of active) {
     for (let dr = -1; dr <= 1; dr++) {
       for (let dc = -1; dc <= 1; dc++) busy.add((a.r + dr) * 4096 + a.c + dc);
@@ -934,9 +943,11 @@ function retint(now) {
 function frame(now) {
   raf = 0;
   retint(now);
-  const done = active.filter((a) => now - a.t0 >= a.ms);
-  done.forEach(commit);
-  active = active.filter((a) => !done.includes(a));
+  if (active.length) { // in order, no temp arrays (perf 12-11)
+    let done = null;
+    for (const a of active) if (now - a.t0 >= a.ms) (done || (done = [])).push(a);
+    if (done) { done.forEach(commit); active = active.filter((a) => !done.includes(a)); }
+  }
   nextRelease(now);
   checkSolved();
   draw(now);
@@ -945,7 +956,10 @@ function frame(now) {
     const m = morph; morph = null; if (m.done) m.done();
   }
   // Keep animating while twists run or ripples still light the rims.
-  if (CYCLE || morph || fly || active.length || swap || flash || ring
+  // (perf 12-11: `ring` no longer keeps the loop alive: drawFlash, its
+  // only reader, is retired (the rim is part of the wheel SVG), so an
+  // open wheel redrew the whole board 60 times a second.)
+  if (CYCLE || morph || fly || active.length || swap || flash
     || peekA !== peekOn || wave
     || (noopPulse && now - noopPulse.t0 < NOOP_PULSE_MS)
     || ocean.live(now / 1000) || warp.live(now)) {
@@ -2301,6 +2315,9 @@ function findShort(g0, goal, depth) { // tiny search for parked levels
   return null;
 }
 window.pearlsDebug.st = () => ({ swap: !!swap, morph: !!morph, trans, watching, fly: !!fly, level: !!level });
+// cheap box for per-frame readers (levelbg.js): no string building
+const boxOut = { ox: 0, oy: 0, CELL: 0 };
+window.pearlsDebug.box = () => { boxOut.ox = ox; boxOut.oy = oy; boxOut.CELL = CELL; return boxOut; };
 window.pearlsDebug.board = () => ({ id: level && level.id, ox, oy, CELL, pivot, undo: undoStack.length,
   grid: grid.map((r) => r.join('')).join('/'),
   active: active.map((x) => ({ ang: x.ang, to: x.to, dir: x.dir })) });

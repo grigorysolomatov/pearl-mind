@@ -348,8 +348,8 @@ export function startLevelBg() {
     const s = w / innerWidth;
     let cx = innerWidth / 2; let cy = innerHeight * .52;
     let half = Math.min(innerWidth * .47, innerHeight * .3);
-    const pd = window.pearlsDebug;
-    const g = pd && pd.board && pd.board();
+    const pd = window.pearlsDebug; // box(): no per-frame allocation
+    const g = pd && (pd.box ? pd.box() : pd.board && pd.board());
     if (g && g.CELL > 0) { // the real board: 7 cells from (ox, oy)
       cx = g.ox + 3 * g.CELL; cy = g.oy + 3 * g.CELL; half = 3.5 * g.CELL;
     }
@@ -376,9 +376,9 @@ export function startLevelBg() {
       else if (r === false) want = null;
     }
     if (want === null && cur !== null && !inLevel) { /* fade by CSS */ }
-    cv.classList.toggle('on', inLevel && want !== null && cur !== null);
+    const on = inLevel && want !== null && cur !== null;
+    if (on !== loop.on) { loop.on = on; cv.classList.toggle('on', on); place(); }
     if (cur === null) return;
-    place();
     const dpr = Math.min(window.devicePixelRatio || 1, 1) * 0.5;
     const w = Math.round(innerWidth * dpr);
     const h = Math.round(innerHeight * dpr);
