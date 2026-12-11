@@ -261,7 +261,7 @@ let ocean = OCEAN_STUB; // started below COLOR_RIPPLES when it is true
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=p1')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=p3')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());

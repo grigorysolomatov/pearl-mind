@@ -603,11 +603,28 @@ export function startTunnelBg() {
   }
   let firstDraw = false;
   const t0 = performance.now();
+  // Adaptive resolution (polish 12-11): on a slow phone GPU the tunnel
+  // shader at 2x density drops frames. While the tunnel is live, if the
+  // mean frame interval over ~1 s exceeds 22 ms, step the density cap
+  // down (2 -> 1.5 -> 1.25 -> 1); it never rises again in a visit.
+  // ADAPTIVE_DPR = false restores the fixed cap of 2.
+  const ADAPTIVE_DPR = true;
+  const DPR_STEPS = [2, 1.5, 1.25, 1];
+  const ad = { k: 0, n: 0, sum: 0 };
+  function adapt(dtMs, live) {
+    if (!ADAPTIVE_DPR || !live || dtMs > 100) { ad.n = 0; ad.sum = 0; return; }
+    ad.n++; ad.sum += dtMs;
+    if (ad.n < 60) return;
+    if (ad.sum / ad.n > 22 && ad.k < DPR_STEPS.length - 1) ad.k++;
+    ad.n = 0; ad.sum = 0;
+  }
+  window.tunnelDpr = () => DPR_STEPS[ad.k];
   function loop(now) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, DPR_STEPS[ad.k]);
     const w = Math.round(innerWidth * dpr); const h = Math.round(innerHeight * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; loop.dark = false; }
-    const dt = Math.min(0.05, (now - (loop.last || now)) / 1000); loop.last = now;
+    const rawDt = now - (loop.last || now);
+    const dt = Math.min(0.05, rawDt / 1000); loop.last = now;
     view.w = w; view.h = h; view.dpr = dpr;
     // poll the compile; without the extension, link on the second
     // frame, after the still has been painted once
@@ -627,6 +644,7 @@ export function startTunnelBg() {
     T.zoom = Math.exp(-3.2 * e);
     const gain = o.gain * (1 - e) * ease(fade.v);
     const live = (dive < 1 || diveTo < 1) && (fade.v > 0 || fade.to > 0 || T.sp > 0);
+    adapt(rawDt, live && T.ready && dive === 0 && !document.hidden);
     // Perf (polish 12-11): fully dived (inside a level) the tunnel is
     // black; clear once and then skip all GL work until it lives again.
     if (T.ready && !live && loop.dark && !still) { loop.t = (now - t0) / 1000;
