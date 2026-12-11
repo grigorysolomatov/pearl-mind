@@ -261,7 +261,7 @@ let ocean = OCEAN_STUB; // started below COLOR_RIPPLES when it is true
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=rv1')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=rv2')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -658,6 +658,7 @@ const morphMode = () => LEVEL_TRANSITION === 'morph' && !!window.tunnelBalls;
 // tunnel fades in as it was (textures/orientation of the landing balls were
 // wrong); true restores the balls' flight into the tunnel (rebuildOut/flyOut).
 const RETURN_FLIGHT = false;
+const RETURN_SNAP = !/[?&]return=zoom/.test(location.search), RETURN_FADE_MS = 700;
 const morphOut = () => RETURN_FLIGHT && LEVEL_TRANSITION !== 'dive' && !!window.tunnelBalls;
 let pendingClose = false; // Back during the way in: close after it
 let hidden = null; // tunnel cells lent to the board: [[cx, cy], ...]
@@ -2606,7 +2607,10 @@ function leaveLevel() {
   hideSteer(); ocean.clear();
   document.body.classList.remove('released', 'solved');
   document.body.classList.remove('in-level');
-  if (window.tunnelDive) window.tunnelDive(false); // back out of the dark
+  // 12-11: no pull back out; fade straight into the cruising tunnel.
+  // RETURN_SNAP = false restores the zoom-out.
+  if (RETURN_SNAP && window.tunnelReturn) window.tunnelReturn(RETURN_FADE_MS);
+  else if (window.tunnelDive) window.tunnelDive(false); // back out of the dark
   // menu text returns once the tunnel is mostly back
   diveTimer = setTimeout(() => document.body.classList.remove('diving'), 900);
   // reversing mid-grow: start the shrink where its curve equals mg

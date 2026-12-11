@@ -702,7 +702,7 @@ export function startTunnelBg() {
   window.tunnelFade = (on, ms) => { fade.to = on ? 1 : 0; fade.ms = ms; };
   window.tunnelSpeed = () => T.sp;
   window.tunnelState = () => ({ sp: T.sp, fade: fade.v, fadeTo: fade.to,
-    run: run.u, dive });
+    run: run.u, dive, trav: T.trav, extra: diveExtra, zoom: T.zoom });
   window.tunnelBallAt = (cx, cy) => ballAt(T, cx, cy);
   window.tunnelBalls = () => visibleBalls(T);
   window.tunnelHide = (cells) => {
@@ -725,6 +725,17 @@ export function startTunnelBg() {
       fillRows(T, T.trav); return; }
     gl.uniform1f(U('zoom'), 1); gl.uniform1f(U('gain'), 0);
     frame(T, loop.t || 0, diveExtra);  // positions for tunnelBalls()
+  };
+  // Way back from a level (Grigory 12-11): no backward pull. While the
+  // screen is dark, jump to the normal cruising state (dive 0, zoom 1)
+  // and fade the tunnel in; diveExtra and the clock are untouched, so
+  // the flight only ever moves forward. RETURN_SNAP = false in main.js
+  // restores the old zoom-out (tunnelDive(false)).
+  window.tunnelReturn = (ms) => {
+    dive = 0; diveTo = 0; T.zoom = 1;
+    run.u = 1; run.to = 1;
+    fade.v = 0; fade.to = 1; fade.ms = ms;
+    if (T.ready) gl.uniform1f(U('zoom'), 1);
   };
   window.tunnelDiveLevel = () => dive;
   window.tunnelOk = T.ready ? gl.getProgramParameter(pr, gl.LINK_STATUS) : null;
