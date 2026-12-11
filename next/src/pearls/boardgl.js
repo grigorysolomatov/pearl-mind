@@ -6,7 +6,7 @@
 // instanced quad; its rim is antialiased analytically over ~1 device
 // pixel. No WebGL2 or a shader error: create() returns null and main.js
 // keeps the sprite path.
-import { BALL_GLSL } from './ballglsl.js?v=gl1';
+import { BALL_GLSL, BALLS3D } from './ballglsl.js?v=b3d1';
 
 const VS = `#version 300 es
 in vec2 corner;            // -1..1 quad corner
@@ -25,6 +25,7 @@ const FS = () => `#version 300 es
 precision highp float;
 #define SHADE
 ${window.PM_NO_GLOW ? '#define NOGLOW' : ''}
+${BALLS3D ? '#define BALLS3D' : ''}
 ${BALL_GLSL}
 in vec2 s; in float ang, seed, lt, al, fw;
 uniform vec3 LT, DK;
@@ -35,6 +36,12 @@ void main() {
   float c = cos(ang), sn = sin(ang);
   vec2 sg = vec2(c * s.x + sn * s.y, -sn * s.x + c * s.y);
   bool light = lt > .5;
+#ifdef BALLS3D
+  // BALLS3D (12-11): a board block turns about the axis towards the
+  // viewer, so its balls do too: the variant's own pose, then every
+  // quarter turn so far plus the live angle about z (ang)
+  QB = qmul(qax(vec3(0., 0., 1.), ang), qbase(seed));
+#endif
   vec4 b = ball(s, sg, light ? LT : DK, light, seed, vec2(-.6, -.8), fw, 1.);
   o = b * al;
 }`;

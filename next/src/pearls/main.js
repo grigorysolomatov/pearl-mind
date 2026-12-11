@@ -16,8 +16,8 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap,
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
 import { showResult, hideResult, medalArt, pairMark } from './result.js?v=p4';
-import { createBoardGL } from './boardgl.js?v=p1';
-import { GLOSS } from './ballglsl.js?v=gl1';
+import { createBoardGL } from './boardgl.js?v=b3d1';
+import { GLOSS } from './ballglsl.js?v=b3d1';
 import { woodTexture } from './woodboard.js?v=wb1';
 // WOOD_BOARD (12-11): dark wooden board under thumbnails and the level
 // grid (index.html #woodboard, html.wood-board CSS). false = the old
@@ -261,7 +261,7 @@ let ocean = OCEAN_STUB; // started below COLOR_RIPPLES when it is true
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=p5')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=b3d1')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());

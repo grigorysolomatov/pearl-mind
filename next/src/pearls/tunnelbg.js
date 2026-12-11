@@ -9,7 +9,7 @@
 const TUNNEL = { N: 24, pal: 0, speed: 0.27, roll: (t) => 0.03 * t,
   P: 2.6, M: 2, turn: 1.3, gain: 0.85, hl: 0.4 };
 const D = 64; // rows kept in the ring buffer
-import { BALL_GLSL, GLOSS } from './ballglsl.js?v=gl1';
+import { BALL_GLSL, GLOSS, BALLS3D } from './ballglsl.js?v=b3d1';
 const VS = `#version 300 es
 in vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }`;
 // Flat tunnel pearls (Grigory 12-10), matching the board's
@@ -62,6 +62,7 @@ ${TUNNEL_WOOD ? '#define WOOD' : ''}
 ${TUNNEL_WOOD_WALL ? '#define WALL' : ''}
 ${LINEAR_TWIST ? '#define LINEAR' : ''}
 ${GRAIN3D ? '#define GRAIN3D' : ''}
+${BALLS3D ? '#define BALLS3D' : ''}
 #define SHADE
 #define FLAT_DIM ${FLAT_DIM.toFixed(2)}
 uniform vec2 R; uniform float N, trav, roll, pal, gain, hl, zoom;
@@ -110,7 +111,21 @@ vec3 orb(vec2 s, vec4 c4, float ta) {
   // the grain turns with the pearl: its stored quarter turns (in c4.a)
   // plus the block's turn now (s is already turned by ta)
   float qa = floor(c4.a / 16.) * 1.5707963;
-#ifdef GRAIN3D
+#if defined(BALLS3D)
+  // BALLS3D (12-11, ballglsl.js): a real sphere in the shared ball().
+  // A tunnel block turns about the wall normal (the cell's radial axis
+  // y, the visible face looks along z down the tube), so the ball's
+  // orientation is its variant's pose turned about y by its stored
+  // quarter turns plus the live turn; every twist of a tunnel ball
+  // shares that axis, so the stored quarters are its whole history.
+  float sdv = mod(c4.a, 16.) + 1.;
+  QB = qmul(qax(vec3(0., 1., 0.), qa + ta), qbase(sdv));
+  vec2 sg = sl;
+  // grain squeezed towards the rim where the log axis tips out of the
+  // view: fade it there as on a smaller ball, so it never shimmers
+  vec3 ex = qrot(QB, vec3(0., 0., 1.)); vec2 qq = sl / .44;
+  float ff = 1. + length(ex.xy) * length(qq) / max(sqrt(max(0., 1. - dot(qq, qq))), .05);
+#elif defined(GRAIN3D)
   // solid grain (12-11): the sphere point under this pixel (x around,
   // y radial, z towards the viewer) turned about the radial axis (y) by
   // the stored quarter turns plus the turn now; wood() reads its x, y,
