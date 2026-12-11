@@ -474,6 +474,8 @@
      (src/pearls/result.js); the level's own buttons step aside. */
   body.result #back, body.result #undo, body.result #submit,
   body.result #peek { opacity: 0 !important; pointer-events: none !important; }
+  /* FIREWORKS 12-11: victory bursts over the board, under the card */
+  #fireworks { z-index: 7; pointer-events: none; }
   #result { position: fixed; inset: 0; z-index: 8; display: flex;
     align-items: center; justify-content: center; color: #fff;
     background: rgba(0, 0, 0, 0.9); /* 12-10: was 0.74, board showed */
@@ -938,6 +940,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=rv2';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=rt1"></script>
+<script type="module" src="src/pearls/main.js?v=fw1"></script>
 </body>
 </html>

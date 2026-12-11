@@ -13,11 +13,12 @@ import { glowColor, CYCLE } from './hue.js?v=th1';
 import * as LV from './levels.js?v=lv27';
 import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
-import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
-  from './scores.js?v=sc6';
+import { record, isSolved, bestOf, localCounts, submitSolve, medalFor,
+  MEDALS } from './scores.js?v=sc6';
 import { showResult, hideResult, medalArt, pairMark } from './result.js?v=ma1';
 import { createBoardGL } from './boardgl.js?v=b3d1';
 import { GLOSS } from './ballglsl.js?v=b3d1';
+import { startFireworks, stopFireworks, lastPeak } from './fireworks.js?v=fw1';
 import { woodTexture } from './woodboard.js?v=wb1';
 // WOOD_BOARD (12-11): dark wooden board under thumbnails and the level
 // grid (index.html #woodboard, html.wood-board CSS). false = the old
@@ -222,6 +223,16 @@ const SOLVE_BLOOM = true;
 const BLOOM_MS = 800;
 const BLOOM_SWELL = 0.4; const BLOOM_ALPHA = 0.5; // 12-11, was 0.8 / 1
 const HOLD_K = 0.45; // glow strength the picture keeps through the hold
+// FIREWORKS 12-11 (Grigory picked gallery #7 'Picture bursts'): on a
+// solve every white picture ball fires a burst, in waves climbing the
+// medal ladder (bronze; +silver; +gold; +diamond with a centre finale),
+// stopping at the medal earned. Wave 1 starts as the glow pulse peaks
+// (FW_DELAY); the hold before the card stretches until the last wave
+// has opened. false (or ?fw=off for one visit) = glow pulse only.
+const FIREWORKS = true
+  && new URLSearchParams(location.search).get('fw') !== 'off';
+const FW_DELAY = 0.45; // s after the solve = glow peak (0.3 * GLOW_MS)
+let fwHoldMs = HOLD_MS; // this solve's hold (longer for more waves)
 // Wheel closes at the solve (12-10): the wheel and pivot ring shrink
 // away (hideSteer) the moment the picture is solved, so the solved board
 // stands clean. false: they stay until the hold.
@@ -1063,6 +1074,7 @@ function checkSolved() {
     if (wave) { autoPending = false; celebrated = false; }
     if (holdT) { clearTimeout(holdT); holdT = 0; celebrated = false; }
     if (holdLit) { holdLit = false; kick(); }
+    if (celebrated === false) stopFireworks(); // undone: the show stops
     document.body.classList.remove('solve-hold');
     wave = null; document.body.classList.remove('solved'); return;
   }
@@ -1072,6 +1084,22 @@ function checkSolved() {
     runSolveT = now;
     if (WHEEL_CLOSE_SOLVE && !drag) hideSteer(); // wheel shrinks away
     wave = { t0: now, ...(lastPivot || { r: 3, c: 3 }) };
+    fwHoldMs = HOLD_MS;
+    if (FIREWORKS && !watched) { // a watched solve earns nothing
+      // ?dev=1 test hook: pearlsDebug.fwMedal = 'bronze'..'diamond'
+      const fm = godOn() && window.pearlsDebug.fwMedal;
+      const waves = MEDALS.indexOf(fm
+        || medalFor(undoStack.length, level.optimal)) + 1;
+      const pics = [];
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++)
+        if (solved[r][c] === 0) pics.push([r, c]);
+      if (startFireworks({ geo: () => ({ ox, oy, cell: CELL }), pics, waves,
+        delay: FW_DELAY })) {
+        // the card follows once the last wave (diamond: the finale) is out
+        const end = FW_DELAY + lastPeak(waves) + (waves === 4 ? 0.35 : 0);
+        fwHoldMs = Math.max(HOLD_MS, Math.round(end * 1000 - GLOW_MS));
+      }
+    }
   }
   if (wave && now - wave.t0 < waveMs()) return;
   wave = null;
@@ -1087,7 +1115,7 @@ function checkSolved() {
       holdT = 0; document.body.classList.remove('solve-hold');
       if (level === lv && !resultFor && !leaving
         && document.body.classList.contains('solved')) submitLevel();
-    }, HOLD_MS);
+    }, fwHoldMs);
   }
 }
 // Picture glow: a soft pink-white halo on every picture (white) pearl
@@ -1232,7 +1260,7 @@ let cardLeaving = false;
 function leaveCard(then) {
   if (!RESULT_SEQ) { then(); return; }
   if (cardLeaving) return;
-  cardLeaving = true; hideResult();
+  cardLeaving = true; hideResult(); stopFireworks();
   document.body.classList.remove('result-dim');
   setTimeout(() => { cardLeaving = false; then(); }, CARD_OUT_MS);
 }
@@ -1247,7 +1275,7 @@ let fromResult = false; // the way out started on the receipt
 function exitCard(then) {
   if (!RESULT_SEQ || !RESULT_EXIT_ONE) { leaveCard(then); return; }
   if (cardLeaving) return;
-  cardLeaving = true; fromResult = true;
+  cardLeaving = true; fromResult = true; stopFireworks();
   resultFor = null; clearTimeout(resultT); hideResult();
   document.body.classList.remove('result');
   then(); keepLayerSafe();
@@ -2264,6 +2292,17 @@ window.pearlsDebug.solveNow = (gap = 260) => {
   kick();
   return moves;
 };
+// ?dev=1 test hook (FIREWORKS): show the solved picture and run the
+// victory fireworks for `medal` without a card (window.fwHold freezes).
+window.pearlsDebug.fwShow = (medal = 'diamond') => {
+  if (!godOn() || !level) return false;
+  active = []; hideSteer(); grid = solved.map((row) => row.slice()); kick();
+  const pics = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++)
+    if (solved[r][c] === 0) pics.push([r, c]);
+  return startFireworks({ geo: () => ({ ox, oy, cell: CELL }), pics,
+    waves: MEDALS.indexOf(medal) + 1 });
+};
 // Watch (god mode, 12-10): the level resets to its start picture and a
 // perfect solution plays through the normal turn animation, one quarter
 // step every WATCH_MS; input waits meanwhile. A watched visit never
@@ -2468,7 +2507,7 @@ function labelFly(from, to) {
 }
 // Fresh play state for a level visit.
 function resetPlay() {
-  stopWatch();
+  stopWatch(); stopFireworks();
   undoStack = []; resetRun(); syncUndo();
   celebrated = false; wave = null; lastPivot = null; autoPending = false;
   clearTimeout(holdT); holdT = 0; holdLit = false;
@@ -2569,6 +2608,7 @@ function levelGone() { // the way back ended: menu screen is up
 }
 function closeLevel() {
   if (!level) return false;
+  stopFireworks(); // Back mid-fireworks ends the show at once
   if (resultFor && RESULT_SEQ && RESULT_EXIT_ONE) { // RESULT_EXIT_ONE
     fromResult = true; resultFor = null; clearTimeout(resultT);
     hideResult(); document.body.classList.remove('result');
