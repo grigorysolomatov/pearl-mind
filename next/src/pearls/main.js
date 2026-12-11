@@ -311,7 +311,41 @@ function previewBall(p, d) {
   g.fillStyle = rgb(light ? THEME.light : THEME.dark); // themes 12-11
   g.beginPath(); g.arc(px / 2, px / 2, Math.min(r, px / 2 - 0.03 * k), 0,
     2 * Math.PI); g.fill();
+  if (WOOD_GRAIN) woodGrain(g, px, Math.min(r, px / 2 - 0.03 * k), light);
   return s;
+}
+// Wood grain (12-11 experiment, Grigory: walnut and maple pearls,
+// likely too busy): procedural rings with a wobble, cut along the
+// grain, painted over the board pearls' flat discs (dark = walnut,
+// light = maple). Board only; tunnel and thumbnails stay flat.
+// false restores the plain discs.
+const WOOD_GRAIN = true;
+function woodGrain(g, px, r, light) {
+  const img = g.getImageData(0, 0, px, px); const a = img.data;
+  const h = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5;
+    return v - Math.floor(v); };
+  const noise = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = x - ix, fy = y - iy; const u = fx * fx * (3 - 2 * fx);
+    const v = fy * fy * (3 - 2 * fy);
+    return (h(ix, iy) * (1 - u) + h(ix + 1, iy) * u) * (1 - v)
+      + (h(ix, iy + 1) * (1 - u) + h(ix + 1, iy + 1) * u) * v; };
+  const c = px / 2;
+  for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+    const i = (y * px + x) * 4; if (!a[i + 3]) continue;
+    const X = (x - c) / r, Y = (y - c) / r; // -1..1 over the disc
+    // rings around a centre far off to one side: long, gently bent grain
+    const w = noise(X * 2.2, Y * 2.2) * 0.35 + noise(X * 7, Y * 7) * 0.08;
+    const d = Math.hypot(X + 2.6, (Y + 0.4) * 3.2) + w;
+    const ring = 0.5 + 0.5 * Math.sin(d * 13);
+    const late = Math.pow(ring, 3); // thin dark latewood lines
+    const fleck = noise(X * 30, Y * 4) * 0.12; // fine fibres along the grain
+    let m = 1 - (light ? 0.17 : 0.3) * late - fleck * (light ? 0.6 : 1);
+    // soft light from the top left, so the disc reads as turned wood
+    m *= 1.06 - 0.12 * Math.hypot(X + 0.35, Y + 0.35) / 1.4;
+    a[i] = Math.min(255, a[i] * m); a[i + 1] = Math.min(255, a[i + 1] * m);
+    a[i + 2] = Math.min(255, a[i + 2] * m);
+  }
+  g.putImageData(img, 0, 0);
 }
 function tunnelBall(p, d) {
   if (PREVIEW_LOOK) return previewBall(p, d);
