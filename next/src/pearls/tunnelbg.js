@@ -4,7 +4,9 @@
 // turn (the game's move) and the pearls stay where it put them.
 // Original code. TUNNEL tunes speed and how often moves happen.
 
-const TUNNEL = { N: 24, pal: 0, speed: 0.45, roll: (t) => 0.05 * t,
+// 12-11 (players: too fast): fall and spin at 0.6x (were speed 0.45,
+// roll 0.05 * t); the 3x3 moves keep their pace.
+const TUNNEL = { N: 24, pal: 0, speed: 0.27, roll: (t) => 0.03 * t,
   P: 2.6, M: 2, turn: 1.3, gain: 0.85, hl: 0.4 };
 const D = 64; // rows kept in the ring buffer
 const VS = `#version 300 es
