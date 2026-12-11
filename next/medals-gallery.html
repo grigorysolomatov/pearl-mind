@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister: medal sets</title>
+<style>
+  body { margin: 0; padding: 18px; color: #eee3d4; font: 16px/1.4 Georgia, serif;
+    background: repeating-linear-gradient(93deg, #1a0f08 0 7px, #241710 7px 15px, #1d120b 15px 26px); }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p { margin: 0 0 16px; opacity: .8; }
+  section { margin: 0 0 26px; padding: 12px; border-radius: 12px; background: rgba(0,0,0,.35); }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  .big, .small { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .big img { width: min(21vw, 120px); }
+  .small { margin-top: 10px; gap: 10px; }
+  .small img.s22 { width: 22px; } .small img.s28 { width: 28px; }
+  a { color: #f3dc9a; }
+</style></head><body>
+<h1>Medal sets (12-11)</h1>
+<p>Painted with OpenAI image generation. Tap "try in game" to play with a set
+  (one visit); tell Euler the number to make it the default.</p>
+<div id="sets"></div>
+<script>
+const sets = [['coin', 'Coin medallions (live)'], ['ribbon', 'Ribbon medals'],
+  ['gem', 'Gem tiers']];
+const kinds = ['bronze', 'silver', 'gold', 'diamond'];
+document.getElementById('sets').innerHTML = sets.map(([s, t], i) => `
+  <section><h2>${i + 1}. ${t}</h2>
+  <div class="big">${kinds.map((k) => `<img src="medals/${s}-${k}.webp" alt="${k}">`).join('')}</div>
+  <div class="small">phone size: ${kinds.map((k) => `<img class="s22" src="medals/${s}-${k}.webp" alt="">`).join('')}
+    &nbsp; ${kinds.map((k) => `<img class="s28" src="medals/${s}-${k}.webp" alt="">`).join('')}</div>
+  <p style="margin:10px 0 0"><a href="./?medals=${s}">try in game</a></p></section>`).join('');
+</script>
+</body></html>

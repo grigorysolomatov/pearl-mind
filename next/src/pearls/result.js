@@ -149,7 +149,28 @@ const tint = (t) => `rgb(${GEM.map((v) => Math.round(255 + (v - 255) * t))
   .join(',')})`;
 const NAMES = { diamond: 'Diamond', gold: 'Gold', silver: 'Silver',
   bronze: 'Bronze' };
+// MEDAL_ART (12-11, Grigory: the medals and diamond looked like emoji;
+// "make some really juicy ones"): painted medal icons (OpenAI image gen,
+// keyed to alpha) as 1x/2x/3x WebP in src/pearls/medals/. MEDAL_SET picks
+// the set: 'coin' (live), 'ribbon' or 'gem' (next/medals-gallery.html);
+// ?medals=ribbon|gem|coin overrides it for one visit, ?medals=svg shows
+// the old SVG look. false: the old inline SVG medals below.
+const MEDAL_ART = true;
+const MEDAL_Q = new URLSearchParams(location.search).get('medals');
+const MEDAL_SET = ['coin', 'ribbon', 'gem'].includes(MEDAL_Q) ? MEDAL_Q
+  : 'coin';
+const MEDAL_PATH = new URL('./medals/', import.meta.url).href;
 export function medalArt(kind) {
+  if (MEDAL_ART && MEDAL_Q !== 'svg') {
+    const img = document.createElement('img');
+    const f = (px) => `${MEDAL_PATH}${MEDAL_SET}-${kind}-${px}.webp`;
+    img.src = f(64);
+    img.srcset = `${f(64)} 1x, ${f(128)} 2x, ${f(192)} 3x`;
+    img.alt = ''; img.draggable = false;
+    img.setAttribute('class', `medal art ${kind}`);
+    img.setAttribute('aria-hidden', 'true');
+    return img;
+  }
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');

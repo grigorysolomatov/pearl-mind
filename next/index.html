@@ -854,6 +854,17 @@
   #result .bestm { display: flex; align-items: center; gap: 0.35em; }
   #result .bestm svg.medal.mini { width: 1.3em; height: auto;
     filter: none; }
+  /* MEDAL_ART (12-11, result.js): painted medal icons are <img>s with
+     the same sizes as the old SVGs; the list mark a bit larger (24px,
+     was 18px) so the painted detail reads on a phone. Delete with the
+     switch to restore. */
+  #result img.medal { width: clamp(42px, 11.5vw, 56px); height: auto;
+    display: block; }
+  #result .ladder img.medal.rung { width: clamp(16px, 4.6vw, 22px);
+    opacity: 0.55; }
+  #result .bestm img.medal.mini { width: 1.4em; height: auto; }
+  #sub img.lmedal, #labelfly img.lmedal { width: 24px; height: 24px;
+    margin-left: -12px; }
   /* NO_GLOW (12-11): no coloured halo anywhere: text, boxes, SVG
      drop-shadows, medals. Only a small dark shadow stays under text for
      legibility over the tunnel. Switch: window.PM_NO_GLOW at the top. */
@@ -927,6 +938,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=rv1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=sg1"></script>
+<script type="module" src="src/pearls/main.js?v=ma1"></script>
 </body>
 </html>

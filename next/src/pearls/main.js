@@ -15,7 +15,7 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
-import { showResult, hideResult, medalArt, pairMark } from './result.js?v=p4';
+import { showResult, hideResult, medalArt, pairMark } from './result.js?v=ma1';
 import { createBoardGL } from './boardgl.js?v=b3d1';
 import { GLOSS } from './ballglsl.js?v=b3d1';
 import { woodTexture } from './woodboard.js?v=wb1';
