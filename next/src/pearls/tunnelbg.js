@@ -16,6 +16,10 @@ in vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }`;
 // PREVIEW_LOOK discs. false: the rimmed glowing orbs.
 const FLAT_TUNNEL = true;
 const FLAT_DIM = 0.8;
+// Straight-line twists (12-11, Grigory's original design): balls walk
+// cell to cell in straight lines, never outside their block. false
+// restores rigid circular arcs (main.js LINEAR_TWIST is the board's)
+const LINEAR_TWIST = !/[?&]twist=arc/.test(location.search); // ?twist=arc: old arcs for one visit
 // Wood grain (12-11 experiment, with main.js WOOD_GRAIN): each tunnel
 // pearl carries a random grain variant (texel bits 2..5, colour in bits
 // 0..1); the grain fades out on small, deep pearls. false: plain discs.
@@ -31,6 +35,7 @@ precision highp float;
 ${FLAT_TUNNEL ? '#define FLAT' : ''}
 ${window.PM_NO_GLOW ? '#define NOGLOW' : ''}
 ${TUNNEL_WOOD ? '#define WOOD' : ''}
+${LINEAR_TWIST ? '#define LINEAR' : ''}
 #define SHADE
 #define FLAT_DIM ${FLAT_DIM.toFixed(2)}
 uniform vec2 R; uniform float N, trav, roll, pal, gain, hl, zoom;
@@ -113,10 +118,26 @@ void main() {
     vec2 qc = cell - tw[k].xy; qc.x = wrapx(qc.x);
     if (max(abs(qc.x), abs(qc.y)) < 1.5) moving = true;  // its pearl is turning
     float a = tw[k].z, c = cos(a), s = sin(a);
+#ifdef LINEAR
+    // straight-line twist (12-11): the ball from offset cc sits on the
+    // chord between its cells after kq and kq+1 quarter turns (the
+    // circular path put it at R(-a)cc); its grain still turns by a
+    float u = a / 1.5707963, kq = floor(u + 1e-5), f = u - kq;
+    float c0 = cos(kq * 1.5707963), s0 = sin(kq * 1.5707963);
+    for (int j = 0; j < 9; j++) {
+      vec2 cc = vec2(float(j % 3) - 1., float(j / 3) - 1.);
+      vec2 p0 = floor(vec2(c0 * cc.x + s0 * cc.y, -s0 * cc.x + c0 * cc.y) + .5);
+      vec2 sv = q - mix(p0, vec2(p0.y, -p0.x), f);
+      if (dot(sv, sv) > .5) continue;
+      vec2 sl = vec2(c * sv.x - s * sv.y, s * sv.x + c * sv.y);
+      col = max(col, orb(sl, colour(tw[k].xy + cc), a) * (1. + hl * tw[k].w));
+    }
+#else
     vec2 qr = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
     vec2 cc = floor(qr + .5);
     if (max(abs(cc.x), abs(cc.y)) < 1.5)
       col = max(col, orb(qr - cc, colour(tw[k].xy + cc), a) * (1. + hl * tw[k].w));
+#endif
   }
   if (!moving) col = max(col, orb(w - cell, colour(cell), 0.));
   col *= smoothstep(0., .45, r) * gain;
@@ -150,7 +171,9 @@ function frame(T, t, extra = 0) {
   }
   const tw = new Float32Array(12).fill(-1);
   T.turns.forEach((u, k) => {
-    const x = (t - u.t0) / turnS;
+    // test hook: window.tunnelTwistHold = 0..1 freezes every turn there
+    const hold = window.tunnelTwistHold;
+    const x = hold != null ? hold : (t - u.t0) / turnS;
     tw.set([u.x, u.y, u.dir * eio(x) * Math.PI / 2, Math.sin(Math.PI * Math.min(1, x))], k * 4);
   });
   gl.uniform4fv(U('tw'), tw);
@@ -190,7 +213,7 @@ function frameTurns(T, t, turnS, trav) {
   }
   // finished turns move the pearls in the grid for good
   T.turns = T.turns.filter((u) => {
-    if (t - u.t0 < turnS) return true;
+    if (window.tunnelTwistHold != null || t - u.t0 < turnS) return true;
     const a = u.dir * Math.PI / 2; const c = Math.round(Math.cos(a)); const s = Math.round(Math.sin(a));
     const old = [];
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) old.push(at(T, u.x + dx, u.y + dy));
@@ -549,5 +572,6 @@ export function startTunnelBg() {
   window.tunnelDiveLevel = () => dive;
   window.tunnelOk = T.ready ? gl.getProgramParameter(pr, gl.LINK_STATUS) : null;
   window.tunnelTurns = () => T.turns.length;
+  window.tunnelTurnSpots = () => T.turns.map((u) => ballAt(T, u.x, u.y)); // test hook
   return cv;
 }

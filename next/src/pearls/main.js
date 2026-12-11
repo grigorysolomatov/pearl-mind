@@ -257,7 +257,7 @@ const ocean = startOcean();
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=sw1')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=lt1')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -772,6 +772,21 @@ function drawHalo(x, y, d, a) {
   ctx.globalAlpha = 1;
 }
 
+// Straight-line twists (Grigory 12-11, his original design): each
+// ball walks in a straight line from cell to cell per quarter turn
+// (corners slide along the block's side, edges cut the chord), so no
+// ball swings outside its 3x3 block. false restores rigid circular arcs.
+const LINEAR_TWIST = !/[?&]twist=arc/.test(location.search); // ?twist=arc: old arcs for one visit
+function linPos(cx, cy, x, y, th) { // offset x, y turned by th, linearly
+  const Q = Math.PI / 2; const k = Math.floor(th / Q + 1e-9);
+  const f = th / Q - k;
+  const qt = (n) => { // offset after n clockwise quarter turns (exact)
+    let px = x; let py = y;
+    for (let i = 0; i < ((n % 4) + 4) % 4; i++) [px, py] = [-py, px];
+    return [px, py]; };
+  const [x0, y0] = qt(k); const [x1, y1] = qt(k + 1);
+  return [cx + x0 + (x1 - x0) * f, cy + y0 + (y1 - y0) * f];
+}
 function draw(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
@@ -815,7 +830,8 @@ function draw(now) {
     for (let dr = -1; dr <= 1; dr++) {
       for (let dc = -1; dc <= 1; dc++) {
         const x = dc * CELL; const y = dr * CELL;
-        const qx = cx + x * cs - y * sn; const qy = cy + x * sn + y * cs;
+        const [qx, qy] = LINEAR_TWIST ? linPos(cx, cy, x, y, th)
+          : [cx + x * cs - y * sn, cy + x * sn + y * cs];
         const na = noopPulse ? noopAlpha(now, a.r, a.c) : 1;
         if (na < 1) ctx.globalAlpha = na;
         put(grid[a.r + dr][a.c + dc], qx - h, qy - h, d, undefined,
@@ -2203,6 +2219,9 @@ cv.addEventListener('pointercancel', () => {
 window.pearlsDebug.turn = turn;
 window.pearlsDebug.release = release;
 window.pearlsDebug.undo = undo;
+// test hook: hold a twist at angle a (rad) on block r, c; null releases
+window.pearlsDebug.holdTwist = (r, c, a) => { for (let i = active.length - 1; i >= 0; i--) if (active[i].held) active.splice(i, 1);
+  if (a != null) active.push({ r, c, ang: a, held: true }); kick(); };
 // test hook: put the board one twist away from solved
 window.pearlsDebug.nearSolve = (r = 3, c = 3) => {
   grid = solved.map((row) => row.slice()); twistGrid(grid, r, c, -1); kick();
