@@ -788,6 +788,11 @@
   html.marks-bright #sub button.done.perfect .thumb,
   #levelhead .thumb, #labelfly .thumb { box-shadow: none !important; }
   #sub .eq, #levelhead .eq, #labelfly .eq { text-shadow: none !important; }
+  /* PAIR_ARROW (12-11, result.js pairMark): the arrow svg takes the
+     '=' box: ~0.72em wide, white, no glow. */
+  .eq.arrow { display: inline-flex; align-items: center; justify-content: center; }
+  .eq.arrow svg { width: 0.72em; height: 0.43em; display: block; overflow: visible; }
+  #sub .eq.arrow svg { transform: translateY(0.04em); }
   /* RESULT_COMPACT (12-11, Grigory: the victory card felt too big):
      smaller pair, medals and buttons, tighter gaps, no glow on the
      pair (as in the lists). Delete this block to restore. */
@@ -874,6 +879,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=ng1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=ng1"></script>
+<script type="module" src="src/pearls/main.js?v=pa1"></script>
 </body>
 </html>

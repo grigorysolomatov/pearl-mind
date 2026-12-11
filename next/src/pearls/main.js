@@ -15,7 +15,7 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap,
   shrug } from './sound.js?v=s2';
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
-import { showResult, hideResult, medalArt } from './result.js?v=rc1';
+import { showResult, hideResult, medalArt, pairMark } from './result.js?v=pa1';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -2324,8 +2324,7 @@ function resetPlay() {
 function setHeader(lv) {
   const ln = document.getElementById('levelname'); ln.textContent = '';
   if (HEAD_PAIR && lv.start && lv.target) {
-    const eq = document.createElement('span'); eq.className = 'eq bubble';
-    eq.dataset.t = '='; eq.textContent = '=';
+    const eq = pairMark();
     ln.append(thumb(lv.start), eq, thumb(lv.target));
     ln.classList.add('pair');
   } else { ln.textContent = lv.name; ln.classList.remove('pair'); }
@@ -2667,8 +2666,7 @@ function listItem(it) { // one list entry: start = target pair (or name)
   if (SOLVED_MARKS && isPerfect(it.id)) b.classList.add('perfect');
   if (it.start && it.target) { // start = target, no name (12-09)
     b.classList.add('pair'); b.setAttribute('aria-label', it.name);
-    const eq = document.createElement('span'); eq.className = 'eq bubble'; eq.dataset.t = '=';
-    eq.textContent = '=';
+    const eq = pairMark();
     b.append(thumb(it.start), eq, thumb(it.target));
   } else b.append(it.name); // no numbers (Grigory 12-09)
   li.append(b);

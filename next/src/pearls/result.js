@@ -42,6 +42,17 @@ const PROVEN_ONE = true;
 const EASE_OUT = 'cubic-bezier(.33,1,.68,1)'; // ease-out cubic
 let el = null;
 
+// PAIR_ARROW (12-11, Grigory): a thin arrow from start to target
+// between the two pictures instead of '='. false restores the '='.
+// Same box as the '=' (.eq span, font-size driven), so nothing reflows.
+export const PAIR_ARROW = true;
+export function pairMark() {
+  const e = document.createElement('span'); e.className = 'eq bubble';
+  if (!PAIR_ARROW) { e.dataset.t = '='; e.textContent = '='; return e; }
+  e.classList.add('arrow');
+  e.innerHTML = '<svg viewBox="0 0 40 24" aria-hidden="true"><path d="M3 12H36M27 4L36 12L27 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return e;
+}
 export const resultOpen = () => !!el;
 
 // Digits face (12-10): digits in the card's text bubbles go in span.dg
@@ -247,7 +258,7 @@ export function showResult({ n, optimal, exact = true, picture, start,
   if (name) col.append(node('div', 'lname bubble', name));
   if (CARD_PAIR && start && picture && picture.length) {
     const pair = node('div', 'pair');
-    pair.append(thumb(start), node('span', 'eq bubble', '='), thumb(picture));
+    pair.append(thumb(start), pairMark(), thumb(picture));
     col.append(pair);
   } else if (picture && picture.length) col.append(thumb(picture));
   if (asReceipt) receipt(col, { n, ms, undos, medal, bestMedal, reveal });
@@ -284,7 +295,7 @@ export function showResult({ n, optimal, exact = true, picture, start,
       ? 'You unlocked new levels' : 'You unlocked a new level'));
     const p = node(onUnlocked ? 'button' : 'div', 'upair');
     p.setAttribute('aria-label', 'play the new level');
-    p.append(thumb(unlocked.start), node('span', 'eq bubble', '='),
+    p.append(thumb(unlocked.start), pairMark(),
       thumb(unlocked.target));
     if (onUnlocked) p.addEventListener('click', onUnlocked);
     u.append(p);
