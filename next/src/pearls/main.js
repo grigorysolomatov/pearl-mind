@@ -239,7 +239,7 @@ const ocean = startOcean();
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=sl1')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=wd3')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -311,7 +311,8 @@ function previewBall(p, d) {
   g.fillStyle = rgb(light ? THEME.light : THEME.dark); // themes 12-11
   g.beginPath(); g.arc(px / 2, px / 2, Math.min(r, px / 2 - 0.03 * k), 0,
     2 * Math.PI); g.fill();
-  if (WOOD_GRAIN) woodGrain(g, px, Math.min(r, px / 2 - 0.03 * k), light);
+  if (WOOD_GRAIN) woodGrain(g, px, Math.min(r, px / 2 - 0.03 * k), light,
+    grainSeed);
   return s;
 }
 // Wood grain (12-11 experiment, Grigory: walnut and maple pearls,
@@ -320,7 +321,38 @@ function previewBall(p, d) {
 // light = maple). Board only; tunnel and thumbnails stay flat.
 // false restores the plain discs.
 const WOOD_GRAIN = true;
-function woodGrain(g, px, r, light) {
+// 12-11: each pearl gets one of WOOD_VARS grain variants at random
+// (Grigory: identical pearls looked weird); the variant travels with
+// the pearl when it turns (vgrid, rotated in commit()).
+const WOOD_VARS = 12;
+let grainSeed = 0; let woodVars = null; let vgrid = null;
+function vAt(r, c) {
+  if (!WOOD_GRAIN || !level || !woodVars) return undefined;
+  if (!vgrid || vgrid.length !== rows || vgrid[0].length !== cols)
+    vgrid = Array.from({ length: rows }, () => Array.from({ length: cols },
+      () => Math.floor(Math.random() * WOOD_VARS)));
+  return vgrid[r] ? vgrid[r][c] : undefined;
+}
+function makeWoodVars() {
+  if (!WOOD_GRAIN) { woodVars = null; return; }
+  woodVars = PEARLS.map((p) => Array.from({ length: WOOD_VARS }, (_, k) => {
+    grainSeed = k + 1; const sp = pearl(p, CELL * SCALE); grainSeed = 0;
+    return sp; }));
+}
+const spr = (v, vv) => (vv !== undefined && woodVars ? woodVars[v][vv]
+  : sprites[v]);
+// thumbnail dots (12-11): small grain tiles, cached as data URLs
+const woodDots = new Map();
+function woodDot(light, seed) {
+  const key = `${light ? 1 : 0}:${seed}`;
+  if (woodDots.has(key)) return woodDots.get(key);
+  const px = 32; const s = document.createElement('canvas');
+  s.width = s.height = px; const g = s.getContext('2d');
+  g.fillStyle = rgb(light ? THEME.light : THEME.dark); g.fillRect(0, 0, px, px);
+  woodGrain(g, px, px / 2, light, seed);
+  const u = s.toDataURL(); woodDots.set(key, u); return u;
+}
+function woodGrain(g, px, r, light, seed = 0) {
   const img = g.getImageData(0, 0, px, px); const a = img.data;
   const h = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5;
     return v - Math.floor(v); };
@@ -332,16 +364,20 @@ function woodGrain(g, px, r, light) {
   const c = px / 2;
   for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
     const i = (y * px + x) * 4; if (!a[i + 3]) continue;
-    const X = (x - c) / r, Y = (y - c) / r; // -1..1 over the disc
+    const X0 = (x - c) / r, Y0 = (y - c) / r; // -1..1 over the disc
+    // the seed turns, shifts and spaces the grain differently per pearl
+    const an = seed * 2.39996; const ca = Math.cos(an), sa = Math.sin(an);
+    const X = ca * X0 - sa * Y0, Y = sa * X0 + ca * Y0;
+    const o = seed * 17.3; const fq = 11 + (seed % 4) * 1.6;
     // rings around a centre far off to one side: long, gently bent grain
-    const w = noise(X * 2.2, Y * 2.2) * 0.35 + noise(X * 7, Y * 7) * 0.08;
-    const d = Math.hypot(X + 2.6, (Y + 0.4) * 3.2) + w;
-    const ring = 0.5 + 0.5 * Math.sin(d * 13);
+    const w = noise(X * 2.2 + o, Y * 2.2) * 0.35 + noise(X * 7, Y * 7 + o) * 0.08;
+    const d = Math.hypot(X + 2.6 + (seed % 3) * 0.5, (Y + 0.4) * 3.2) + w;
+    const ring = 0.5 + 0.5 * Math.sin(d * fq + o);
     const late = Math.pow(ring, 3); // thin dark latewood lines
-    const fleck = noise(X * 30, Y * 4) * 0.12; // fine fibres along the grain
+    const fleck = noise(X * 30 + o, Y * 4) * 0.12; // fibres along the grain
     let m = 1 - (light ? 0.17 : 0.3) * late - fleck * (light ? 0.6 : 1);
     // soft light from the top left, so the disc reads as turned wood
-    m *= 1.06 - 0.12 * Math.hypot(X + 0.35, Y + 0.35) / 1.4;
+    m *= 1.06 - 0.12 * Math.hypot(X0 + 0.35, Y0 + 0.35) / 1.4;
     a[i] = Math.min(255, a[i] * m); a[i + 1] = Math.min(255, a[i + 1] * m);
     a[i + 2] = Math.min(255, a[i + 2] * m);
   }
@@ -501,8 +537,8 @@ function ripple(x, y, space = true) {
   if (COLOR_RIPPLES) ocean.ripple(x, y);
   if (space && SPACE_RIPPLES) { warp.add(x, y); kick(); }
 }
-function put(v, x, y, d, r, c) { // a board pearl, top left at x, y
-  if (!level || mg >= 1) { ctx.drawImage(sprites[v], x, y, d, d); return; }
+function put(v, x, y, d, r, c, vv) { // a board pearl, top left at x, y
+  if (!level || mg >= 1) { ctx.drawImage(spr(v, vv), x, y, d, d); return; }
   const h = d / 2; const s = d * (DOT + (1 - DOT) * mg);
   // the menu dot fades only where the menu showed one (light cells)
   const G = menuGeo; const mrow = menuGrid && G && r !== undefined
@@ -510,7 +546,7 @@ function put(v, x, y, d, r, c) { // a board pearl, top left at x, y
   const shown = !mrow || mrow[c + G.bc0] !== 1;
   ctx.globalAlpha = 1 - mg; if (shown && MENU_ORBS) ctx.drawImage(dotSpr, x, y, d, d);
   ctx.globalAlpha = Math.min(1, mg * 3);
-  ctx.drawImage(sprites[v], x + h - s / 2, y + h - s / 2, s, s);
+  ctx.drawImage(spr(v, vv), x + h - s / 2, y + h - s / 2, s, s);
   ctx.globalAlpha = 1;
 }
 function backDots(d) { // in a level: the menu dots around the board
@@ -627,7 +663,7 @@ function draw(now) {
       const px = snap(ox + c * CELL - h); const py = snap(oy + r * CELL - h);
       const na = noopPulse ? noopAlpha(now, r, c) : 1;
       if (na < 1) ctx.globalAlpha = na;
-      put(grid[r][c], px, py, d, r, c);
+      put(grid[r][c], px, py, d, r, c, vAt(r, c));
       ctx.globalAlpha = 1;
       drawHalo(px + h, py + h, d, RIM_ALWAYS);
     }
@@ -645,7 +681,8 @@ function draw(now) {
         const qx = cx + x * cs - y * sn; const qy = cy + x * sn + y * cs;
         const na = noopPulse ? noopAlpha(now, a.r, a.c) : 1;
         if (na < 1) ctx.globalAlpha = na;
-        put(grid[a.r + dr][a.c + dc], qx - h, qy - h, d);
+        put(grid[a.r + dr][a.c + dc], qx - h, qy - h, d, undefined,
+          undefined, vAt(a.r + dr, a.c + dc));
         ctx.globalAlpha = 1;
         drawHalo(qx, qy, d, RIM_ALWAYS);
       }
@@ -709,6 +746,7 @@ function commit(a) {
       grid[a.r + nr][a.c + nc] = old[(dr + 1) * 3 + dc + 1];
     }
   }
+  if (vgrid && vAt(a.r, a.c) !== undefined) twistGrid(vgrid, a.r, a.c, a.dir);
 }
 
 // Follow the drifting glow colour: re-tint the rim halo and the
@@ -1390,6 +1428,7 @@ function buildLevel() {
   solved = pic(level.target || level.pattern); peekOn = 0; peekA = 0;
   if (keepBoard) { grid = keepBoard; keepBoard = null; }
   sprites = PEARLS.map((p) => pearl(p, CELL * SCALE));
+  makeWoodVars(); vgrid = null; // fresh random grain per level
   halo = haloSprite(CELL * SCALE);
   flashHalo = haloSprite(CELL * SCALE, [255, 255, 255]);
   dotSpr = dotSprite(CELL * SCALE);
@@ -2064,6 +2103,8 @@ function thumb(pts) {
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const i = document.createElement('i');
     if (on.has(`${r},${c}`)) i.className = 'w';
+    if (WOOD_GRAIN) i.style.background = `url(${woodDot(on.has(`${r},${c}`),
+      Math.floor(Math.random() * WOOD_VARS) + 1)}) center / cover`;
     t.append(i);
   }
   return t;

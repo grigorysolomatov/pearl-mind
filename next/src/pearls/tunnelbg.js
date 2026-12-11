@@ -14,7 +14,11 @@ in vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }`;
 // Flat tunnel pearls (Grigory 12-10), matching the board's
 // PREVIEW_LOOK discs. false: the rimmed glowing orbs.
 const FLAT_TUNNEL = true;
-const FLAT_DIM = 0.8; // tunnel brightness, so the menu text stays readable
+const FLAT_DIM = 0.8;
+// Wood grain (12-11 experiment, with main.js WOOD_GRAIN): each tunnel
+// pearl carries a random grain variant (texel bits 2..5, colour in bits
+// 0..1); the grain fades out on small, deep pearls. false: plain discs.
+const TUNNEL_WOOD = true; // tunnel brightness, so the menu text stays readable
 // Themes 12-11: tunnel pearl colours from src/pearls/themes.js (0..1);
 // the fallbacks are the purple look's (.957,.941,.973 / .42,.1,.72).
 const TH = window.PM_THEME || {};
@@ -24,6 +28,7 @@ const v3 = (c) => `vec3(${c.map((x) => x.toFixed(3)).join(', ')})`;
 const FS = `#version 300 es
 precision highp float;
 ${FLAT_TUNNEL ? '#define FLAT' : ''}
+${TUNNEL_WOOD ? '#define WOOD' : ''}
 #define FLAT_DIM ${FLAT_DIM.toFixed(2)}
 uniform vec2 R; uniform float N, trav, roll, pal, gain, hl, zoom;
 uniform highp usampler2D cols;   // N x 64 pearl colours (ring of rows)
@@ -32,7 +37,7 @@ out vec4 o;
 const vec3 PU = vec3(.533, 0., 1.), PK = vec3(1., 0., .533), LA = vec3(.78, .62, 1.);
 const float TAU = 6.2831853;
 float wrapx(float x) { return mod(x + N * .5, N) - N * .5; }
-vec3 colour(vec2 cell) {
+vec4 colour(vec2 cell) {
   // integer wrap (fix 12-09): float mod(x, 24.) can return 24. on GPUs
   // whose division is a reciprocal multiply, reading outside the
   // texture, so a pearl next to the seam could show the wrong colour,
@@ -41,14 +46,33 @@ vec3 colour(vec2 cell) {
   // % only on non-negative ints: GLSL leaves % of negatives undefined,
   // which split the seam pearl in half on some GPUs (fix 12-09 v2)
   uint k = texelFetch(cols, ivec2((ic.x + 64 * n) % n, ic.y & 63), 0).r;
-  if (k == 255u) return vec3(0.);  // hidden: drawn by the game canvas
-  if (pal < .5) return k == 0u ? vec3(1., .93, 1.) * .9 : PU * .55;
-  return k == 0u ? PU : (k == 1u ? LA * .8 : PK);
+  if (k == 255u) return vec4(0.);  // hidden: drawn by the game canvas
+  float vr = float(k >> 2u); k = k & 3u;
+  if (pal < .5) return vec4(k == 0u ? vec3(1., .93, 1.) * .9 : PU * .55, vr);
+  return vec4(k == 0u ? PU : (k == 1u ? LA * .8 : PK), vr);
+}
+float hs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
+  return mix(mix(hs(i), hs(i + vec2(1., 0.)), u.x),
+    mix(hs(i + vec2(0., 1.)), hs(i + vec2(1., 1.)), u.x), u.y); }
+// same grain as main.js woodGrain(), seeded by the pearl's variant
+float wood(vec2 s, float seed, bool light) {
+  vec2 P0 = s / .44; float an = seed * 2.39996;
+  float ca = cos(an), sa = sin(an);
+  vec2 P = vec2(ca * P0.x - sa * P0.y, sa * P0.x + ca * P0.y);
+  float o = seed * 17.3; float fq = 11. + mod(seed, 4.) * 1.6;
+  float w = vn(P * 2.2 + vec2(o, 0.)) * .35 + vn(P * 7. + vec2(0., o)) * .08;
+  float d = length(vec2(P.x + 2.6 + mod(seed, 3.) * .5, (P.y + .4) * 3.2)) + w;
+  float ring = .5 + .5 * sin(d * fq + o); float late = ring * ring * ring;
+  float fl = vn(vec2(P.x * 30. + o, P.y * 4.)) * .12;
+  float m = 1. - (light ? .17 : .3) * late - fl * (light ? .6 : 1.);
+  return m * (1.06 - .12 * length(P0 + .35) / 1.4);
 }
 // a round pearl in its cell; its glow fades to nothing at the cell edge,
 // so a turning cell never shows a square
 float FW;  // one screen pixel in grid units, computed once per pixel
-vec3 orb(vec2 s, vec3 c) {
+vec3 orb(vec2 s, vec4 c4) {
+  vec3 c = c4.rgb;
 #ifdef FLAT
   // flat discs like the board and thumbnails (12-10): solid fill,
   // radius .44, a soft halo only around the light pearls
@@ -57,6 +81,11 @@ vec3 orb(vec2 s, vec3 c) {
   bool light = c.g > .5;
   vec3 f = light ? ${v3(TLT)} : ${v3(TDK)}; // 12-10: livelier purple (was .29,.082,.455)
   float halo = light ? exp(-max(d, 0.) * 30.) * smoothstep(.06, .0, d) * .35 : 0.;
+#ifdef WOOD
+  // grain only where a pearl is big enough to show it (FW: grid units
+  // per pixel; radius .44)
+  f *= mix(1., wood(s, c4.a + 1., light), .6 * smoothstep(.07, .025, FW)); // .6: subtler behind the menu
+#endif
   return (f * fill + f * halo * (1. - fill)) * FLAT_DIM;
 #else
   float d = length(s) - .36; float fw = FW;
@@ -135,7 +164,8 @@ function fillRows(T, trav) {
     if (T.rowOf[mod(y, D)] === y) continue;
     T.rowOf[mod(y, D)] = y; T.dirty = true;
     for (let x = 0; x < N; x++) {
-      const h = Math.random(); set(T, x, y, o.pal ? (h < 0.45 ? 0 : h < 0.75 ? 1 : 2) : (h < 0.5 ? 0 : 1));
+      const h = Math.random(); set(T, x, y, (o.pal ? (h < 0.45 ? 0 : h < 0.75 ? 1 : 2) : (h < 0.5 ? 0 : 1))
+        | (TUNNEL_WOOD ? Math.floor(Math.random() * 12) << 2 : 0));
     }
   }
 }
@@ -204,7 +234,7 @@ function visibleBalls(T) {
     const b = ballAt(T, cx, cy);
     if (b.x - b.s / 2 < 0 || b.y - b.s / 2 < 0 || b.x + b.s / 2 > W
       || b.y + b.s / 2 > H) continue;
-    out.push({ cx: mod(cx, N), cy, k, ...b });
+    out.push({ cx: mod(cx, N), cy, k: k & 3, ...b });
   }
   return out;
 }
@@ -239,7 +269,7 @@ function drawStill(T, g, gain) {
     const b0 = ballAt(T, 0, cy);
     if (b0.rad * dpr < 0.3) continue;
     for (let cx = 0; cx < N; cx++) {
-      const c = at(T, cx, cy); if (c === 255) continue;
+      let c = at(T, cx, cy); if (c === 255) continue; c &= 3;
       const b = ballAt(T, cx, cy);
       g.fillStyle = css(c === 0 ? LT : DK, k * b.bright / T.o.gain);
       g.beginPath();
@@ -386,7 +416,8 @@ export function startTunnelBg() {
     T.dirty = true;
   };
   window.tunnelShow = (cells, ks) => {
-    cells.forEach(([x, y], i) => set(T, x, y, ks[i]));
+    cells.forEach(([x, y], i) => set(T, x, y, ks[i]
+      | (TUNNEL_WOOD ? Math.floor(Math.random() * 12) << 2 : 0)));
     T.dirty = true;
   };
   // Way back after a dive (Grigory 12-09): jump from the dark dive
