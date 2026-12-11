@@ -18,6 +18,22 @@ import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
 import { showResult, hideResult, medalArt, pairMark } from './result.js?v=pa1';
 import { createBoardGL } from './boardgl.js?v=gl1';
 import { GLOSS } from './ballglsl.js?v=gl1';
+import { woodTexture } from './woodboard.js?v=wb1';
+// WOOD_BOARD (12-11): dark wooden board under thumbnails and the level
+// grid (index.html #woodboard, html.wood-board CSS). false = the old
+// black boxes, no board.
+const WOOD_BOARD = true;
+if (WOOD_BOARD) { document.documentElement.classList.add('wood-board');
+  document.documentElement.style.setProperty('--wood',
+    `url(${woodTexture()})`); }
+function placeWoodBoard() {
+  const b = document.getElementById('woodboard'); if (!b) return;
+  const m = CELL * 0.7; // margin around the outer ball centres
+  b.style.left = `${ox - m}px`; b.style.top = `${oy - m}px`;
+  b.style.width = `${(N - 1) * CELL + 2 * m}px`;
+  b.style.height = `${(N - 1) * CELL + 2 * m}px`;
+  b.style.borderRadius = `${CELL * 0.35}px`;
+}
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -1541,6 +1557,7 @@ function buildLevel() {
   // The header is centred in the space above the board.
   document.getElementById('levelhead').style.top =
     `${(oy - CELL / 2) / 2}px`;
+  placeWoodBoard();
   requestAnimationFrame(centreHeadPair);
   // Release sits just below the board's last row.
   document.getElementById('shuffle').style.top =

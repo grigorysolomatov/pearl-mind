@@ -788,6 +788,24 @@
   html.marks-bright #sub button.done.perfect .thumb,
   #levelhead .thumb, #labelfly .thumb { box-shadow: none !important; }
   #sub .eq, #levelhead .eq, #labelfly .eq { text-shadow: none !important; }
+  /* WOOD_BOARD (12-11, main.js WOOD_BOARD): thumbnails sit on a very
+     dark wooden board instead of a black box, and a level's balls sit
+     on a matching board (#woodboard, behind the canvas, no pointer
+     events, fades in with the level). No glow. Delete to restore. */
+  #woodboard { position: fixed; z-index: 0; pointer-events: none; opacity: 0;
+    display: none; transition: opacity 600ms var(--ease-out); }
+  html.wood-board #woodboard { display: block;
+    background: #1c120b var(--wood) center / 100% 100%;
+    box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.55),
+      inset 0 2px 3px rgba(255,220,170,.07), 0 3px 10px rgba(0,0,0,.6); }
+  html.wood-board body.in-level:not(.diving):not(.leaving) #woodboard { opacity: 1; }
+  html.wood-board body.result-dim #woodboard { opacity: 0.12; }
+  html.wood-board body.result #woodboard { opacity: 0.12; }
+  html.wood-board #sub .thumb, html.wood-board #levelhead .thumb,
+  html.wood-board #labelfly .thumb, html.wood-board #result .thumb {
+    background: #1c120b var(--wood) center / 100% 100%;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.55),
+      inset 0 1px 2px rgba(255,220,170,.07) !important; }
   /* PAIR_ARROW (12-11, result.js pairMark): the arrow svg takes the
      '=' box: ~0.72em wide, white, no glow. */
   .eq.arrow { display: inline-flex; align-items: center; justify-content: center; }
@@ -843,6 +861,7 @@
 </script>
 </head>
 <body>
+<div id="woodboard" aria-hidden="true"></div>
 <canvas id="pearls" aria-hidden="true"></canvas>
 <h1 id="title" class="bubble">Ball<br>Twister</h1>
 <ul id="menu">
@@ -883,6 +902,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=gl1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=gl1"></script>
+<script type="module" src="src/pearls/main.js?v=wb1"></script>
 </body>
 </html>
