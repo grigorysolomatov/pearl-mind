@@ -2753,7 +2753,7 @@ function showLevelDate() {
 // Title shimmer (polish 12-10): a soft light band sweeps over the menu
 // title and the in-level "Pearl Mind" / "=" every 8 s (index.html
 // html.title-shimmer; off under reduced motion). false: no shimmer.
-const TITLE_SHIMMER = true;
+const TITLE_SHIMMER = false; // 12-11 Grigory: no purple flash (was true)
 if (TITLE_SHIMMER) document.documentElement.classList.add('title-shimmer');
 function syncShimmer() {
   for (const el of document.querySelectorAll('.bubble')) {
