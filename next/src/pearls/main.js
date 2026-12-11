@@ -956,7 +956,9 @@ function drawPeek(now, d) {
     const x = ox + c * CELL; const y = oy + r * CELL;
     ctx.globalAlpha = e; ctx.fillStyle = '#000';
     ctx.beginPath(); ctx.arc(x, y, CELL * 0.5, 0, 2 * Math.PI); ctx.fill();
-    ctx.drawImage(sprites[solved[r][c]], x - h, y - h, d, d);
+    const vv = vAt(r, c); // same wooden ball as the board (12-11)
+    blit(spr(solved[r][c], vv), x - h, y - h, d,
+      vv !== undefined ? (vv >> 4) * Math.PI / 2 : 0);
   }
   ctx.globalAlpha = 1;
 }
@@ -1650,7 +1652,7 @@ function drawSwap(now, d) {
       [ax, ay, bx, by, 0, 1], [bx, by, ax, ay, 1, -1]]) {
       const x = sx + (tx - sx) * e + nx * arc * side;
       const y = sy + (ty - sy) * e + ny * arc * side;
-      ctx.drawImage(sprites[v], x - h, y - h, d, d);
+      blit(sprites[v], x - h, y - h, d, 0); // one ball path (12-11)
       drawHalo(x, y, d, RIM_ALWAYS);
     }
   }
@@ -2450,7 +2452,12 @@ function drawFly(now) {
     const x = b.x + (bx - b.x) * e; const y = b.y + (by - b.y) * e;
     const dd = (b.s + (CELL - b.s) * e) * SCALE;
     ctx.globalAlpha = Math.min(1, b.bright + (1 - b.bright) * e);
-    ctx.drawImage(sprites[it.v], x - dd / 2, y - dd / 2, dd, dd);
+    // 12-11 (Grigory: flying balls went flat): the same ball as on the
+    // board (wood variant, its turn, sphere shade) via spr()/blit();
+    // never draw sprites[] directly for a ball
+    const vv = vAt(it.r, it.c);
+    blit(spr(it.v, vv), x - dd / 2, y - dd / 2, dd,
+      vv !== undefined ? (vv >> 4) * Math.PI / 2 : 0);
   }
   ctx.globalAlpha = 1;
 }
