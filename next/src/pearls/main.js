@@ -1763,6 +1763,45 @@ function markTurned() {
 // wheel' says how to turn. Shown on every visit until the first move.
 // false restores the old ghost-wheel-only hint (first turn ever).
 const TUTOR_TIPS = true;
+const TUTOR_ONLY_TARGET = true;
+// BALL_HINT (12-11): step 1 pulses a soft glow on the target ball itself
+// instead of a ghost wheel ring; false restores the ghost wheel.
+const BALL_HINT = true;
+// SPIN_ARROWS (12-11): step 2 shows curved arrows around the wheel in
+// the turning direction; false = none.
+const SPIN_ARROWS = true;
+var spinEl = null;
+function syncSpin(g) {
+  const want = SPIN_ARROWS && g && g.step === 2;
+  if (!want) {
+    if (spinEl) { const h = spinEl; spinEl = null; h.classList.remove('on');
+      setTimeout(() => h.remove(), 600); }
+    return;
+  }
+  if (!spinEl) {
+    spinEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    spinEl.id = 'spin-hint'; spinEl.setAttribute('viewBox', '-120 -120 240 240');
+    spinEl.setAttribute('aria-hidden', 'true');
+    const R = 112; const d = (g.dir || 1); let h = '';
+    for (const mid of [0, 180]) {
+      const a0 = (mid - 38) * Math.PI / 180; const a1 = (mid + 38) * Math.PI / 180;
+      const [s0, s1] = d > 0 ? [a0, a1] : [a1, a0];
+      const P = (a) => `${(R * Math.cos(a)).toFixed(1)} ${(R * Math.sin(a)).toFixed(1)}`;
+      const t = s1 + d * Math.PI / 2; // travel direction at the tip
+      const hx = R * Math.cos(s1); const hy = R * Math.sin(s1);
+      const w = (k) => `${(hx - 13 * Math.cos(t + k)).toFixed(1)} ${(hy - 13 * Math.sin(t + k)).toFixed(1)}`;
+      h += `<path d="M ${P(s0)} A ${R} ${R} 0 0 ${d > 0 ? 1 : 0} ${P(s1)}"/>`
+        + `<path d="M ${w(0.6)} L ${hx.toFixed(1)} ${hy.toFixed(1)} L ${w(-0.6)}"/>`;
+    }
+    spinEl.innerHTML = h;
+    wheel.after(spinEl);
+    void spinEl.getBoundingClientRect();
+  }
+  spinEl.style.left = `${ox + g.at.c * CELL}px`;
+  spinEl.style.top = `${oy + g.at.r * CELL}px`;
+  spinEl.style.width = spinEl.style.height = `${CELL * 2.4}px`;
+  spinEl.classList.add('on');
+}
 var tutorEl = null; var hintReady = false;
 // Guided levels (12-11, Grigory: T = L in Learn, tap by tap): for the
 // ids listed, the level's stored solution is walked step by step: the
@@ -1778,7 +1817,7 @@ function guideState() {
   const m = (N - 1) / 2;
   if (first) {
     if (undoStack.length) return null;
-    return pivot ? { at: pivot, step: 2, key: 'a2', txt: 'Drag the wheel' }
+    return pivot ? { at: pivot, step: 2, key: 'a2', txt: 'Drag the wheel', dir: 1 }
       : { at: { r: m, c: m }, step: 1, key: 'a1', txt: 'Tap here' };
   }
   if (!GUIDED_LEVELS.includes(level.id) || !level.solution) return null;
@@ -1790,7 +1829,7 @@ function guideState() {
   const on = pivot && pivot.r === r && pivot.c === c;
   return on
     ? { at: { r, c }, step: 2, key: `g${k}t`,
-      txt: dir < 0 ? 'Turn it anticlockwise' : 'Turn it clockwise' }
+      dir, txt: dir < 0 ? 'Turn it anticlockwise' : 'Turn it clockwise' }
     : { at: { r, c }, step: 1, key: `g${k}p`, txt: 'Tap here' };
 }
 function syncTutor(g) {
@@ -1819,7 +1858,7 @@ function syncHint() {
     && !document.body.classList.contains('diving');
   const g = live ? guideState() : null;
   const fresh = TUTOR_TIPS || !g || g.key[0] !== 'a' ? true : !hasTurned();
-  if (TUTOR_TIPS) syncTutor(g);
+  if (TUTOR_TIPS) { syncTutor(g); syncSpin(g); }
   const want = g && fresh && g.step === 1;
   if (!want) {
     if (hintEl) { const h = hintEl; hintEl = null; h.classList.remove('on');
@@ -1827,15 +1866,20 @@ function syncHint() {
     return;
   }
   if (!hintEl) {
-    hintEl = wheel.cloneNode(true); hintEl.id = 'wheel-hint';
-    hintEl.classList.remove('on');
-    hintEl.querySelector('.rim').setAttribute('r', String(50 * SCALE - 2));
+    if (BALL_HINT) {
+      hintEl = document.createElement('div'); hintEl.id = 'wheel-hint';
+      hintEl.className = 'ballhint';
+    } else {
+      hintEl = wheel.cloneNode(true); hintEl.id = 'wheel-hint';
+      hintEl.classList.remove('on');
+      hintEl.querySelector('.rim').setAttribute('r', String(50 * SCALE - 2));
+    }
     wheel.after(hintEl);
     void hintEl.getBoundingClientRect();
   }
   hintEl.style.left = `${ox + g.at.c * CELL}px`;
   hintEl.style.top = `${oy + g.at.r * CELL}px`;
-  hintEl.style.width = hintEl.style.height = `${CELL * 2.4}px`;
+  hintEl.style.width = hintEl.style.height = `${CELL * (BALL_HINT ? 1.3 : 2.4)}px`;
   hintEl.classList.add('on');
 }
 // call after the board has appeared (the dive hides the hint first)
@@ -2048,6 +2092,12 @@ function tapAt(x, y) {
   const r = Math.round((y - oy) / CELL);
   const inner = r >= 1 && r <= N - 2 && c >= 1 && c <= N - 2;
   const onPearl = Math.hypot(x - ox - c * CELL, y - oy - r * CELL) < CELL / 2;
+  // TUTOR_ONLY_TARGET (12-11, Grigory): while a tip names a target, only
+  // that target responds; any other tap does nothing. false = off.
+  if (TUTOR_ONLY_TARGET && TUTOR_TIPS) {
+    const g = level && !trans && !leaving ? guideState() : null;
+    if (g && !(inner && onPearl && r === g.at.r && c === g.at.c)) return;
+  }
   if (inner && onPearl) showSteer(r, c); else hideSteer();
 }
 // Turn by finger (Grigory 12-09): once a drag on the wheel moves, the

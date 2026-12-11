@@ -336,6 +336,21 @@
   #wheel-hint circle { fill: none; stroke: #fff; stroke-width: 5; }
   #wheel-hint .rim { stroke-width: 4; }
   #wheel-hint path { display: none; }
+  /* BALL_HINT (12-11): the target ball itself pulses with a soft ring of
+     light hugging its edge (gradient, not shadow, so no-glow leaves it) */
+  #wheel-hint.ballhint { border-radius: 50%; filter: none; animation: ballpulse 1.3s ease-in-out infinite alternate;
+    background: radial-gradient(closest-side, rgba(var(--pl,255,255,255),.0) 0, rgba(var(--pl,255,255,255),.18) 45%, rgba(var(--pl,255,255,255),.75) 52%, rgba(var(--pl,255,255,255),0) 100%); }
+  #wheel-hint.ballhint.on { opacity: 1; }
+  @keyframes ballpulse { from { transform: translate(-50%,-50%) scale(0.92); opacity: .45; }
+    to { transform: translate(-50%,-50%) scale(1.12); opacity: 1; } }
+  /* SPIN_ARROWS (12-11): curved arrows round the wheel, step 2 */
+  #spin-hint { position: fixed; z-index: 3; pointer-events: none; overflow: visible;
+    opacity: 0; transform: translate(-50%, -50%);
+    transition: opacity 500ms cubic-bezier(.33,1,.68,1); }
+  #spin-hint.on { opacity: .9; }
+  #spin-hint path { fill: none; stroke: rgb(var(--pl,255,255,255)); stroke-width: 5;
+    stroke-linecap: round; stroke-linejoin: round; }
+  body.diving #spin-hint, body.result #spin-hint { opacity: 0 !important; }
   body.diving #wheel-hint, body.result #wheel-hint { opacity: 0 !important; }
   /* Tutorial tips (12-11, main.js TUTOR_TIPS): a quiet line above the
      centre pearl of the Learn level ('Tap here' + arrow, then 'Drag the
@@ -902,6 +917,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=sw1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=sw1"></script>
+<script type="module" src="src/pearls/main.js?v=tt2"></script>
 </body>
 </html>
