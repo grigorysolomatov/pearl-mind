@@ -245,6 +245,16 @@ function receipt(col, { n, ms, undos, medal, bestMedal, reveal }) {
   if (reveal) col.append(node('div', 'line bubble earlier', `best possible ${reveal}`));
 }
 
+// Fit (polish 12-11): a card taller than the screen minus a margin
+// scales down as a whole (desktop with a histogram touched the top
+// edge). CARD_FIT = false restores the unscaled card.
+const CARD_FIT = true;
+function fitCard(col) {
+  if (!CARD_FIT) return;
+  col.style.transform = '';
+  const room = innerHeight * 0.92; const h = col.getBoundingClientRect().height;
+  if (h > room) col.style.transform = `scale(${(room / h).toFixed(3)})`;
+}
 export function showResult({ n, optimal, exact = true, picture, start,
   best, newBest, local, shared, onShare, onNext, onBack, onRetry,
   receipt: asReceipt = false, ms = 0, undos = 0, medal = 'bronze',
@@ -339,6 +349,7 @@ export function showResult({ n, optimal, exact = true, picture, start,
   if (SHARE_PREVIEW) col.append(note);
   el.append(col);
   document.body.append(el);
+  fitCard(col);
   el.animate([{ opacity: 0 }, { opacity: 1 }],
     { duration: MS, easing: EASE_OUT, fill: 'forwards' });
   const mine = el;
@@ -357,6 +368,7 @@ export function showResult({ n, optimal, exact = true, picture, start,
         { duration: MS, easing: EASE_OUT });
     }
     hist = fresh;
+    fitCard(col);
   }).catch(() => {});
 }
 
