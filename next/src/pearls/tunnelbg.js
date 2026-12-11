@@ -9,7 +9,7 @@
 const TUNNEL = { N: 24, pal: 0, speed: 0.27, roll: (t) => 0.03 * t,
   P: 2.6, M: 2, turn: 1.3, gain: 0.85, hl: 0.4 };
 const D = 64; // rows kept in the ring buffer
-import { BALL_GLSL } from './ballglsl.js?v=bg1';
+import { BALL_GLSL } from './ballglsl.js?v=gl1';
 const VS = `#version 300 es
 in vec2 v; void main() { gl_Position = vec4(v, 0., 1.); }`;
 // Flat tunnel pearls (Grigory 12-10), matching the board's

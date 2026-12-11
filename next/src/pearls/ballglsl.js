@@ -9,6 +9,12 @@
 //   SHADE   sphere shading on
 //   NOGLOW  no halo around light balls
 export const BALL_R = 0.44; // ball radius in cells
+// GLOSS (12-11, Grigory: balls looked too polished): one setting for the
+// specular highlight everywhere (tunnel, board shader, sprite balls,
+// thumbnails). 1 = the old look; 0.5 = half the strength and a wider,
+// softer hotspot (exponent 30 * GLOSS); 0 = fully matte. Diffuse
+// falloff (the roundness) is untouched.
+export const GLOSS = 0.5;
 export const BALL_GLSL = `
 float hs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
@@ -53,8 +59,8 @@ vec4 ball(vec2 s, vec2 sg, vec3 f, bool light, float seed, vec2 LS,
   vec2 q = s / .44; float z = sqrt(max(0., 1. - dot(q, q)));
   vec3 L3 = normalize(vec3(LS * .75, .66));
   float dif = max(dot(vec3(q, z), L3), 0.);
-  float spc = pow(max(dot(vec3(q, z), normalize(L3 + vec3(0., 0., 1.))), 0.), 30.);
-  f = mix(f * (.62 + .38 * dif) * (.85 + .15 * z), vec3(1.), .22 * spc);
+  float spc = pow(max(dot(vec3(q, z), normalize(L3 + vec3(0., 0., 1.))), 0.), ${(Math.max(30 * GLOSS, 1)).toFixed(1)});
+  f = mix(f * (.62 + .38 * dif) * (.85 + .15 * z), vec3(1.), ${(0.22 * GLOSS).toFixed(3)} * spc);
 #endif
   return vec4(f * fill + f0 * halo * (1. - fill), fill + halo * (1. - fill));
 }

@@ -6,7 +6,7 @@
 // instanced quad; its rim is antialiased analytically over ~1 device
 // pixel. No WebGL2 or a shader error: create() returns null and main.js
 // keeps the sprite path.
-import { BALL_GLSL } from './ballglsl.js?v=bg1';
+import { BALL_GLSL } from './ballglsl.js?v=gl1';
 
 const VS = `#version 300 es
 in vec2 corner;            // -1..1 quad corner

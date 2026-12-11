@@ -16,7 +16,8 @@ import { initSound, soundOn, setSound, click, undoTick, chime, tap,
 import { record, isSolved, bestOf, localCounts, submitSolve, medalFor }
   from './scores.js?v=sc6';
 import { showResult, hideResult, medalArt, pairMark } from './result.js?v=pa1';
-import { createBoardGL } from './boardgl.js?v=bg1';
+import { createBoardGL } from './boardgl.js?v=gl1';
+import { GLOSS } from './ballglsl.js?v=gl1';
 
 // Level lists. PLAY may be missing while the level set is rebuilt:
 // the Play screen then falls back to the parked pictures.
@@ -240,7 +241,7 @@ const ocean = startOcean();
 const BG_SHADER = true;
 // BG = 'spiral' (option 8, Grigory 12-09) or 'iq' (his pasted shader)
 const BG = 'tunnel'; // 'tunnel' (tunnel options 4, no. 2, calmed; 12-09)
-if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=bs1')
+if (BG_SHADER && BG === 'tunnel') import('./tunnelbg.js?v=gl1')
   .then((m) => m.startTunnelBg());
 if (BG_SHADER && BG === 'spiral') import('./spiralbg.js?v=sp1')
   .then((m) => m.startSpiralBg());
@@ -276,7 +277,7 @@ const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 // rim (the glow colour reflected from below), and a small crisp
 // specular highlight with a soft sheen around it. SHINE sets the
 // highlight strength, BOUNCE the pink reflection (0 = none).
-const SHINE = 0.95;
+const SHINE = 0.95 * GLOSS;
 const BOUNCE = 0.45;
 // Tunnel balls (Grigory 12-09): board pearls drawn exactly like the
 // tunnel background's balls (tunnelbg.js orb(): dim flat fill, bright
@@ -375,12 +376,12 @@ function makeShade() {
     const z = Math.sqrt(Math.max(0, 1 - Math.min(1, q2)));
     const dif = Math.max(0, qx * L[0] + qy * L[1] + z * L[2]);
     const m = (0.62 + 0.38 * dif) * (0.85 + 0.15 * z);
-    const sp = Math.pow(Math.max(0, (qx * H[0] + qy * H[1] + z * H[2]) / hn), 30);
+    const sp = Math.pow(Math.max(0, (qx * H[0] + qy * H[1] + z * H[2]) / hn), Math.max(30 * GLOSS, 1));
     const i = (y * px + x) * 4;
     ia.data[i] = ia.data[i + 1] = ia.data[i + 2] = 255 * m;
     ia.data[i + 3] = 255 * al;
     ib.data[i] = ib.data[i + 1] = ib.data[i + 2] = 255;
-    ib.data[i + 3] = 255 * al * 0.22 * sp;
+    ib.data[i + 3] = 255 * al * 0.22 * GLOSS * sp;
   }
   ga.putImageData(ia, 0, 0); gb.putImageData(ib, 0, 0);
   shadeSpr = a; hiSpr = b;
@@ -2264,8 +2265,8 @@ function thumb(pts) {
     const i = document.createElement('i');
     if (on.has(`${r},${c}`)) i.className = 'w';
     if (WOOD_GRAIN) i.style.background = (SPHERE_SHADE
-      ? 'radial-gradient(circle at 34% 30%, rgba(255,255,255,.22), '
-        + 'rgba(255,255,255,0) 35%), radial-gradient(circle at 40% 38%, '
+      ? `radial-gradient(circle at 34% 30%, rgba(255,255,255,${0.22 * GLOSS}), `
+        + `rgba(255,255,255,0) ${Math.round(35 + 20 * (1 - GLOSS))}%), radial-gradient(circle at 40% 38%, `
         + 'rgba(0,0,0,0) 45%, rgba(0,0,0,.35) 100%), ' : '')
       + `url(${woodDot(on.has(`${r},${c}`),
       Math.floor(Math.random() * WOOD_VARS) + 1)}) center / cover`;
