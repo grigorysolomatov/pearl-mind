@@ -34,6 +34,17 @@ const TUNNEL_WOOD = true; // tunnel brightness, so the menu text stays readable
 // joints flatten to their average once they get under ~2 px (no
 // shimmer). Always darker than the walnut balls. false: black wall.
 const TUNNEL_WOOD_WALL = true;
+// GRAIN3D (12-11, Grigory: a tunnel block turns about the wall normal,
+// which points from the wall to the tunnel centre, nearly in the screen
+// plane, but the grain spun flat about the view axis like a sprite).
+// true: each pixel of a ball is a point on a sphere; it is rotated about
+// the ball's true axis (the cell's radial axis) by its stored quarter
+// turns plus the live twist, and samples the SAME wood() as the board as
+// a solid block (the 2D pattern runs straight through the ball), so the
+// grain rolls over the ball and a quarter-turned ball shows the rings'
+// end face. Lighting stays fixed. false: the flat-turning grain as before;
+// ?grain=flat does that for one visit.
+const GRAIN3D = !/[?&]grain=flat/.test(location.search);
 const WALL_STAVE = 3;   // stave width in cells (N / WALL_STAVE staves)
 const WALL_PLANK = 16;  // plank length along depth, in cells
 // Themes 12-11: tunnel pearl colours from src/pearls/themes.js (0..1);
@@ -49,6 +60,7 @@ ${window.PM_NO_GLOW ? '#define NOGLOW' : ''}
 ${TUNNEL_WOOD ? '#define WOOD' : ''}
 ${TUNNEL_WOOD_WALL ? '#define WALL' : ''}
 ${LINEAR_TWIST ? '#define LINEAR' : ''}
+${GRAIN3D ? '#define GRAIN3D' : ''}
 #define SHADE
 #define FLAT_DIM ${FLAT_DIM.toFixed(2)}
 uniform vec2 R; uniform float N, trav, roll, pal, gain, hl, zoom;
@@ -96,12 +108,27 @@ vec3 orb(vec2 s, vec4 c4, float ta) {
   vec2 sl = vec2(cn * s.x + sn * s.y, -sn * s.x + cn * s.y);
   // the grain turns with the pearl: its stored quarter turns (in c4.a)
   // plus the block's turn now (s is already turned by ta)
-  float qa = floor(c4.a / 16.) * 1.5707963; float cq = cos(qa), sq = sin(qa);
+  float qa = floor(c4.a / 16.) * 1.5707963;
+#ifdef GRAIN3D
+  // solid grain (12-11): the sphere point under this pixel (x around,
+  // y radial, z towards the viewer) turned about the radial axis (y) by
+  // the stored quarter turns plus the turn now; wood() reads its x, y,
+  // so the board's pattern runs straight through the ball along z
+  float th = qa + ta, ct = cos(th), st = sin(th);
+  vec2 qq = sl / .44; float zq = sqrt(max(0., 1. - dot(qq, qq)));
+  vec2 sg = vec2(ct * qq.x - st * zq, qq.y) * .44;
+  // near the rim of a turned ball the grain is squeezed: fade it there
+  // as on a smaller ball, so it never shimmers
+  float ff = 1. + abs(st) * length(qq) / max(zq, .05);
+#else
+  float cq = cos(qa), sq = sin(qa);
   vec2 sg = vec2(cq * s.x - sq * s.y, sq * s.x + cq * s.y);
+  float ff = 1.;
+#endif
 #ifdef WOOD
   // grain only where a pearl is big enough to show it (FW: grid units
   // per pixel); .6: subtler behind the menu
-  float gk = .6 * smoothstep(.07, .025, FW), seed = mod(c4.a, 16.) + 1.;
+  float gk = .6 * smoothstep(.07, .025, FW * ff), seed = mod(c4.a, 16.) + 1.;
 #else
   float gk = 0., seed = 0.;
 #endif
@@ -380,12 +407,13 @@ function woodAt(X0, Y0, seed) {   // X0, Y0: -1..1 over the disc
 const grainOf = ([tone, late, fl], light) =>
   Math.min(1, tone * (1 - (light ? 0.17 : 0.3) * late - fl * (light ? 0.6 : 1)));
 let stillSpr = null;
-function sprite(fn) {
-  const c = document.createElement('canvas'); c.width = c.height = SPR;
-  const g = c.getContext('2d'); const im = g.createImageData(SPR, SPR);
-  for (let y = 0; y < SPR; y++) for (let x = 0; x < SPR; x++) {
-    const X = (x + 0.5 - SPR / 2) / SPR_R, Y = (y + 0.5 - SPR / 2) / SPR_R;
-    const i = (y * SPR + x) * 4;
+function sprite(fn, n = SPR) {
+  const c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d'); const im = g.createImageData(n, n);
+  const nr = n / 2.2; // ball radius, as SPR_R
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const X = (x + 0.5 - n / 2) / nr, Y = (y + 0.5 - n / 2) / nr;
+    const i = (y * n + x) * 4;
     const v = fn(X, Y, Math.hypot(X, Y), i >> 2); if (!v) continue;
     im.data[i] = im.data[i + 1] = im.data[i + 2] = 255 * v[0];
     im.data[i + 3] = 255 * v[1];
@@ -401,11 +429,31 @@ function stillSprites() {
   const disc = (f) => (X, Y, d, i) => (d < 1.1 ? [f(X, Y, i), 1] : null);
   // one wood evaluation per variant feeds both the light and dark sprite
   const grain = [[null], [null]];
-  for (let k = 1; k < 16; k++) {
+  if (!GRAIN3D) for (let k = 1; k < 16; k++) {
     const raw = [];
     grain[0].push(sprite(disc((X, Y, i) => grainOf(raw[i] = woodAt(X, Y, k), true))));
     grain[1].push(sprite(disc((X, Y, i) => grainOf(raw[i], false))));
   }
+  // GRAIN3D: the shader shows a ball turned by q quarters about its
+  // radial axis, so q = 1, 3 show the end of the solid grain and q = 2
+  // the q = 0 sprite mirrored (drawStill flips it); sprites in cell axes
+  // (sprite y = outward). End-grain sprites at half size: the still is
+  // on screen for well under a second and its build delays first paint.
+  const grain3 = GRAIN3D ? [[null], [null]] : null;
+  if (GRAIN3D) for (let k = 1; k < 16; k++) {
+    const L4 = [], D4 = [];
+    for (let q = 0; q < 4; q++) {
+      if (q === 2) { L4.push(L4[0]); D4.push(D4[0]); continue; }
+      const st = [0, 1, 0, -1][q]; const raw = [];
+      const at3 = (X, Y) => { const z = Math.sqrt(Math.max(0, 1 - X * X - Y * Y));
+        return woodAt(q ? -st * z : X, Y, k); };
+      const n = q ? SPR / 2 : SPR;
+      L4.push(sprite(disc((X, Y, i) => grainOf(raw[i] = at3(X, Y), true)), n));
+      D4.push(sprite(disc((X, Y, i) => grainOf(raw[i], false)), n));
+    }
+    grain3[0].push(L4); grain3[1].push(D4);
+  }
+
   const L = [-0.45, -0.6, 0.66]; const ln = Math.hypot(...L);
   const Lx = L[0] / ln, Ly = L[1] / ln, Lz = L[2] / ln;
   const hn = Math.hypot(Lx, Ly, Lz + 1);
@@ -419,7 +467,7 @@ function stillSprites() {
   const hi = sprite((X, Y, d) => { if (d >= 1) return null;
     const [, h] = lit(X, Y, d);
     return [1, 0.22 * GLOSS * Math.pow(Math.max(h / hn, 0), ex)]; });
-  stillSpr = { grain, shade, hi };
+  stillSpr = { grain, grain3, shade, hi };
   window.tunnelStillSprMs = performance.now() - t0; // build cost probe
   return stillSpr;
 }
@@ -458,7 +506,8 @@ function drawStill(T, g, gain) {
       const seed = TUNNEL_WOOD ? ((raw >> 2) & 15) + 1 : 0;
       const gk = 0.6 * sstep(0.07, 0.025, 1 / (b.s * dpr));
       if (seed && gk > 0.01) {
-        const a = cx / N * 2 * Math.PI - T.roll; const q = (raw >> 6) * Math.PI / 2;
+        const a = cx / N * 2 * Math.PI - T.roll;
+        const q = S.grain3 ? 0 : (raw >> 6) * Math.PI / 2;
         g.save(); g.translate(x, y);
         // sprite axes = the grain's axes (sg); cell axes on the canvas:
         // tangent (-sin a, -cos a), outward (cos a, -sin a)
@@ -467,8 +516,10 @@ function drawStill(T, g, gain) {
         // s = R(-q) sg: s.x = cq u + sq v, s.y = -sq u + cq v
         g.transform(cq * tx - sq * rx, cq * ty - sq * ry,
           sq * tx + cq * rx, sq * ty + cq * ry, 0, 0);
+        if (S.grain3 && raw >> 6 === 2) g.scale(-1, 1);  // q = 2: mirror of q = 0
         g.globalCompositeOperation = 'multiply'; g.globalAlpha = gk;
-        g.drawImage(S.grain[c === 0 ? 0 : 1][seed], -sz / 2, -sz / 2, sz, sz);
+        g.drawImage(S.grain3 ? S.grain3[c === 0 ? 0 : 1][seed][raw >> 6]
+          : S.grain[c === 0 ? 0 : 1][seed], -sz / 2, -sz / 2, sz, sz);
         g.restore();
       }
       g.globalCompositeOperation = 'multiply'; g.globalAlpha = 1;
