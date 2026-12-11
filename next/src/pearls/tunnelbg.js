@@ -24,6 +24,18 @@ const LINEAR_TWIST = !/[?&]twist=arc/.test(location.search); // ?twist=arc: old 
 // pearl carries a random grain variant (texel bits 2..5, colour in bits
 // 0..1); the grain fades out on small, deep pearls. false: plain discs.
 const TUNNEL_WOOD = true; // tunnel brightness, so the menu text stays readable
+// TUNNEL_WOOD_WALL (12-11, Grigory: the menu tunnel should be the same
+// dark wood as the in-level board, in true perspective): the wall
+// between the balls is a tube of dark wooden staves, textured in the
+// balls' own tunnel cell coordinates (around x, along depth y), so the
+// grain recedes and shrinks with depth exactly like the balls and moves
+// with the flight, the roll and the dive. Palette as woodboard.js
+// (42,27,16 times 0.6..1); fades to black with depth; rings, fleck and
+// joints flatten to their average once they get under ~2 px (no
+// shimmer). Always darker than the walnut balls. false: black wall.
+const TUNNEL_WOOD_WALL = true;
+const WALL_STAVE = 3;   // stave width in cells (N / WALL_STAVE staves)
+const WALL_PLANK = 16;  // plank length along depth, in cells
 // Themes 12-11: tunnel pearl colours from src/pearls/themes.js (0..1);
 // the fallbacks are the purple look's (.957,.941,.973 / .42,.1,.72).
 const TH = window.PM_THEME || {};
@@ -35,6 +47,7 @@ precision highp float;
 ${FLAT_TUNNEL ? '#define FLAT' : ''}
 ${window.PM_NO_GLOW ? '#define NOGLOW' : ''}
 ${TUNNEL_WOOD ? '#define WOOD' : ''}
+${TUNNEL_WOOD_WALL ? '#define WALL' : ''}
 ${LINEAR_TWIST ? '#define LINEAR' : ''}
 #define SHADE
 #define FLAT_DIM ${FLAT_DIM.toFixed(2)}
@@ -69,8 +82,10 @@ vec2 LS;
 // a round pearl in its cell; its glow fades to nothing at the cell edge,
 // so a turning cell never shows a square
 float FW;  // one screen pixel in grid units, computed once per pixel
+float CV;  // coverage of the last orb() (the wall shows through the rest)
 vec3 orb(vec2 s, vec4 c4, float ta) {
-  vec3 c = c4.rgb;
+  vec3 c = c4.rgb; CV = 0.;
+  if (c4 == vec4(0.)) return vec3(0.);  // hidden cell: drawn by the game
 #ifdef FLAT
   // flat discs like the board and thumbnails (12-10); since 12-11 the
   // same ball() as the in-level board (ballglsl.js), so both look alike
@@ -90,15 +105,57 @@ vec3 orb(vec2 s, vec4 c4, float ta) {
 #else
   float gk = 0., seed = 0.;
 #endif
-  return ball(sl, sg, f, light, seed, LS, FW, gk).rgb * FLAT_DIM;
+  vec4 bl = ball(sl, sg, f, light, seed, LS, FW, gk); CV = bl.a;
+  return bl.rgb * FLAT_DIM;
 #else
   float d = length(s) - .36; float fw = FW;
   float fill = smoothstep(fw, -fw, d);
   float rim = smoothstep(fw, -fw, abs(d + .07) - .025);
   float glow = exp(-max(d, 0.) * 12.) * smoothstep(.13, .0, d);
+  CV = fill;
   return c * (fill * .45 + rim * .65 + glow * .3);
 #endif
 }
+#ifdef WALL
+// The wooden tube (TUNNEL_WOOD_WALL). w: cell units (x around, y along
+// depth); fw: one screen pixel in cell units. Staves WALL_STAVE cells
+// wide, planks WALL_PLANK long with staggered butt joints; flat-sawn
+// grain runs along depth. Seeds come from bounded stave/plank ids, so
+// nothing loses precision after hours of flight.
+vec3 wall(vec2 w, float fw) {
+  const float SW = ${WALL_STAVE.toFixed(1)}, PL = ${WALL_PLANK.toFixed(1)};
+  int ns = int(N / SW + .5);
+  float sx = floor(w.x / SW); float u = w.x / SW - sx;
+  int si = (int(sx) + 64 * ns) % ns;  // stave id; the atan seam is a joint
+  float fs = float(si);
+  float yy = w.y + gh(fs + 1., 3.) * PL;  // staggered plank ends
+  float py = floor(yy / PL); float v = yy - py * PL;  // 0..PL in the plank
+  float pid = float(((int(py) % 64) + 64) % 64);
+  float sd = fs * 7.31 + pid * 1.37 + 1.;
+  float xs = (u - .5) * SW;  // cells across the stave
+  // flat-sawn grain: long ellipses along depth, gently wobbling
+  float cx = (gh(sd, 1.) - .5) * 2.4, cy = (gh(sd, 2.) - .5) * PL;
+  float wob = vn(vec2(xs * .9 + sd, v * .18)) * .55
+    + vn(vec2(xs * 3., v * .7 + sd)) * .08;
+  float d = length(vec2(xs + cx, (v - PL * .5 + cy) * .09)) + wob;
+  const float fq = 16.;  // rings ~.4 cell apart, like the board's density
+  float ring = .5 + .5 * sin(d * fq + sd); float late = ring * ring * ring;
+  // mip-like: rings flatten to their mean (.31) as a period nears 3 px
+  float gr = smoothstep(3.5, 1.5, fw * fq);
+  float fl = vn(vec2(xs * 22. + sd, v * 2.)) * .12;
+  float fg = smoothstep(.05, .02, fw);  // fleck: ~8 per cell across
+  float k = 1. - .3 * mix(.31, late, gr) - mix(.06, fl, fg);
+  k *= .9 + .15 * gh(sd, 4.);  // tone per plank
+  // dark joints between staves and plank ends, never thinner than ~1 px
+  float jw = max(.03, fw * .7);
+  float ju = min(u, 1. - u) * SW, jv = min(v, PL - v);
+  float joint = max(smoothstep(jw + fw, jw - fw, ju),
+    smoothstep(jw + fw, jw - fw, jv));
+  joint *= smoothstep(.3, .12, fw);  // joints fade out deep in the tube
+  k *= 1. - .5 * joint;
+  return vec3(42., 27., 16.) / 255. * k;
+}
+#endif
 void main() {
   vec2 p = (gl_FragCoord.xy - .5 * R) / R.y * 2. * zoom;
   float cr = cos(roll), sr = sin(roll); p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
@@ -109,7 +166,7 @@ void main() {
   { // the screen's top-left light in this pixel's cell axes
     vec2 Ls = normalize(vec2(-.6, .8)); Ls = vec2(cr * Ls.x - sr * Ls.y, sr * Ls.x + cr * Ls.y);
     vec2 rd = p / max(r, 1e-4); LS = vec2(dot(Ls, vec2(-rd.y, rd.x)), dot(Ls, rd)); }
-  vec3 col = vec3(0.);
+  vec3 col = vec3(0.); float cov = 0.;
   vec2 cell = floor(w + .5);
   bool moving = false;
   for (int k = 0; k < 3; k++) {
@@ -131,16 +188,24 @@ void main() {
       if (dot(sv, sv) > .5) continue;
       vec2 sl = vec2(c * sv.x - s * sv.y, s * sv.x + c * sv.y);
       col = max(col, orb(sl, colour(tw[k].xy + cc), a) * (1. + hl * tw[k].w));
+      cov = max(cov, CV);
     }
 #else
     vec2 qr = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
     vec2 cc = floor(qr + .5);
     if (max(abs(cc.x), abs(cc.y)) < 1.5)
-      col = max(col, orb(qr - cc, colour(tw[k].xy + cc), a) * (1. + hl * tw[k].w));
+      { col = max(col, orb(qr - cc, colour(tw[k].xy + cc), a) * (1. + hl * tw[k].w));
+        cov = max(cov, CV); }
 #endif
   }
-  if (!moving) col = max(col, orb(w - cell, colour(cell), 0.));
+  if (!moving) { col = max(col, orb(w - cell, colour(cell), 0.)); cov = max(cov, CV); }
   col *= smoothstep(0., .45, r) * gain;
+#ifdef WALL
+  // the wall behind the balls, in the same (zoomed) coordinates, so it
+  // dives with the tunnel and fades with gain; fog darkens it with depth
+  float fog = smoothstep(0., .9, r);
+  col += wall(w, FW * zoom) * fog * gain * (1. - cov);
+#endif
   o = vec4(min(col, 1.), 1.);
 }`;
 const eio = (x) => { x = Math.min(1, Math.max(0, x));
