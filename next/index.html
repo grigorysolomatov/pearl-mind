@@ -636,7 +636,9 @@
   /* 12-10: the medal sits inside the '=' just above its top bar, about
      one bar-gap up (was 9px above the whole row) */
   #sub .eq { position: relative; }
-  #sub .lmedal { position: absolute; top: var(--medal-top, 8%); left: 50%;
+  /* 12-11: raised ~5px so the diamond tip clears the bar's glow
+     (was top 8%, tip 4px above the bar and read as touching) */
+  #sub .lmedal { position: absolute; top: var(--medal-top, 0%); left: 50%;
     width: 18px; height: 18px; margin-left: -9px; pointer-events: none;
     filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 3px rgba(var(--glow, 0, 255, 136), .55)); }
   #sub .lmedal.diamond { filter: drop-shadow(0 0 1.5px #000)
@@ -820,6 +822,6 @@
   import { startTunnelBg } from './src/pearls/tunnelbg.js?v=th1';
   startTunnelBg();
 </script>
-<script type="module" src="src/pearls/main.js?v=un1"></script>
+<script type="module" src="src/pearls/main.js?v=un2"></script>
 </body>
 </html>
