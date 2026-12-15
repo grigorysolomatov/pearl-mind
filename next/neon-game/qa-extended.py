@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     before=state()['board'];geometry=state()['geometry']
     pivot(2,3)
     for expected in [1,1,1,0]:
-        tap('[data-action="cw"]');settle()
+        drag(math.pi/2)
         assert state()['count']==expected,state()
     assert state()['board']==before
     drag(math.pi)
@@ -74,8 +74,7 @@ with sync_playwright() as pw:
     solution=page.evaluate("import('./levels.js').then(m=>m.PLAY[0].solution)")
     for r,c,d in solution:
         pivot(r,c)
-        tap('[data-action="cw"]' if d>0 else '[data-action="ccw"]')
-        settle()
+        drag(d*math.pi/2)
     assert state()['solved'],state()
     page.wait_for_timeout(3600)
     tap('[data-action="submit"]');tap('[data-action="retry"]')

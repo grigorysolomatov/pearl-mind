@@ -5,7 +5,7 @@
 // right-swipe back gesture and reduced motion. A version supplies only
 // how screens animate.
 //
-//   import { createRouter } from './router.js?v=neon4';
+//   import { createRouter } from './router.js?v=neon5';
 //   const nav = createRouter({
 //     root: document.getElementById('stage'),
 //     transition: async (ctx) => { ... },   // required, see below
@@ -29,8 +29,8 @@
 //
 // window.nav exposes go/back/state for tests.
 
-import { build, PARENT } from './tree.js?v=neon4';
-import { sfx, settings } from './sfx.js?v=neon4';
+import { build, PARENT } from './tree.js?v=neon5';
+import { sfx, settings } from './sfx.js?v=neon5';
 
 const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
 export const reducedMotion = () => mqReduce.matches || !settings.get('motion');

@@ -1,8 +1,8 @@
-import { createRouter, anim, easeOut, easeIn } from './router.js?v=neon4';
-import { warm, LISTS, openLevels } from './tree.js?v=neon4';
-import { record, medalFor } from './scores.js?v=neon4';
-import { stepsOf } from './engine.js?v=neon4';
-import { settings } from './sfx.js?v=neon4';
+import { createRouter, anim, easeOut, easeIn } from './router.js?v=neon5';
+import { warm, LISTS, openLevels } from './tree.js?v=neon5';
+import { record, medalFor } from './scores.js?v=neon5';
+import { stepsOf } from './engine.js?v=neon5';
+import { settings } from './sfx.js?v=neon5';
 
 // Vertical passage: content shares one motion; backdrop and Back stay put.
 const content = s => [...s.children].filter(
@@ -24,7 +24,7 @@ async function transition({from, to, dir, reduced}) {
     {duration: reduced ? 80 : 130, easing: easeIn}));
   const inn = content(to).map(n => anim(n,
     [pose(dir * distance, 0), pose(0, 1)],
-    {duration: reduced ? 100 : 190, delay: reduced ? 50 : 120,
+    {duration: reduced ? 100 : 160, delay: reduced ? 50 : 110,
       easing: easeOut}));
   const oldBack = from.querySelector('.back, .setbtn');
   const newBack = to.querySelector('.back, .setbtn');

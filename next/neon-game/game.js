@@ -1,10 +1,10 @@
 // Neon presentation of the existing 7x7 twist rules.
-import * as E from './engine.js?v=neon4';
-import { decodeTurn } from './vendor/board.js?v=neon4';
-import { el, pair, action, back, paintBall } from './visuals.js?v=neon4';
-import { sfx, settings } from './sfx.js?v=neon4';
-import { startFireworks, stopFireworks } from './fireworks.js?v=neon4';
-import { medalFor, MEDALS } from './scores.js?v=neon4';
+import * as E from './engine.js?v=neon5';
+import { decodeTurn } from './vendor/board.js?v=neon5';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon5';
+import { sfx, settings } from './sfx.js?v=neon5';
+import { startFireworks, stopFireworks } from './fireworks.js?v=neon5';
+import { medalFor, MEDALS } from './scores.js?v=neon5';
 
 const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;
 const ease = u => u < .5 ? 4*u*u*u : 1 - (-2*u+2)**3/2;
@@ -21,20 +21,13 @@ export function buildLevel(level, list, index) {
   const wrap = el('div', 'board-wrap');
   const cv = el('canvas', 'board');
   cv.setAttribute('aria-label', 'Twist board. Tap an inner ball, then drag '
-    + 'the wheel or use the turn arrows.');
+    + 'the wheel to turn.');
   cv.setAttribute('role', 'img');
   const wheel = el('div', 'wheel');
-  wheel.innerHTML = '<svg viewBox="-150 -150 300 300" '
-    + 'aria-hidden="true"><circle class="outer" r="120"/>'
-    + '<circle class="rim" r="31"/></svg>';
-  const left = action('', 'ccw', 'turn-arrow');
-  const right = action('', 'cw', 'turn-arrow');
-  left.setAttribute('aria-label', 'Turn counterclockwise');
-  right.setAttribute('aria-label', 'Turn clockwise');
-  const arc = '<svg viewBox="0 0 48 48" aria-hidden="true">'
-    + '<path d="M10 30A15 15 0 1 1 35 35M35 25V35H25"/></svg>';
-  right.innerHTML = arc; left.innerHTML = arc;
-  left.classList.add('ccw');
+  // Wooden wheel geometry: 100 units per cell, no arrow triangles.
+  wheel.innerHTML = '<svg viewBox="-120 -120 240 240" '
+    + 'aria-hidden="true"><circle class="outer" r="100"/>'
+    + '<circle class="rim" r="30"/></svg>';
   const tip = el('p', 'guide', 'Tap a ball to choose a block');
   const actions = el('div', 'game-actions');
   const undo = action('Undo', 'undo'); undo.hidden = true;
@@ -42,7 +35,7 @@ export function buildLevel(level, list, index) {
   const watch = action('Watch solution', 'watch'); watch.hidden = !settings.get('god');
   const restart = action('Restart', 'restart'); restart.hidden = true;
   actions.append(undo, submit, watch, restart, back());
-  wrap.append(cv, wheel, left, right);
+  wrap.append(cv, wheel);
   section.append(header, wrap, tip, actions);
   const g = cv.getContext('2d');
   let geometry = { cell: 0, x: 0, y: 0 }, pivot = null;
@@ -88,6 +81,7 @@ export function buildLevel(level, list, index) {
             delay: .55 });
         }
       }
+      pivot = null; // WHEEL_CLOSE_SOLVE: shrink into the solved picture.
       tip.textContent = 'Picture complete';
     } else {
       if (solveAt) stopFireworks();
@@ -98,7 +92,6 @@ export function buildLevel(level, list, index) {
           ? 'clockwise' : 'counterclockwise') : 'Tap the marked ball')
         : pivot ? 'Drag the wheel to turn' : 'Tap a ball to choose a block';
     }
-    left.hidden = right.hidden = !pivot || watching;
     wheel.classList.toggle('on', !!pivot);
   }
   function select(r, c) {
@@ -107,19 +100,16 @@ export function buildLevel(level, list, index) {
     if (step && (step[0] !== r || step[1] !== c)) return;
     if (pivot) {
       const ghost = wheel.cloneNode(true); ghost.classList.add('ghost');
-      wrap.append(ghost); requestAnimationFrame(() => ghost.classList.remove('on'));
-      setTimeout(() => ghost.remove(), 230);
+      wrap.append(ghost); void ghost.getBoundingClientRect();
+      ghost.classList.remove('on');
+      setTimeout(() => ghost.remove(), 600);
     }
     pivot = { r, c };
     const { cell, x, y } = geometry;
     wheel.classList.remove('on'); wheel.style.transition = 'none';
     wheel.style.left = `${x+c*cell}px`; wheel.style.top = `${y+r*cell}px`;
-    wheel.style.width = wheel.style.height = `${3*cell}px`;
+    wheel.style.width = wheel.style.height = `${2.4*cell}px`;
     void wheel.offsetWidth; wheel.style.transition = '';
-    for (const [button, sign] of [[left,-1],[right,1]]) {
-      button.style.left = `${x+(c+sign*.95)*cell}px`;
-      button.style.top = `${y+(r-.95)*cell}px`;
-    }
     sfx.tap(); update();
   }
   function guideTurn(r,c,q) {
@@ -143,16 +133,6 @@ export function buildLevel(level, list, index) {
       t0: performance.now(), duration: settings.get('motion') ? duration : 80 };
     update();
   }
-  function turn(q) {
-    if (!pivot || watching) return;
-    beginTurn(pivot.r, pivot.c, q);
-  }
-  left.addEventListener('pointerdown', e => {
-    e.preventDefault(); e.stopPropagation(); turn(-1);
-  });
-  right.addEventListener('pointerdown', e => {
-    e.preventDefault(); e.stopPropagation(); turn(1);
-  });
   undo.addEventListener('click', () => {
     if (!run.moves.length || watching) return;
     const t = decodeTurn(run.moves.at(-1));

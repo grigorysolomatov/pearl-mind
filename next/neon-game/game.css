@@ -27,19 +27,15 @@ html[data-screen="level"] #shade { opacity:0; }
   height:min(96vw,48dvh,480px);flex-shrink:0;margin:8px 0 0; }
 .board { width:100%;height:100%;display:block;touch-action:none; }
 .wheel { position:absolute;pointer-events:none;opacity:0;
-  transform:translate(-50%,-50%) scale(.1);
-  transition:transform 220ms cubic-bezier(.22,.8,.24,1),opacity 160ms; }
-.wheel.on { opacity:1;transform:translate(-50%,-50%) scale(1); }
+  transform:translate(-50%,-50%) scale(0);
+  transition:transform 380ms cubic-bezier(.5,0,.75,0),
+    opacity 120ms ease 260ms; }
+.wheel.on { opacity:1;transform:translate(-50%,-50%) scale(1);
+  transition:transform 480ms cubic-bezier(.2,.9,.3,1),opacity 90ms; }
 .wheel svg { width:100%;height:100%;overflow:visible;fill:none;
-  stroke:#cdfbff;stroke-width:1.6;filter:drop-shadow(0 0 2px #2fe6ff66); }
-.wheel .outer { stroke-opacity:.7; }
-.wheel .rim { stroke-width:2; }
-.turn-arrow { position:absolute;width:44px;height:44px;
-  transform:translate(-50%,-50%);color:var(--cyan);touch-action:none; }
-.turn-arrow svg { width:40px;height:40px;fill:none;stroke:currentColor;
-  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
-  filter:drop-shadow(0 0 3px #2fe6ff55); }
-.turn-arrow.ccw svg { transform:scaleX(-1); }
+  stroke:var(--cyan);stroke-width:5;
+  filter:drop-shadow(0 0 2px #2fe6ff66); }
+.wheel .rim { stroke-width:4; }
 .guide { height:24px;margin:2px 0 10px;text-align:center;
   font-size:17px;color:#a9c0cb;text-shadow:none; }
 .game-actions { display:flex;flex-direction:column;align-items:center;
@@ -93,3 +89,11 @@ html[data-screen="level"] #shade { opacity:0; }
 }
 #fireworks { position:fixed;inset:0;width:100%;height:100%;
   pointer-events:none;z-index:4; }
+/* Vertical passage never animates the anchored bottom controls.
+   Margin centering also survives a transform being cleared by WAAPI. */
+.screen > .back, .screen > .setbtn {
+  position:fixed;left:0;right:0;margin-inline:auto;width:max-content;
+  transform:none;
+}
+.word.pressed, .word:active, .lv.pressed, .lv:active,
+.toggle.pressed, .toggle:active { transform:none; }
