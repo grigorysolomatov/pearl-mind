@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister menu 12: Offset poster</title>
+<!-- Standalone visual mockup. Shared Turning wheel background unchanged. -->
+<style>
+@font-face { font-family: Outfit; src: url('fonts/outfit-500.woff2') format('woff2'); font-weight: 500; font-display: block; }
+@font-face { font-family: Jost; src: url('fonts/jost-300.woff2') format('woff2'); font-weight: 300; font-display: block; }
+@font-face { font-family: Lexend; src: url('fonts/lexend-600.woff2') format('woff2'); font-weight: 600; font-display: block; }
+
+html { background: #000; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { color: #fafafa; font-family: Outfit, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+main { position: relative; width: min(100%, 600px); height: 100svh;
+  min-height: 600px; margin: auto; isolation: isolate; }
+h1 { margin: 0; font-weight: 400; }
+h1 span { display: block; }
+nav { display: flex; flex-direction: column; }
+button { color: inherit; font: inherit; border: 0; background: none;
+  cursor: pointer; min-height: 48px; padding: 12px 20px; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
+.settings { font-size: 14px; letter-spacing: .06em; }
+.veil { position: absolute; inset: 0; z-index: -1;
+  pointer-events: none; }
+
+
+#bg { filter: brightness(.65); }
+.veil { background: linear-gradient(115deg,#000f 5%,#000d 45%,#0001); }
+h1 { position: absolute; left: 9%; top: 14%; font-family: Lexend;
+  font-size: clamp(54px, 16vw, 80px); letter-spacing: -.075em;
+  line-height: .98; }
+h1 span:last-child { margin-left: 24px; }
+.panel { position: absolute; top: 48%; left: 15%; right: 9%;
+  border-left: 2px solid #b8ffe7; padding-left: 18px; }
+nav { align-items: flex-start; gap: 8px; }
+nav button { font-family: Jost; font-size: 36px; padding: 4px 14px; }
+nav button:nth-child(2) { margin-left: 26px; }
+nav button:nth-child(3) { margin-left: 52px; }
+.settings { margin-top: 30px; color: #bbc4c2; }
+
+</style></head><body>
+<main aria-label="Start menu mockup">
+<div class="veil" aria-hidden="true"></div>
+<h1><span>Ball</span><span>Twister</span></h1>
+<div class="panel">
+<nav aria-label="Main"><button>Learn</button><button>Play</button>
+<button>Daily</button></nav>
+<button class="settings">Settings</button>
+</div></main>
+<script type="module" src="bg.js"></script>
+</body></html>

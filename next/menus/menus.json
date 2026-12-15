@@ -1,22 +1,122 @@
 [
-  { "n": 1, "file": "01.html", "name": "Neon tube",
-    "desc": "Tilt Neon title glowing like a pink glass tube; cyan neon words; background dimmed to half." },
-  { "n": 2, "file": "02.html", "name": "Big and round",
-    "desc": "Huge stacked rounded title (Fredoka) in plain white over a soft dark centre; big friendly words." },
-  { "n": 3, "file": "03.html", "name": "Frosted glass",
-    "desc": "A dark frosted glass panel blurs the balls behind it; title and three rows with hairlines (Outfit)." },
-  { "n": 4, "file": "04.html", "name": "Quiet list",
-    "desc": "Text only, bottom left: small title, three large light words; the left side fades to black, the right stays bright (Jost)." },
-  { "n": 5, "file": "05.html", "name": "Pills",
-    "desc": "Rounded title over three outlined pill buttons, Learn filled white as the first step (Quicksand)." },
-  { "n": 6, "file": "06.html", "name": "Vignette card",
-    "desc": "One smooth dark vignette opens a calm centre; bold title, small widely spaced capitals (Lexend)." },
-  { "n": 7, "file": "07.html", "name": "Deco sign",
-    "desc": "Art-Deco neon sign: Monoton title in a double-line frame, spaced Poiret One capitals with small dots." },
-  { "n": 8, "file": "08.html", "name": "Terminal",
-    "desc": "Mono type on a black band with thin mint rules; Learn marked with a static prompt, nothing blinks (Space Mono)." },
-  { "n": 9, "file": "09.html", "name": "Editorial",
-    "desc": "Large serif title at the bottom like a magazine cover; the balls stay bright above, fading to black below (Cormorant)." },
-  { "n": 10, "file": "10.html", "name": "Title of balls",
-    "desc": "The title is spelled in round neon dots that share the background's slowly turning rainbow; spaced capitals (Josefin Sans)." }
+  {
+    "n": 1,
+    "file": "01.html",
+    "name": "Neon tube",
+    "desc": "Tilt Neon title glowing like a pink glass tube; cyan neon words; background dimmed to half."
+  },
+  {
+    "n": 2,
+    "file": "02.html",
+    "name": "Big and round",
+    "desc": "Huge stacked rounded title (Fredoka) in plain white over a soft dark centre; big friendly words."
+  },
+  {
+    "n": 3,
+    "file": "03.html",
+    "name": "Frosted glass",
+    "desc": "A dark frosted glass panel blurs the balls behind it; title and three rows with hairlines (Outfit)."
+  },
+  {
+    "n": 4,
+    "file": "04.html",
+    "name": "Quiet list",
+    "desc": "Text only, bottom left: small title, three large light words; the left side fades to black, the right stays bright (Jost)."
+  },
+  {
+    "n": 5,
+    "file": "05.html",
+    "name": "Pills",
+    "desc": "Rounded title over three outlined pill buttons, Learn filled white as the first step (Quicksand)."
+  },
+  {
+    "n": 6,
+    "file": "06.html",
+    "name": "Vignette card",
+    "desc": "One smooth dark vignette opens a calm centre; bold title, small widely spaced capitals (Lexend)."
+  },
+  {
+    "n": 7,
+    "file": "07.html",
+    "name": "Deco sign",
+    "desc": "Art-Deco neon sign: Monoton title in a double-line frame, spaced Poiret One capitals with small dots."
+  },
+  {
+    "n": 8,
+    "file": "08.html",
+    "name": "Terminal",
+    "desc": "Mono type on a black band with thin mint rules; Learn marked with a static prompt, nothing blinks (Space Mono)."
+  },
+  {
+    "n": 9,
+    "file": "09.html",
+    "name": "Editorial",
+    "desc": "Large serif title at the bottom like a magazine cover; the balls stay bright above, fading to black below (Cormorant)."
+  },
+  {
+    "n": 10,
+    "file": "10.html",
+    "name": "Title of balls",
+    "desc": "The title is spelled in round neon dots that share the background's slowly turning rainbow; spaced capitals (Josefin Sans)."
+  },
+  {
+    "n": 11,
+    "file": "11.html",
+    "name": "Floating dock",
+    "desc": "A crisp two-line title above a compact smoked-glass dock; the rainbow stays open in the middle."
+  },
+  {
+    "n": 12,
+    "file": "12.html",
+    "name": "Offset poster",
+    "desc": "Large, tightly set type and a staggered menu on a feathered black field; a quiet mint rule holds the composition."
+  },
+  {
+    "n": 13,
+    "file": "13.html",
+    "name": "Round sanctuary",
+    "desc": "One circular, softly frosted lens holds the entire menu, with fine geometric lettering and no rectangular card."
+  },
+  {
+    "n": 14,
+    "file": "14.html",
+    "name": "Color slips",
+    "desc": "Three broad, overlapping translucent color slips below a small centered title; strong, flat typography."
+  },
+  {
+    "n": 15,
+    "file": "15.html",
+    "name": "Hairline",
+    "desc": "Airy geometric lettering and a single horizontal menu on a softly erased band; almost no interface chrome."
+  },
+  {
+    "n": 16,
+    "file": "16.html",
+    "name": "Pocket console",
+    "desc": "A compact title bar and three rounded black keys, with a broad Play key and soft-colored edge details."
+  },
+  {
+    "n": 17,
+    "file": "17.html",
+    "name": "Glass ribbon",
+    "desc": "A full-height narrow strip of blurred black glass, with a slender title and generously spaced white words."
+  },
+  {
+    "n": 18,
+    "file": "18.html",
+    "name": "Black ticket",
+    "desc": "A square-cut, near-black ticket with small monospaced details and an oversized serif title; pale lilac rules, no glow."
+  },
+  {
+    "n": 19,
+    "file": "19.html",
+    "name": "Three moons",
+    "desc": "Three round smoked-glass buttons form a small constellation beneath a soft, rounded title."
+  },
+  {
+    "n": 20,
+    "file": "20.html",
+    "name": "Opal sheet",
+    "desc": "A milky, translucent bottom sheet with dark lettering; a restrained light-mode counterpoint to the neon field."
+  }
 ]

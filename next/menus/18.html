@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister menu 18: Black ticket</title>
+<!-- Standalone visual mockup. Shared Turning wheel background unchanged. -->
+<style>
+@font-face { font-family: Outfit; src: url('fonts/outfit-500.woff2') format('woff2'); font-weight: 500; font-display: block; }
+@font-face { font-family: Mono; src: url('fonts/space-mono-400.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: Cormorant; src: url('fonts/cormorant-garamond-400.woff2') format('woff2'); font-weight: 400; font-display: block; }
+
+html { background: #000; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { color: #fafafa; font-family: Outfit, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+main { position: relative; width: min(100%, 600px); height: 100svh;
+  min-height: 600px; margin: auto; isolation: isolate; }
+h1 { margin: 0; font-weight: 400; }
+h1 span { display: block; }
+nav { display: flex; flex-direction: column; }
+button { color: inherit; font: inherit; border: 0; background: none;
+  cursor: pointer; min-height: 48px; padding: 12px 20px; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
+.settings { font-size: 14px; letter-spacing: .06em; }
+.veil { position: absolute; inset: 0; z-index: -1;
+  pointer-events: none; }
+
+
+#bg { filter: brightness(.66); }
+.panel { position: absolute; top: 23%; bottom: 18%; left: 11%;
+  width: 78%; background: #090a10ed; border: 1px solid #9994b45e;
+  padding: 160px 23px 22px; display: flex; flex-direction: column; }
+h1 { position: absolute; z-index: 2; top: calc(23% + 28px);
+  left: 18%; width: 64%; font-family: Cormorant; font-size: 55px;
+  line-height: .83; letter-spacing: -.04em; color: #eee8fb; }
+nav { border-top: 1px solid #a899c38a; }
+nav button { font-family: Mono; font-size: 20px; text-align: left;
+  padding: 13px 0; border-bottom: 1px solid #a899c32d; }
+.settings { font-family: Mono; font-size: 12px; padding: 12px 0;
+  text-align: left; color: #beb4d0; margin-top: auto; }
+@media (max-height: 730px) { .panel { top: 17%; bottom: 10%;
+  padding-top: 144px; } h1 { top: calc(17% + 26px); } }
+
+</style></head><body>
+<main aria-label="Start menu mockup">
+<div class="veil" aria-hidden="true"></div>
+<h1><span>Ball</span><span>Twister</span></h1>
+<div class="panel">
+<nav aria-label="Main"><button>Learn</button><button>Play</button>
+<button>Daily</button></nav>
+<button class="settings">Settings</button>
+</div></main>
+<script type="module" src="bg.js"></script>
+</body></html>

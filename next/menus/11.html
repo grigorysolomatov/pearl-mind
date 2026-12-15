@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister menu 11: Floating dock</title>
+<!-- Standalone visual mockup. Shared Turning wheel background unchanged. -->
+<style>
+@font-face { font-family: Outfit; src: url('fonts/outfit-500.woff2') format('woff2'); font-weight: 500; font-display: block; }
+
+html { background: #000; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { color: #fafafa; font-family: Outfit, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+main { position: relative; width: min(100%, 600px); height: 100svh;
+  min-height: 600px; margin: auto; isolation: isolate; }
+h1 { margin: 0; font-weight: 400; }
+h1 span { display: block; }
+nav { display: flex; flex-direction: column; }
+button { color: inherit; font: inherit; border: 0; background: none;
+  cursor: pointer; min-height: 48px; padding: 12px 20px; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
+.settings { font-size: 14px; letter-spacing: .06em; }
+.veil { position: absolute; inset: 0; z-index: -1;
+  pointer-events: none; }
+
+
+#bg { filter: brightness(.72); }
+.veil { background: linear-gradient(#000b, transparent 40%, #0009); }
+h1 { position: absolute; top: 12%; width: 100%; text-align: center;
+  font-size: clamp(48px, 14vw, 70px); letter-spacing: -.06em;
+  line-height: .95; }
+h1 span:last-child { color: #baf9ed; }
+.panel { position: absolute; bottom: 8%; left: 6%; width: 88%;
+  border: 1px solid #ffffff36; border-radius: 30px;
+  background: #080e17b8; backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px); padding: 12px; }
+nav { flex-direction: row; justify-content: center; gap: 3px; }
+nav button { padding: 16px 12px; font-size: 19px; flex: 1; }
+nav button:nth-child(2) { background: #d5fff0; color: #101816;
+  border-radius: 18px; }
+.settings { display: block; margin: 6px auto -4px; color: #c6ccd2; }
+
+</style></head><body>
+<main aria-label="Start menu mockup">
+<div class="veil" aria-hidden="true"></div>
+<h1><span>Ball</span><span>Twister</span></h1>
+<div class="panel">
+<nav aria-label="Main"><button>Learn</button><button>Play</button>
+<button>Daily</button></nav>
+<button class="settings">Settings</button>
+</div></main>
+<script type="module" src="bg.js"></script>
+</body></html>
