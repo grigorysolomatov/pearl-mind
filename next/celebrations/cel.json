@@ -58,5 +58,65 @@
     "file": "10.html",
     "name": "Halo",
     "desc": "Rainbow discs spiral out into a halo around the board, circle once and dive into the picture balls, which flash."
+  },
+  {
+    "n": 11,
+    "file": "11.html",
+    "name": "Domino dance",
+    "desc": "The picture bows in a crisp left-to-right wave, with a soft rising marimba cadence."
+  },
+  {
+    "n": 12,
+    "file": "12.html",
+    "name": "Iris opening",
+    "desc": "A neon iris opens below the picture, revealing a luminous earned medal."
+  },
+  {
+    "n": 13,
+    "file": "13.html",
+    "name": "Magnetic finish",
+    "desc": "Tiny pink satellites snap gently into every picture disc, charging the solved shape."
+  },
+  {
+    "n": 14,
+    "file": "14.html",
+    "name": "Silk crossing",
+    "desc": "Two soft neon ribbons weave beneath the board and tie off in a small sparkling bow."
+  },
+  {
+    "n": 15,
+    "file": "15.html",
+    "name": "Picture echoes",
+    "desc": "Two translucent copies of the solved picture expand and dissolve like a satisfying visual chord."
+  },
+  {
+    "n": 16,
+    "file": "16.html",
+    "name": "Victory groove",
+    "desc": "A tiny neon-disc equalizer plays a cheerful three-beat cadence beneath the solved board."
+  },
+  {
+    "n": 17,
+    "file": "17.html",
+    "name": "Little universe",
+    "desc": "A miniature atom of neon discs gathers below the board, then resolves into one bright star."
+  },
+  {
+    "n": 18,
+    "file": "18.html",
+    "name": "Velvet bounce",
+    "desc": "The solved board compresses like a soft cushion, rebounds once, and lands with a warm chord."
+  },
+  {
+    "n": 19,
+    "file": "19.html",
+    "name": "Starlight catch",
+    "desc": "A short shower of tiny lights lands on the picture discs, each answering with a gentle sparkle."
+  },
+  {
+    "n": 20,
+    "file": "20.html",
+    "name": "Twister flower",
+    "desc": "Six neon petals turn open beneath the picture, forming a small kaleidoscopic flower before closing."
   }
 ]

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 18</title>
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, LIT, DARK, PINK, AMBER }
+  from './stage.js';
+import { PENTA } from './sfx.js';
+play({ name: "Velvet bounce", dur: 2.6,
+
+  ball(k,b,t) {
+    const p=ease.bell(t/.42),q=ease.bell((t-.42)/.85);
+    return {dx:(b.x-k.cx)*(.045*p-.018*q),
+      dy:(b.y-k.cy)*(-.10*p+.035*q)-k.cell*.25*q,
+      s:1+.06*q,col:mix(b.lit?LIT:DARK,b.lit?AMBER:PINK,.22*q)};
+  },
+  draw(k,g,t) {
+    const p=ease.bell((t-1.05)/.55);
+    for(let i=-1;i<=1;i+=2)for(let j=0;j<4;j++)
+      k.disc(k.cx+i*k.cell*(1+j*.4),k.cy+k.size*.54,
+        k.cell*.18,LIT,p*(1-j*.2));
+    k.text('That feels good',ease.out((t-1.15)/.5));
+  },
+  sound(s) {s.thump(0,.12);s.tone(261.63,.35,.5,.12);
+    [0,2,4].forEach(n=>s.glass(PENTA[n],1.05,.8,.08));},
+  haptic:[8,1050,18],
+});
+</script>
+</body></html>

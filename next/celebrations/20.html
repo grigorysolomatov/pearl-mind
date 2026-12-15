@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 20</title>
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, LIT, DARK, PINK, AMBER }
+  from './stage.js';
+import { PENTA } from './sfx.js';
+play({ name: "Twister flower", dur: 2.6,
+
+  draw(k,g,t) {
+    k.bg(.24*ease.bell(t/2.4));
+    const u=clamp(t/2.2),a=ease.bell(u),
+      x=k.cx,y=k.cy+k.size*.68;
+    for(let j=0;j<6;j++) {
+      const th=j*Math.PI/3+ease.inOut(u)*Math.PI/3;
+      for(let i=0;i<12;i++) {
+        const ph=i*Math.PI*2/12;
+        const xx=(.8+.55*Math.cos(ph))*k.cell*a;
+        const yy=.32*Math.sin(ph)*k.cell*a;
+        k.disc(x+xx*Math.cos(th)-yy*Math.sin(th),
+          y+xx*Math.sin(th)+yy*Math.cos(th),k.cell*.19,
+          j%2?PINK:LIT,a*.85);
+      }
+    }
+    k.disc(x,y,k.cell*.34,AMBER,a);
+    k.text('Made something beautiful',ease.out((t-1.9)/.5));
+  },
+  sound(s) {[0,2,4,5,7,9].forEach((n,i)=>
+    s.glass(PENTA[n]/2,i*.16,.8,.10));s.pad(261.63,.2,1.9,.07);},
+  haptic:[10,400,10,400,16],
+});
+</script>
+</body></html>

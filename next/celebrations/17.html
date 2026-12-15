@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 17</title>
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, LIT, DARK, PINK, AMBER }
+  from './stage.js';
+import { PENTA } from './sfx.js';
+play({ name: "Little universe", dur: 2.6,
+
+  draw(k,g,t) {
+    k.bg(.24*ease.bell(t/2.4));
+    const u=clamp(t/2),a=ease.bell(u),x=k.cx,
+      y=k.cy+k.size*.68, R=k.cell*1.25;
+    for(let j=0;j<3;j++) {
+      const ang=j*Math.PI/3;
+      for(let i=0;i<28;i++) {
+        const th=i*Math.PI*2/28+t*3,collapse=1-ease.in((t-1.2)/.8);
+        const dx=Math.cos(th)*R*collapse;
+        const dy=Math.sin(th)*R*.32*collapse;
+        k.disc(x+dx*Math.cos(ang)-dy*Math.sin(ang),
+          y+dx*Math.sin(ang)+dy*Math.cos(ang),k.cell*.16,
+          j===0?AMBER:j===1?PINK:LIT,a*(i===0?1:.65));
+      }
+    }
+    k.disc(x,y,k.cell*.45,LIT,ease.bell(t/2.1));
+    k.text('Your little universe',ease.out((t-1.8)/.5));
+  },
+  sound(s) {s.pad(196,0,1.8,.08);
+    [0,4,2,7].forEach((n,i)=>s.glass(PENTA[n],i*.3,.65,.10));},
+  haptic:[8,800,16],
+});
+</script>
+</body></html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 16</title>
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, LIT, DARK, PINK, AMBER }
+  from './stage.js';
+import { PENTA } from './sfx.js';
+play({ name: "Victory groove", dur: 2.6,
+
+  draw(k,g,t) {
+    const fade=1-ease.out((t-1.7)/.5);
+    for(let c=0;c<9;c++) {
+      const beat=Math.max(0,Math.sin(t*10-c*.65));
+      for(let r=0;r<4;r++) {
+        const a=clamp((beat*4-r))*fade*ease.out(t/.2);
+        k.disc(k.cx+(c-4)*k.cell*.38,
+          k.cy+k.size*.73-r*k.cell*.25,k.cell*.24,
+          r>1?PINK:LIT,a);
+      }
+    }
+    k.text('In the groove',ease.out((t-1.85)/.45));
+  },
+  ball(k,b,t) {const p=ease.bell(t/1.6)*Math.max(0,Math.sin(t*10));
+    return b.lit?{s:1+.10*p}:null;},
+  sound(s) {[0,2,4,2,5].forEach((n,i)=>{
+    s.tone(PENTA[n]/2,i*.19,.32,.14);s.thump(i*.19,.08);});
+    s.glass(PENTA[7],1.1,.7,.09);},
+  haptic:[10,180,10,180,14],
+});
+</script>
+</body></html>

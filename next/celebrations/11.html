@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 11</title>
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, LIT, DARK, PINK, AMBER }
+  from './stage.js';
+import { PENTA } from './sfx.js';
+play({ name: "Domino dance", dur: 2.6,
+
+  ball(k,b,t) {
+    const u=(t-b.c*.10)/.65, p=ease.bell(u);
+    return {dy:-k.cell*.42*p, s:1+.13*p,
+      col:mix(b.lit?LIT:DARK,b.lit?AMBER:PINK,.55*p)};
+  },
+  draw(k,g,t) { k.text('Beautifully done',ease.out((t-1.1)/.5)); },
+  sound(s) { [0,2,4,5,4,2,5].forEach((n,i)=>
+    s.tone(PENTA[n]/2,i*.10,.55,.13)); },
+  haptic:[9,180,9,180,15],
+});
+</script>
+</body></html>

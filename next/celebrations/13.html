@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 13</title>
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, LIT, DARK, PINK, AMBER }
+  from './stage.js';
+import { PENTA } from './sfx.js';
+play({ name: "Magnetic finish", dur: 2.6,
+
+  draw(k,g,t) {
+    k.pic.forEach((b,j)=>{
+      const u=clamp((t-j*.018)/1.1), a=ease.bell(u);
+      for(let i=0;i<3;i++) {
+        const th=i*Math.PI*2/3+j+u*2;
+        const r=k.cell*.8*(1-ease.inOut(u));
+        k.disc(b.x+Math.cos(th)*r,b.y+Math.sin(th)*r,
+          k.cell*.18,PINK,a);
+      }
+    });
+    k.text('Everything clicks',ease.out((t-1.35)/.5));
+  },
+  ball(k,b,t) {if(!b.lit)return null;
+    const p=ease.bell((t-.7-b.r*.035)/.6);
+    return {s:1+.18*p,col:mix(LIT,[1,1,1],p*.5)};},
+  sound(s) {s.noise(0,.8,550,1400,.045);
+    [0,2,4,7].forEach((n,i)=>s.glass(PENTA[n],.7+i*.1,.7,.12));},
+  haptic:[8,700,16],
+});
+</script>
+</body></html>

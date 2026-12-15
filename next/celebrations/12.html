@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 12</title>
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, LIT, DARK, PINK, AMBER }
+  from './stage.js';
+import { PENTA } from './sfx.js';
+play({ name: "Iris opening", dur: 2.6,
+
+  draw(k,g,t) {
+    const u=ease.out((t-.15)/.8), a=1-ease.out((t-1.7)/.7);
+    const x=k.cx,y=k.cy+k.size*.64,R=k.cell*.75;
+    for(let i=0;i<12;i++) {
+      const th=i*Math.PI/6+u*.65, r=R*(.2+u);
+      k.disc(x+Math.cos(th)*r,y+Math.sin(th)*r,
+        k.cell*.42*(1-.35*u),i%2?PINK:LIT,a*.8);
+    }
+    const im=k.medals[k.tier], sz=k.cell*1.5*u;
+    if(im.complete&&im.naturalWidth) {
+      g.save();g.globalCompositeOperation='source-over';
+      g.globalAlpha=a;g.drawImage(im,x-sz/2,y-sz/2,sz,sz);g.restore();
+    }
+    k.text('Well earned',ease.out((t-1.8)/.5));
+  },
+  sound(s) {s.pad(261.63,0,1.7,.09);s.pad(392,.1,1.7,.07);
+    [0,4,7].forEach((n,i)=>s.glass(PENTA[n],.55+i*.1,.8,.12));},
+  haptic:[10,450,18],
+});
+</script>
+</body></html>
