@@ -43,7 +43,8 @@
   }
 </style></head>
 <body>
-<h1>Neon backgrounds: twenty kaleidoscopic ball shaders</h1>
+<h1>Neon backgrounds: kaleidoscopic ball shaders</h1>
+<p class="lead" id="wip" style="color:#ff0088"></p>
 <p class="lead">Candidates for the colorful Ball Twister background: neon
 rainbow light on black, symmetric (mirror or N-fold), made of balls. Motion
 mixes several slow rates (golden ratio, &radic;2), so the picture never
@@ -59,7 +60,7 @@ ball wall, rainbow wheel, layered point network) came as descriptions;
 all twenty shaders are our own code. Nothing here is wired into the game
 yet.</p>
 <script type="module">
-import { HEAD, TAIL, VARIANTS } from './shaders.js?v=neon3';
+import { HEAD, TAIL, VARIANTS, TOTAL } from './shaders.js?v=neon4';
 const QS = new URLSearchParams(location.search);
 const FREEZE = QS.has('t') ? +QS.get('t') : null;
 const TOFF = QS.has('toff') ? +QS.get('toff') : 0;
@@ -67,6 +68,8 @@ const ONLY = QS.has('big') ? +QS.get('big') : null;
 const WRAP = 7200; // seconds; highp keeps sin() exact far beyond this
 const START = 17;  // skip the very first second of every pattern
 window.errs = [];
+if (VARIANTS.length < TOTAL) document.getElementById('wip').textContent =
+  `Work in progress: ${VARIANTS.length} of ${TOTAL} tiles ready.`;
 // One shared WebGL2 context renders every tile, then copies it into the
 // tile's 2D canvas: browsers cap live WebGL contexts at about 16.
 const glc = document.createElement('canvas');

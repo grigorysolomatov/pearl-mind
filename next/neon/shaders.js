@@ -11,6 +11,9 @@
 // Motion mixes slow terms with incommensurate rates (sqrt2, golden
 // ratio), so no picture repeats on a short loop.
 
+// planned tile count; the page shows 'work in progress' until reached
+export const TOTAL = 26;
+
 export const HEAD = `#version 300 es
 precision highp float;
 uniform vec2 R; uniform float T;
