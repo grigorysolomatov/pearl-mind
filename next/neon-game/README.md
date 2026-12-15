@@ -38,7 +38,7 @@ reused so a player is not counted twice across presentations.
 suppresses shared submissions. `?best=1` reveals the optimum on receipts;
 ordinary players never see it. Automated browsers do not submit test solves.
 
-No service worker is registered. Local imports/styles have `v=neon2` cache
+No service worker is registered. Local imports/styles have `v=neon3` cache
 keys. The live build is a snapshot; future level changes must update this
 folder's `levels.js` as well.
 

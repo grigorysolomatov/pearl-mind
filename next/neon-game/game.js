@@ -1,10 +1,10 @@
 // Neon presentation of the existing 7x7 twist rules.
-import * as E from './engine.js?v=neon2';
-import { decodeTurn } from './vendor/board.js?v=neon2';
-import { el, pair, action, back, paintBall } from './visuals.js?v=neon2';
-import { sfx, settings } from './sfx.js?v=neon2';
-import { startFireworks, stopFireworks } from './fireworks.js?v=neon2';
-import { medalFor, MEDALS } from './scores.js?v=neon2';
+import * as E from './engine.js?v=neon3';
+import { decodeTurn } from './vendor/board.js?v=neon3';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon3';
+import { sfx, settings } from './sfx.js?v=neon3';
+import { startFireworks, stopFireworks } from './fireworks.js?v=neon3';
+import { medalFor, MEDALS } from './scores.js?v=neon3';
 
 const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;
 const ease = u => u < .5 ? 4*u*u*u : 1 - (-2*u+2)**3/2;
@@ -187,6 +187,7 @@ export function buildLevel(level, list, index) {
   };
   cv.addEventListener('pointerdown', e => {
     if (watching || section.inert) return;
+    if (!started) started = performance.now();
     anim = null; update();
     const [x,y] = xy(e), p = pivot;
     const px = p && geometry.x+p.c*geometry.cell;

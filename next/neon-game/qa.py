@@ -68,6 +68,7 @@ with sync_playwright() as pw:
     shot('celebration')
     tap('[data-action="submit"]')
     assert page.locator('section[data-screen="result"]').count() == 1
+    assert not page.locator('.receipt').inner_text().find('\n0s ·') >= 0
     shot('result')
     tap('[data-action="next"]')
     assert page.evaluate('neon.state().id') != 'line'

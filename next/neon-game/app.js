@@ -1,8 +1,8 @@
-import { createRouter, anim, easeOut, easeIn } from './router.js?v=neon2';
-import { warm, LISTS, openLevels } from './tree.js?v=neon2';
-import { record, medalFor } from './scores.js?v=neon2';
-import { stepsOf } from './engine.js?v=neon2';
-import { settings } from './sfx.js?v=neon2';
+import { createRouter, anim, easeOut, easeIn } from './router.js?v=neon3';
+import { warm, LISTS, openLevels } from './tree.js?v=neon3';
+import { record, medalFor } from './scores.js?v=neon3';
+import { stepsOf } from './engine.js?v=neon3';
+import { settings } from './sfx.js?v=neon3';
 
 // Quiet swap: the oval and backdrop stay put. Only content moves.
 // The entire stagger, including the last item, settles within 320 ms.
