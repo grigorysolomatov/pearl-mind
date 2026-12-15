@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon grid: nine takes</title>
+<style>
+  body { margin: 0; background: #000; color: #ddd;
+    font: 14px/1.35 system-ui, sans-serif; padding: 12px; }
+  h1 { font-weight: 500; color: #fff; font-size: 19px; margin: 0 0 4px; }
+  p.lead { color: #999; margin: 0 0 12px; max-width: 62em; }
+  main { display: grid; gap: 12px; grid-template-columns: repeat(4, 1fr);
+    max-width: 1100px; }
+  figure { margin: 0; min-width: 0; }
+  .stage { position: relative; width: 100%; aspect-ratio: 412 / 860;
+    background: #000; border-radius: 8px; overflow: hidden;
+    cursor: pointer; outline: 1px solid #222; }
+  .stage canvas { position: absolute; inset: 0; width: 100%;
+    height: 100%; }
+  figcaption { margin-top: 6px; color: #aaa; font-size: 13px; }
+  figcaption b { color: #ff0088; margin-right: 3px; }
+  figcaption .nm { color: #fff; }
+  #big { position: fixed; inset: 0; background: #000;
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; z-index: 5; }
+  #big.on { display: flex; }
+  #big .stage { width: min(412px, 96vw, calc(86vh * 412 / 860));
+    height: auto; }
+  #big .cap { color: #ccc; margin: 8px 12px 0; text-align: center;
+    max-width: 30em; }
+  #big .nav { display: flex; gap: 8px; margin-top: 8px; }
+  button { font: inherit; color: #ddd; background: #161616;
+    border: 1px solid #333; border-radius: 6px; padding: 4px 12px;
+    cursor: pointer; }
+  body.only { padding: 0; }
+  body.only h1, body.only p.lead, body.only main { display: none; }
+  body.only #big { background: #000; }
+  body.only #big .cap, body.only #big .nav { display: none; }
+  body.only #big .stage { width: 100vw; height: 100vh; aspect-ratio: auto;
+    border-radius: 0; outline: none; }
+  @media (max-width: 760px) { main { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) {
+    body { padding: 8px; } main { gap: 8px; }
+    figcaption .desc { display: none; }
+  }
+</style></head>
+<body>
+<h1>Neon grid: nine takes</h1>
+<p class="lead">Back to the start: a flat square grid of glowing balls on
+black where now and then a real move happens (a 3x3 block makes a quarter
+turn and its colours stay where the move put them). Moves follow a random
+schedule, so nothing repeats on a loop. Tap a tile to see it large.
+Answer by number.</p>
+<main id="grid"></main>
+<div id="big"><div class="stage" id="bigstage"><canvas></canvas></div>
+  <div class="cap" id="bigcap"></div>
+  <div class="nav"><button id="prev">&larr;</button>
+    <button id="close">Close</button><button id="next">&rarr;</button></div>
+</div>
+<p class="lead" style="margin-top:14px">All nine shaders are our own code. Nothing here is wired into the game yet.</p>
+<script type="module">
+import { HEAD, TAIL, VARIANTS } from './shaders.js?v=ng1';
+const QS = new URLSearchParams(location.search);
+const FREEZE = QS.has('t') ? +QS.get('t') : null;
+const TOFF = QS.has('toff') ? +QS.get('toff') : 0;
+const ONLY = QS.has('big') ? +QS.get('big') : null;
+const WRAP = 7200;
+const START = 3;
+const G = 64, ASPECT = 860 / 412, MAXU = 8;
+window.errs = [];
+const glc = document.createElement('canvas');
+const gl = glc.getContext('webgl2', { antialias: false,
+  preserveDrawingBuffer: true, alpha: false });
+if (!gl) window.errs.push('no webgl2');
+const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
+function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s);
+  gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS))
+    window.errs.push(gl.getShaderInfoLog(o)); return o; }
+let vs = null;
+function program(i) {
+  if (!gl) return null;
+  vs = vs || sh(gl.VERTEX_SHADER, VS);
+  const pr = gl.createProgram(); gl.attachShader(pr, vs);
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, HEAD + VARIANTS[i].glsl + TAIL));
+  gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
+  const ok = gl.getProgramParameter(pr, gl.LINK_STATUS);
+  if (!ok) window.errs.push(`#${i + 1}: ` + gl.getProgramInfoLog(pr));
+  const u = n => gl.getUniformLocation(pr, n);
+  return { pr, ok, R: u('R'), T: u('T'), S: u('S'), U: u('U'), NU: u('NU'),
+    PAN: u('PAN'), CS: u('CS') };
+}
+if (gl) {
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]),
+    gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+}
+// ---- moves: a seeded random schedule applied to a 64x64 torus of balls
+function rng(seed) { let a = seed >>> 0; return () => {
+  a = (a + 0x6D2B79F5) >>> 0; let t = a;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const wrap = x => ((x % G) + G) % G;
+const wd = d => d - G * Math.round(d / G);
+const fr = x => x - Math.floor(x);
+function initData(cfg, r) {
+  const d = new Uint8Array(G * G * 4);
+  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+    const sx = x < G / 2 ? x : x - G, sy = y < G / 2 ? y : y - G;
+    let v;
+    switch (cfg.init) {
+      case 'diag': v = fr((x + y) / 32); break;
+      case 'rings': v = fr(Math.hypot(sx, sy) * .085); break;
+      case 'few4': v = (Math.floor(r() * 4) + .5) / 4; break;
+      case 'two': v = r() < .5 ? .25 : .75; break;
+      default: v = r();
+    }
+    const k = (y * G + x) * 4;
+    d[k] = Math.min(255, Math.round(v * 255)); d[k + 1] = Math.floor(r() * 256);
+  }
+  return d;
+}
+function newSim(i) {
+  const cfg = VARIANTS[i].cfg, r = rng(1013 * (i + 1));
+  return { i, cfg, r, data: initData(cfg, r), t: 0, act: [], last: null,
+    next: .4 + r() * .8, dirty: true, tex: null, moves: 0, ends: [] };
+}
+function cs(cfg) { return 2 / cfg.cols; }
+function pan(cfg, T) { const p = cfg.pan || [0, 0];
+  return [wrap(p[0] * T), wrap(p[1] * T)]; }
+function free(sim, cx, cy, extra) {
+  for (const b of sim.act.concat(extra))
+    if (Math.max(Math.abs(wd(cx - b.cx)), Math.abs(wd(cy - b.cy))) < 3) return false;
+  return true;
+}
+function apply(sim, b) { // quarter turn of the data, same map as the shader
+  const d = sim.data, old = new Uint8Array(9 * 4);
+  for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
+    const k = (wrap(b.cy + y) * G + wrap(b.cx + x)) * 4, j = ((y + 1) * 3 + x + 1) * 4;
+    for (let c = 0; c < 4; c++) old[j + c] = d[k + c]; }
+  for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
+    // dir +1 = counter-clockwise (y up): (x,y) -> (-y,x)
+    const nx = b.dir > 0 ? -y : y, ny = b.dir > 0 ? x : -x;
+    const k = (wrap(b.cy + ny) * G + wrap(b.cx + nx)) * 4, j = ((y + 1) * 3 + x + 1) * 4;
+    for (let c = 0; c < 4; c++) d[k + c] = old[j + c]; }
+  sim.dirty = true; sim.moves++;
+}
+function spawn(sim, T) {
+  const cfg = sim.cfg, r = sim.r, C = cs(cfg), P = pan(cfg, T);
+  const hw = 1 / C - 1.2, hh = ASPECT / C - 1.2, got = [];
+  const n = cfg.conc || 1;
+  if (cfg.undo && sim.last && r() < cfg.undo && free(sim, sim.last.cx, sim.last.cy, [])) {
+    got.push({ cx: sim.last.cx, cy: sim.last.cy, dir: -sim.last.dir });
+  } else for (let k = 0; k < n; k++) {
+    for (let tries = 0; tries < 30; tries++) {
+      if (cfg.mirror) {
+        const ax = 2 + Math.floor(r() * Math.max(1, hw - 1)),
+          ay = 2 + Math.floor(r() * Math.max(1, hh - 1));
+        const dir = r() < .5 ? -1 : 1;
+        const set = [[ax, ay, dir], [-ax, ay, -dir], [ax, -ay, -dir], [-ax, -ay, dir]]
+          .map(([x, y, d]) => ({ cx: wrap(x), cy: wrap(y), dir: d }));
+        if (set.every(b => free(sim, b.cx, b.cy, got.filter(g => g !== b)))
+            && sim.act.length + got.length + 4 <= MAXU) { got.push(...set); break; }
+        continue;
+      }
+      const cx = wrap(Math.round(P[0] + (r() * 2 - 1) * hw)),
+        cy = wrap(Math.round(P[1] + (r() * 2 - 1) * hh));
+      if (free(sim, cx, cy, got) && sim.act.length + got.length < MAXU) {
+        got.push({ cx, cy, dir: r() < .5 ? -1 : 1 }); break; }
+    }
+  }
+  got.forEach((b, k) => { b.t0 = T + (cfg.mirror ? 0 : k * .35 * r());
+    b.dur = cfg.dur; sim.act.push(b); });
+  if (got.length === 1) sim.last = got[0];
+  sim.next = T + cfg.gap[0] + r() * (cfg.gap[1] - cfg.gap[0]);
+}
+function finish(sim, upTo) {
+  sim.act.sort((a, b) => a.t0 + a.dur - b.t0 - b.dur);
+  while (sim.act.length && sim.act[0].t0 + sim.act[0].dur <= upTo) {
+    const b = sim.act.shift(); apply(sim, b); sim.ends.push(b.t0 + b.dur);
+    if (sim.ends.length > 50) sim.ends.shift(); }
+}
+function advance(sim, T) {
+  if (T < sim.t) Object.assign(sim, newSim(sim.i), { tex: sim.tex, dirty: true });
+  while (sim.next <= T) { finish(sim, sim.next); spawn(sim, sim.next); }
+  finish(sim, T); sim.t = T;
+}
+const ease = u => u < .5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
+function render(i, cv, T, sim) {
+  const P = PROGS[i] || (PROGS[i] = program(i)); if (!P || !P.ok) return;
+  advance(sim, T);
+  if (!sim.tex) { sim.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, sim.tex);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]])
+      gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8UI, G, G, 0, gl.RGBA_INTEGER,
+      gl.UNSIGNED_BYTE, sim.data); sim.dirty = false; }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sim.tex);
+  if (sim.dirty) { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, G, G, gl.RGBA_INTEGER,
+    gl.UNSIGNED_BYTE, sim.data); sim.dirty = false; }
+  const u = new Float32Array(MAXU * 4); let n = 0;
+  for (const b of sim.act) { const s = (T - b.t0) / b.dur; if (s <= 0) continue;
+    u.set([b.cx, b.cy, b.dir * Math.PI / 2 * ease(Math.min(s, 1)),
+      Math.sin(Math.PI * Math.min(s, 1))], n * 4); n++; }
+  // blocks waiting for their staggered start still count as turning
+  // (their cells are drawn by the turn loop at angle 0)
+  for (const b of sim.act) { if ((T - b.t0) / b.dur > 0) continue;
+    u.set([b.cx, b.cy, 0, 0], n * 4); n++; }
+  const w = cv.width, h = cv.height;
+  if (glc.width < w) glc.width = w; if (glc.height < h) glc.height = h;
+  gl.viewport(0, glc.height - h, w, h);
+  gl.useProgram(P.pr); gl.uniform2f(P.R, w, h); gl.uniform1f(P.T, T);
+  gl.uniform1i(P.S, 0); gl.uniform4fv(P.U, u); gl.uniform1i(P.NU, n);
+  const pp = pan(sim.cfg, T); gl.uniform2f(P.PAN, pp[0], pp[1]);
+  gl.uniform1f(P.CS, cs(sim.cfg) * Math.min(1, (w / h) * ASPECT) );
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  cv.getContext('2d').drawImage(glc, 0, 0, w, h, 0, 0, w, h);
+  sim.nu = n;
+}
+const PROGS = VARIANTS.map((v, i) =>
+  ONLY === null || ONLY === i ? program(i) : null);
+const SIMS = VARIANTS.map((v, i) => newSim(i));
+const tiles = [];
+const grid = document.getElementById('grid');
+const vis = new IntersectionObserver(es => es.forEach(e => {
+  const t = tiles.find(x => x.st === e.target); if (t) t.vis = e.isIntersecting;
+}), { rootMargin: '80px' });
+VARIANTS.forEach((v, i) => {
+  if (ONLY !== null) return;
+  const fig = document.createElement('figure');
+  fig.innerHTML = `<div class="stage"><canvas></canvas></div>
+    <figcaption><b>${i + 1}</b> <span class="nm">${v.name}</span>
+    <span class="desc"> &ndash; ${v.desc}</span></figcaption>`;
+  grid.append(fig);
+  const st = fig.querySelector('.stage');
+  const t = { i, st, cv: st.querySelector('canvas'), vis: false };
+  tiles.push(t); vis.observe(st); st.onclick = () => openBig(i);
+});
+const big = document.getElementById('big');
+const bigT = { i: 0, st: document.getElementById('bigstage'),
+  cv: document.querySelector('#bigstage canvas'), vis: true };
+function openBig(i) {
+  bigT.i = (i + VARIANTS.length) % VARIANTS.length;
+  const v = VARIANTS[bigT.i];
+  document.getElementById('bigcap').innerHTML =
+    `<b style="color:#ff0088">${bigT.i + 1}</b> ${v.name}: ${v.desc}`;
+  big.classList.add('on');
+}
+document.getElementById('close').onclick = () => big.classList.remove('on');
+document.getElementById('prev').onclick = () => openBig(bigT.i - 1);
+document.getElementById('next').onclick = () => openBig(bigT.i + 1);
+addEventListener('keydown', e => {
+  if (!big.classList.contains('on')) return;
+  if (e.key === 'Escape') big.classList.remove('on');
+  if (e.key === 'ArrowLeft') openBig(bigT.i - 1);
+  if (e.key === 'ArrowRight') openBig(bigT.i + 1);
+});
+if (ONLY !== null) { document.body.classList.add('only'); openBig(ONLY); }
+function size(t, cap) {
+  const r = t.st.getBoundingClientRect(),
+    d = Math.min(devicePixelRatio, cap);
+  const w = Math.max(1, Math.round(r.width * d)),
+    h = Math.max(1, Math.round(r.height * d));
+  if (t.cv.width !== w || t.cv.height !== h) { t.cv.width = w; t.cv.height = h; }
+}
+const t0 = performance.now();
+function clock(now) {
+  return FREEZE !== null ? FREEZE
+    : (START + TOFF + (now - t0) / 1000) % WRAP;
+}
+window.gridClock = () => clock(performance.now());
+function frame(now) {
+  const T = clock(now);
+  if (big.classList.contains('on')) { size(bigT, 2); render(bigT.i, bigT.cv, T, SIMS[bigT.i]); }
+  else for (const t of tiles) if (t.vis) { size(t, 1.5); render(t.i, t.cv, T, SIMS[t.i]); }
+  requestAnimationFrame(frame);
+}
+window.galleryOk = () => VARIANTS.map((v, i) =>
+  !!(PROGS[i] || (PROGS[i] = program(i))).ok);
+// mean absolute pixel change per tile over ms milliseconds (0..255)
+function grab(cv) {
+  const c = document.createElement('canvas'); c.width = 24; c.height = 50;
+  const g = c.getContext('2d'); g.drawImage(cv, 0, 0, 24, 50);
+  return g.getImageData(0, 0, 24, 50).data;
+}
+window.motion = (ms = 500) => new Promise(res => {
+  const list = big.classList.contains('on') ? [bigT] : tiles;
+  const a = list.map(t => grab(t.cv));
+  setTimeout(() => res(list.map((t, k) => { const b = grab(t.cv);
+    let s = 0; for (let j = 0; j < b.length; j += 4)
+      s += Math.abs(b[j] - a[k][j]) + Math.abs(b[j + 1] - a[k][j + 1])
+        + Math.abs(b[j + 2] - a[k][j + 2]);
+    return +(s / (b.length / 4 * 3)).toFixed(2); })), ms);
+});
+// render tile i at an explicit time into a w x h canvas, return 24x50 RGB
+window.snapAt = (i, T, w = 206, h = 430) => {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  render(i, cv, T, newSim(i)); return Array.from(grab(cv));
+};
+// turns in progress per tile (big view: that tile only)
+window.turning = () => SIMS.map(s => s.act.filter(b => s.t >= b.t0).length);
+window.movesDone = () => SIMS.map(s => s.moves);
+// start times of the first n moves of tile i (for mid-turn screenshots)
+window.moveStarts = (i, n = 4) => { const s = newSim(i), out = [];
+  let T = 0; while (out.length < n && T < 120) { T += .05; advance(s, T);
+    for (const b of s.act) if (!out.includes(b.t0)) out.push(b.t0); }
+  return out.slice(0, n).map(x => +x.toFixed(3)); };
+// pop check: render tile i just before and just after its first move
+// ends (after time T0); returns the mean pixel change (should be ~0)
+window.popCheck = (i, T0 = 6, w = 206, h = 430) => {
+  const s = newSim(i); let T = T0; advance(s, T);
+  while (!s.act.length) { T += .05; advance(s, T); }
+  const te = Math.min(...s.act.map(b => b.t0 + b.dur));
+  const A = window.snapAt(i, te - 1e-3, w, h), B = window.snapAt(i, te + 1e-3, w, h);
+  const C = window.snapAt(i, te - .4, w, h);
+  let d = 0, dm = 0; for (let j = 0; j < A.length; j += 4) for (let c = 0; c < 3; c++) {
+    d += Math.abs(A[j + c] - B[j + c]); dm += Math.abs(A[j + c] - C[j + c]); }
+  const n = A.length / 4 * 3;
+  return { te: +te.toFixed(3), pop: +(d / n).toFixed(3), midDiff: +(dm / n).toFixed(3) };
+};
+requestAnimationFrame(frame);
+</script>
+</body></html>
