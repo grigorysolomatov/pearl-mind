@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister door 08</title>
+<!-- Door 08 'Ring door'. Shared: stage.js, sfx.js, level.js. -->
+</head><body>
+<script type="module">
+import { play, mix, clamp, ease, seg, hue, LIT, DARK, EDGE, ACC, WARM }
+  from './stage.js';
+// Three concentric rings turn until their notches line up, then the rings widen and the door is open.
+play({ name: 'Ring door', dur: 2.3, behind: 'grid',
+  door(k, g, o) {
+    const { W, H, cx, cy } = k, s = k.half(.55), c = k.cell;
+    const R0 = s * 1.05, R1 = Math.hypot(W, H) * .72;
+    const turn = seg(o, 0, .45);
+    const u = seg(o, .45, 1, ease.inOut);
+    const rr = [R0 + c * .25, R0 + c * 1.2, R0 + c * 2.15];
+    const start = [2.1, -1.6, 2.7], gap = .32, aim = -Math.PI / 2;
+    const ex = (R1 - R0) * u;
+    g.save(); g.beginPath(); g.rect(-9, -9, W + 18, H + 18);
+    g.arc(cx, cy, R0 + ex, 0, 7); g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#010103'; g.fill('evenodd'); g.restore();
+    rr.forEach((r, i) => {
+      const ang = aim + start[i] * (1 - turn);
+      const R = r + ex * (1 + .3 * i), a = (i === 1 ? .26 : .2) * (1 - u * .8);
+      k.stroke((p) => p.arc(cx, cy, R, ang + gap / 2, ang - gap / 2 + 6.2832),
+        i === 1 ? ACC : EDGE, a + .15 * ease.bell((o - .4) / .15), 1.6);
+    });
+    k.housing(.28 * (1 - u), .55);
+  },
+  sound(s) {
+    s.servo(0, 1, .03, 220);
+    [0, .12, .24].forEach((t, i) => s.latch(1 + t, .04 + .01 * i));
+    s.hiss(1.1, .9, .03);
+  },
+  haptic: [4, 60, 4, 60, 4, 60, 4, 700, 8, 100, 8, 100, 12],
+});
+</script>
+</body></html>

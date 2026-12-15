@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister door 07</title>
+<!-- Door 07 'Airlock'. Shared: stage.js, sfx.js, level.js. -->
+</head><body>
+<script type="module">
+import { play, mix, clamp, ease, seg, hue, LIT, DARK, EDGE, ACC, WARM }
+  from './stage.js';
+// Pressure seals ring the lock; they vent with a soft hiss, then four wedges slide out to the corners.
+play({ name: 'Airlock', dur: 2.2, behind: 'light',
+  door(k, g, o) {
+    const { W, H, cx, cy } = k, s = k.half(.55), c = k.cell;
+    const B = Math.hypot(W, H);
+    const vent = seg(o, 0, .35, ease.out);
+    const u = seg(o, .32, 1, ease.inOut);
+    const wedges = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    for (const [ux, uy] of wedges) {
+      const px = -uy, py = ux;          // perpendicular
+      const pts = [[cx, cy], [cx + (ux + px) * B, cy + (uy + py) * B],
+        [cx + (ux - px) * B, cy + (uy - py) * B]];
+      const d = u * B * .55;
+      k.leaf(pts, ux * d, uy * d, () => {
+        // seam lines along the diagonals, plus a quiet inset frame
+        k.outsideBoard(() => {
+          k.line(cx, cy, cx + (ux + px) * B, cy + (uy + py) * B, EDGE, .24,
+            1.2);
+          k.line(cx, cy, cx + (ux - px) * B, cy + (uy - py) * B, EDGE, .24,
+            1.2); }, .6);
+        k.housing(.3, .55);
+        for (const m of [1.05, 1.55]) {
+          const q = k.half(.55 + m);
+          k.stroke((p) => p.roundRect(cx - q, cy - q, 2 * q, 2 * q,
+            c * (.5 + m * .4)), m < 1.2 ? ACC : EDGE, (m < 1.2 ? .2 : .12)
+            * (1 - vent * .6) + .25 * ease.bell(vent) * (m < 1.2 ? 1 : 0),
+            m < 1.2 ? 2.2 : 1);
+        }
+      });
+    }
+  },
+  sound(s) { s.hiss(0, .9, .06); s.servo(.7, 1.4, .03, 130);
+    s.thump(2.1, .12); },
+  haptic: [20, 600, 8, 1000, 12],
+});
+</script>
+</body></html>

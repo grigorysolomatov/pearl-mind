@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister: door versions</title>
+<style>
+  body { margin: 0; background: #000; color: #ddd;
+    font: 14px/1.35 system-ui, sans-serif; padding: 12px; }
+  h1 { font-weight: 500; color: #fff; font-size: 19px; margin: 0 0 4px; }
+  p.lead { color: #999; margin: 0 0 12px; max-width: 62em; }
+  #bar { display: flex; gap: 10px; margin: 0 0 12px; }
+  #bar button { font: inherit; color: #ddd; background: #111;
+    border: 1px solid #333; border-radius: 8px; padding: 6px 12px;
+    cursor: pointer; }
+  main { display: grid; gap: 14px; grid-template-columns: repeat(5, 1fr);
+    max-width: 1400px; }
+  figure { margin: 0; min-width: 0; }
+  .stage { position: relative; width: 100%; aspect-ratio: 412 / 860;
+    background: #000; border-radius: 10px; overflow: hidden;
+    outline: 1px solid #222; }
+  .stage iframe { position: absolute; left: 0; top: 0; width: 412px;
+    height: 860px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .stage a { position: absolute; inset: 0; z-index: 2; }
+  .stage .coming { position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center; color: #555;
+    font-size: 15px; letter-spacing: .1em; }
+  figcaption { margin-top: 6px; color: #aaa; font-size: 13px; }
+  figcaption b { color: #ff0088; margin-right: 3px; }
+  figcaption .nm { color: #fff; }
+  @media (max-width: 1100px) { main { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 800px) { main { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) {
+    body { padding: 8px; } main { gap: 10px;
+      grid-template-columns: repeat(2, 1fr); }
+    figcaption .desc { display: none; }
+  }
+</style></head>
+<body>
+<h1>Ball Twister: door versions</h1>
+<p class="lead">Every level is a door: the board sits in it like a lock. Each phone
+shows the solved 'Two = Three' board in its door: idle, the lock rings
+click open, then the door opens, and it loops. Tap one to open it full
+screen with sound, haptics (phones) and a Replay button; tapping the
+screen opens the door at once or skips to the end. Answer by number.</p>
+<div id="bar"><button id="mute"></button></div>
+<main id="grid"></main>
+<p class="lead" style="margin-top:14px">Mockups only, nothing is wired
+into the game. Sounds are synthesized in the browser (no files). Font:
+Tilt Neon, SIL Open Font License (fonts/OFL.txt).</p>
+<script type="module">
+import { audio } from './sfx.js';
+const mb = document.getElementById('mute');
+const lab = () => { mb.textContent = audio.muted() ? 'Sound: off'
+  : 'Sound: on'; };
+lab(); mb.onclick = () => { audio.setMuted(!audio.muted()); lab(); };
+const grid = document.getElementById('grid');
+const pad = n => String(n).padStart(2, '0');
+let list = [];
+try { list = await (await fetch('doors.json', { cache: 'no-store' })).json(); }
+catch (e) { console.error('doors.json', e); }
+const byN = new Map(list.map(m => [m.n, m]));
+const tiles = [];
+for (let n = 1; n <= 20; n++) {
+  const m = byN.get(n), file = m ? m.file : `${pad(n)}.html`;
+  const fig = document.createElement('figure');
+  fig.innerHTML = `<div class="stage"><div class="coming">coming</div></div>
+    <figcaption><b>${n}</b> <span class="nm">${m ? m.name : 'coming'}</span>
+    <span class="desc">${m ? ' &ndash; ' + m.desc : ''}</span></figcaption>`;
+  grid.append(fig);
+  const st = fig.querySelector('.stage');
+  const t = { n, st, file, live: !!m, frame: null, vis: false };
+  tiles.push(t);
+  if (m) {
+    st.querySelector('.coming').textContent = '';
+    const a = document.createElement('a'); a.href = file;
+    a.setAttribute('aria-label', `Open door ${n}`); st.append(a);
+  }
+}
+// lazy: only tiles on screen run an iframe; leaving the view unloads it
+function fit(t) {
+  if (t.frame) t.frame.style.transform =
+    `scale(${t.st.clientWidth / 412})`;
+}
+function sync(t) {
+  if (!t.live) return;
+  if (t.vis && !t.frame) {
+    t.frame = document.createElement('iframe');
+    t.frame.src = t.file + '?tile=1';
+    t.frame.tabIndex = -1;
+    t.frame.setAttribute('aria-hidden', 'true');
+    t.st.prepend(t.frame); fit(t);
+  } else if (!t.vis && t.frame) { t.frame.remove(); t.frame = null; }
+}
+const io = new IntersectionObserver(es => es.forEach(e => {
+  const t = tiles.find(x => x.st === e.target);
+  if (t) { t.vis = e.isIntersecting; sync(t); }
+}), { rootMargin: '60px' });
+tiles.forEach(t => io.observe(t.st));
+addEventListener('resize', () => tiles.forEach(fit));
+window.galleryTiles = () => tiles.map(t => ({ n: t.n, live: t.live,
+  running: !!t.frame }));
+</script>
+</body></html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister door 09</title>
+<!-- Door 09 'Pocket panels'. Shared: stage.js, sfx.js, level.js. -->
+</head><body>
+<script type="module">
+import { play, mix, clamp, ease, seg, hue, LIT, DARK, EDGE, ACC, WARM }
+  from './stage.js';
+// Three layered panels telescope away to the right, one behind the other, into the wall pocket.
+play({ name: 'Pocket panels', dur: 2.1, behind: 'corridor',
+  door(k, g, o) {
+    const { W, H, cx, cy } = k, s = k.half(.55), c = k.cell;
+    // back to front: each panel's leading edge a little further left
+    for (let i = 2; i >= 0; i--) {
+      const x0 = c * .3 + i * c * .32;
+      const u = seg(o, .12 * (2 - i), .6 + .12 * (2 - i), ease.inOut);
+      const d = u * (W - x0 + 20);
+      k.leaf([[x0, -5], [W + 5, -5], [W + 5, H + 5], [x0, H + 5]], d, 0,
+        () => {
+          k.line(x0 + .5, -5, x0 + .5, H + 5, i ? EDGE : ACC,
+            i ? .16 : .28, 1.2);
+          if (i === 0) {
+            k.housing(.3, .55);
+            k.line(x0 + c * .3, cy - c * .8, x0 + c * .3, cy + c * .8, EDGE,
+              .22, 1.6);
+          }
+        });
+    }
+    if (o <= 0) return;
+  },
+  sound(s) { s.latch(0, .05); s.servo(.05, 1.9, .03, 140);
+    s.thump(.6, .1); s.thump(.85, .1); s.thump(1.1, .1); },
+  haptic: [10, 500, 8, 230, 8, 230, 8],
+});
+</script>
+</body></html>

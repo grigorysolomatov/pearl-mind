@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "file": "01.html",
+    "name": "Split slide",
+    "desc": "Two leaves part from a vertical seam through the lock and slide into the walls; the aligned neon grid waits behind."
+  },
+  {
+    "n": 2,
+    "file": "02.html",
+    "name": "Blast segments",
+    "desc": "Heavy horizontal segments on the lattice rows slide out sideways, alternating, from the lock outward."
+  },
+  {
+    "n": 3,
+    "file": "03.html",
+    "name": "Diagonal split",
+    "desc": "A slanted seam crosses the lock; the two halves glide apart across it, like a sci-fi bulkhead."
+  },
+  {
+    "n": 4,
+    "file": "04.html",
+    "name": "Iris",
+    "desc": "Eight blades meet around the lock like a camera aperture and turn open in one smooth spiral."
+  },
+  {
+    "n": 5,
+    "file": "05.html",
+    "name": "Vault roll",
+    "desc": "A round vault plate holds the lock; its radial bolts retract, then the plate rolls aside into the wall."
+  },
+  {
+    "n": 6,
+    "file": "06.html",
+    "name": "Louvres",
+    "desc": "The door is a stack of slats on the lattice rows; they tilt flat one after another, from the lock outward."
+  },
+  {
+    "n": 7,
+    "file": "07.html",
+    "name": "Airlock",
+    "desc": "Pressure seals ring the lock; they vent with a soft hiss, then four wedges slide out to the corners."
+  },
+  {
+    "n": 8,
+    "file": "08.html",
+    "name": "Ring door",
+    "desc": "Three concentric rings turn until their notches line up, then the rings widen and the door is open."
+  },
+  {
+    "n": 9,
+    "file": "09.html",
+    "name": "Pocket panels",
+    "desc": "Three layered panels telescope away to the right, one behind the other, into the wall pocket."
+  },
+  {
+    "n": 10,
+    "file": "10.html",
+    "name": "Hatch",
+    "desc": "A hatch with two latch dogs beside the lock: the dogs swing free, then the hatch lifts away on its top hinge."
+  }
+]

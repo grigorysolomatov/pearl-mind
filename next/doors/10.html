@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister door 10</title>
+<!-- Door 10 'Hatch'. Shared: stage.js, sfx.js, level.js. -->
+</head><body>
+<script type="module">
+import { play, mix, clamp, ease, seg, hue, LIT, DARK, EDGE, ACC, WARM }
+  from './stage.js';
+// A hatch with two latch dogs beside the lock: the dogs swing free, then the hatch lifts away on its top hinge.
+play({ name: 'Hatch', dur: 2.2, behind: 'light',
+  door(k, g, o) {
+    const { W, H, cx, cy } = k, s = k.half(.55), c = k.cell;
+    const dog = seg(o, 0, .3);
+    const u = seg(o, .3, 1, ease.inOut);
+    const sy = Math.cos(u * 1.5708);          // foreshortening about the hinge
+    g.save(); g.scale(1, sy);
+    g.beginPath(); g.rect(-5, -5, W + 10, H + 10);
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = '#010103';
+    g.fill(); g.restore();
+    if (sy < .004) return;
+    g.save(); g.scale(1, sy);
+    const m = c * .4;
+    k.stroke((p) => p.roundRect(m, m, W - 2 * m, H - 2 * m, 18), EDGE,
+      .16 + .2 * u, 1.2);
+    k.stroke((p) => p.roundRect(m * 2.4, m * 2.4, W - 4.8 * m, H - 4.8 * m,
+      14), EDGE, .08, 1);
+    k.housing(.3 * (1 - seg(o, .3, .6)), .55);
+    // latch dogs on the lock's sides (rows above and below)
+    for (const sd of [-1, 1]) {
+      const y = cy + sd * (s + c * 1.15), x = cx;
+      const ang = sd * dog * 1.5708, L = c * 1.2;
+      k.line(x - Math.cos(ang) * L, y - Math.sin(ang) * L,
+        x + Math.cos(ang) * L, y + Math.sin(ang) * L, ACC, .3, 2.4);
+      k.stroke((p) => p.arc(x, y, c * .16, 0, 7), EDGE, .3, 1.2);
+    }
+    g.restore();
+  },
+  sound(s) { s.latch(.05, .06); s.latch(.35, .06);
+    s.servo(.6, 1.5, .03, 110); s.hiss(.6, .9, .03); },
+  haptic: [10, 280, 10, 300, 25],
+});
+</script>
+</body></html>

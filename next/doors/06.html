@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister door 06</title>
+<!-- Door 06 'Louvres'. Shared: stage.js, sfx.js, level.js. -->
+</head><body>
+<script type="module">
+import { play, mix, clamp, ease, seg, hue, LIT, DARK, EDGE, ACC, WARM }
+  from './stage.js';
+// The door is a stack of slats on the lattice rows; they tilt flat one after another, from the lock outward.
+play({ name: 'Louvres', dur: 1.9, behind: 'grid',
+  door(k, g, o) {
+    const { W, H, cx, cy } = k, s = k.half(.55), c = k.cell;
+    k.fill((p) => p.roundRect(cx - s, cy - s, 2 * s, 2 * s, c * .45));
+    const n = Math.ceil(H / c) + 2;
+    for (let j = -n; j <= n; j++) {
+      const y = cy + j * c;               // slat centre = lattice row
+      if (y < -c || y > H + c) continue;
+      const far = Math.max(0, Math.abs(j) - 3.5);
+      const u = seg(o, .04 + .07 * far, .45 + .07 * far, ease.inOut);
+      const h = c * (1 - u) / 2;
+      const inside = Math.abs(j) <= 3;
+      const spans = inside ? [[-5, cx - s - 2], [cx + s + 2, W + 5]]
+        : [[-5, W + 5]];
+      for (const [x0, x1] of spans) {
+        if (h > .2) k.fill((p) => p.rect(x0, y - h, x1 - x0, 2 * h));
+        const a = .17 * (1 - u) + .1 * ease.bell(u);
+        k.line(x0, y - h, x1, y - h, EDGE, a, 1);
+      }
+    }
+    k.housing(.3 * (1 - seg(o, .2, .6)), .55);
+  },
+  sound(s) { for (let i = 0; i < 7; i++) s.tone(1500 - 90 * i, .06 + .14 * i,
+    .04, .035, 'triangle', .1); s.hiss(.05, 1, .025); },
+  haptic: [5, 120, 5, 120, 5, 120, 5, 120, 5],
+});
+</script>
+</body></html>

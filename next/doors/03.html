@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister door 03</title>
+<!-- Door 03 'Diagonal split'. Shared: stage.js, sfx.js, level.js. -->
+</head><body>
+<script type="module">
+import { play, mix, clamp, ease, seg, hue, LIT, DARK, EDGE, ACC, WARM }
+  from './stage.js';
+// A slanted seam crosses the lock; the two halves glide apart across it, like a sci-fi bulkhead.
+play({ name: 'Diagonal split', dur: 1.8, behind: 'corridor',
+  door(k, g, o) {
+    const { W, H, cx, cy } = k, s = k.half(.55), c = k.cell;
+    const a = -1.05, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+    const B = Math.hypot(W, H) * 1.2;
+    const half = (sg) => [[cx - dx * B, cy - dy * B], [cx + dx * B, cy + dy * B],
+      [cx + dx * B + sg * nx * B, cy + dy * B + sg * ny * B],
+      [cx - dx * B + sg * nx * B, cy - dy * B + sg * ny * B]];
+    const crack = 2.5 * seg(o, 0, .12, ease.out);
+    const d = crack + B * .62 * seg(o, .15, 1);
+    const seal = .3 + .3 * ease.bell(o / .3);
+    for (const sg of [-1, 1]) {
+      k.leaf(half(sg), sg * nx * d, sg * ny * d, () => {
+        k.housing(.3, .55);
+        k.outsideBoard(() => k.line(cx - dx * B, cy - dy * B, cx + dx * B,
+          cy + dy * B, EDGE, seal, 1.3), .6);
+        // a parallel trim line on each leaf
+        const off = sg * c * .9;
+        k.outsideBoard(() => k.line(cx - dx * B + nx * off, cy - dy * B
+          + ny * off, cx + dx * B + nx * off, cy + dy * B + ny * off, EDGE,
+          .1, 1), .6);
+      });
+    }
+  },
+  sound(s) { s.hiss(0, .55, .04); s.servo(.22, 1.3, .03, 170);
+    s.latch(1.7, .05); },
+  haptic: [8, 1600, 14],
+});
+</script>
+</body></html>
