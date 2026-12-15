@@ -20,8 +20,8 @@
 // Any tap skips to the end (the board then shows the same picture).
 // Test hooks: window.cel = { time, total, running, skip, hold(t) }.
 
-import { disc } from './visuals.js?v=neon11';
-import { celebrationAudio, PENTA } from './sfx.js?v=neon11';
+import { disc } from './visuals.js?v=neon12';
+import { celebrationAudio, PENTA } from './sfx.js?v=neon12';
 
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 const ease = {
@@ -37,7 +37,13 @@ const seg = (u, a, b, f = ease.inOut) => f((u - a) / (b - a));
 const TRACE = { t0: .1, step: .085, hold: .2 };
 const LOCK = { dur: .42 };
 const DOOR = { dur: 1.7, gap: .12 };
-const DOOR_IN = .45;        // the door fades in under the trace
+const DOOR_IN = .45;        // the door brightens under the trace
+// DOOR_AT_START (12-15): the closed door is already there while the
+// level is played (mountDoor(), drawn still at REST brightness behind
+// the board); the show starts from that same door and brightens it to
+// full. Restore the old 'door appears on solve' by REST = 0 and not
+// mounting the door in game.js.
+const REST = .5;
 
 // Menu neons (base.css: pink title tube, cyan words, amber Settings).
 const PINK = [1, .31, .85], CYAN = [.18, .9, 1], AMBER = [1, .74, .24],
@@ -102,11 +108,14 @@ function tube(g, path, col, a = 1, w = 3) {
 function layout() {
   const k = S.k, cv = S.cv;
   k.dpr = Math.min(devicePixelRatio || 1, 2);
-  k.W = innerWidth; k.H = innerHeight;
+  k.W = cv.clientWidth || innerWidth; k.H = cv.clientHeight || innerHeight;
   cv.width = Math.round(k.W * k.dpr); cv.height = Math.round(k.H * k.dpr);
+  // canvas-local coordinates: the still door rides inside the level
+  // section (moved by its passage), the show's canvas is the viewport
+  const o = cv.getBoundingClientRect(); S.ox = o.x; S.oy = o.y;
   const p = S.geo();
-  k.cell = p.cell; k.bx = p.x; k.by = p.y;
-  k.cx = p.x + 3 * p.cell; k.cy = p.y + 3 * p.cell; k.size = 7 * p.cell;
+  k.cell = p.cell; k.bx = p.x - o.x; k.by = p.y - o.y;
+  k.cx = k.bx + 3 * p.cell; k.cy = k.by + 3 * p.cell; k.size = 7 * p.cell;
   k.balls = []; k.pic = [];
   for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
     const b = { r, c, i: r * 7 + c, lit: S.lit.has(r * 7 + c),
@@ -185,7 +194,7 @@ function buildLayers() {
         height: b - t });
     }
     for (const r of rs) {
-      const tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+      const tx = r.left + r.width / 2 - S.ox, ty = r.top + r.height / 2 - S.oy;
       const rx = Math.max(r.width * .75, W * .36), ry = r.height * .85;
       x.save(); x.translate(tx, ty); x.scale(1, ry / rx);
       const gr = x.createRadialGradient(0, 0, 0, 0, 0, rx);
@@ -306,7 +315,7 @@ function door(T) {
   const o = clamp((T - TM.d0) / DOOR.dur);
   const vent = seg(o, 0, .35, ease.out);
   const u = seg(o, .32, 1, ease.inOut);
-  const fadeIn = ease.out(T / DOOR_IN);
+  const fadeIn = S.still ? REST : REST + (1 - REST) * ease.out(T / DOOR_IN);
   const B = Math.hypot(W, H), dd = u * B * .55;
   const pulse = ease.bell(vent);
   for (const wd of S.wedges) {
@@ -375,7 +384,7 @@ function draw(T) {
   // board backing: the lock's own floor stays black under the balls
   const s = half(.55) - 1;
   if (T < TM.end) {
-    g.fillStyle = '#000'; g.globalAlpha = clamp(T / DOOR_IN);
+    g.fillStyle = '#000'; g.globalAlpha = 1;
     g.beginPath();
     const o = clamp((T - TM.d0) / DOOR.dur), sh = 1 - seg(o, .32, .6);
     if (sh > 0) { g.roundRect(k.cx - s, k.cy - s, 2 * s, 2 * s, cell * .45);
@@ -428,6 +437,52 @@ function onDown(e) {
   if (!S) return;
   if (e.target.closest?.('.back')) return;      // Back leaves as usual
   skip();
+}
+
+// The closed door during play: one still frame of the show's door at
+// REST brightness on a canvas inside the level section (first child,
+// behind the text), so it fades and slides with the level's passage.
+// No balls: the board canvas draws them on top of the door's black
+// lock floor. paint() redraws after a resize.
+export function mountDoor({ section, geo, header, palette }) {
+  const cv = document.createElement('canvas');
+  cv.className = 'door-still'; cv.setAttribute('aria-hidden', 'true');
+  section.prepend(cv);
+  const g = cv.getContext('2d', { alpha: false });
+  const st = { cv, g, geo, header, palette, k: {}, still: true,
+    lit: new Set(), TM: { d0: Infinity, end: Infinity } };
+  let lx = NaN, ly = NaN, lc = NaN;
+  function paint() {
+    if (!g || !cv.isConnected || !cv.clientWidth) return;
+    const prev = S; S = st;
+    lx = ly = lc = NaN;
+    try {
+      layout();
+      const k = st.k;
+      g.setTransform(k.dpr, 0, 0, k.dpr, 0, 0);
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      g.fillStyle = '#000'; g.fillRect(0, 0, k.W, k.H);
+      door(0); blit(st.shade);
+      // where the board sat relative to this canvas (follow() compares)
+      lx = k.bx; ly = k.by; lc = k.cell;
+      const s = half(.55) - 1;
+      g.fillStyle = '#000'; g.beginPath();
+      g.roundRect(k.cx - s, k.cy - s, 2 * s, 2 * s, k.cell * .45); g.fill();
+    } finally { st.wedges = null; st.shade = null; S = prev; }
+  }
+  return { canvas: cv, paint,
+    // board position inside the door canvas; layout shifts (the move
+    // counter, actions appearing) move the board without a resize
+    // (the passage animates each child of the section, so the board and
+    // this canvas can be at different offsets for a frame)
+    follow() {
+      if (cv.style.visibility === 'hidden' || !cv.clientWidth) return;
+      const p = geo(), b = cv.getBoundingClientRect();
+      if (Math.abs(p.x - b.x - lx) < .5 && Math.abs(p.y - b.y - ly) < .5
+        && Math.abs(p.cell - lc) < .01) return;
+      paint();
+    },
+    show(on) { cv.style.visibility = on ? '' : 'hidden'; } };
 }
 
 export function startCelebration({ geo, header, level, palette,

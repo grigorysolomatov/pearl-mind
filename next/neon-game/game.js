@@ -1,14 +1,15 @@
 // Neon presentation of the existing 7x7 twist rules.
-import * as E from './engine.js?v=neon11';
-import { decodeTurn } from './vendor/board.js?v=neon11';
-import { el, pair, action, back, paintBall } from './visuals.js?v=neon11';
-import { sfx, settings } from './sfx.js?v=neon11';
+import * as E from './engine.js?v=neon12';
+import { decodeTurn } from './vendor/board.js?v=neon12';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon12';
+import { sfx, settings } from './sfx.js?v=neon12';
 // CELEBRATION (12-15): celebrations3/04 'Slow trace, airlock' replaces
 // the picture-burst fireworks (fireworks.js, kept; restore by
 // importing startFireworks again).
-import { startCelebration, stopCelebration } from './celebrate.js?v=neon11';
+import { startCelebration, stopCelebration, mountDoor }
+  from './celebrate.js?v=neon12';
 
-import { paletteFor } from './palette.js?v=neon11';
+import { paletteFor } from './palette.js?v=neon12';
 
 const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;
 const ease = u => u < .5 ? 4*u*u*u : 1 - (-2*u+2)**3/2;
@@ -43,10 +44,14 @@ export function buildLevel(level, list, index) {
   wrap.append(cv, wheel);
   section.append(header, wrap, tip, actions);
   const g = cv.getContext('2d');
+  // DOOR_AT_START (12-15): the locked door stands round the board from
+  // the moment the level opens; solving opens it (celebrate.js).
+  const door = mountDoor({ section, geo: () => globalGeometry(), header,
+    palette });
   let geometry = { cell: 0, x: 0, y: 0 }, pivot = null;
   let anim = null, drag = null, raf = 0, started = 0, solveAt = 0;
   let guideIndex = 0, guided = list === 'learn', disposed = false;
-  let watching = false, watchTimer = 0;
+  let watching = false, watchTimer = 0; let shadeKey = '';
   const game = { run, list, index, section, level,
     elapsed: () => started ? ((solveAt || performance.now()) - started) / 1000 : 0,
     state: () => ({ level: true, id: level.id, list,
@@ -76,6 +81,9 @@ export function buildLevel(level, list, index) {
     submit.hidden = !done || watching;
     restart.hidden = !run.moves.length || watching;
     watch.hidden = !settings.get('god') || watching;
+    // the door's text shade follows the actions shown under the board
+    const shown = [undo, submit, watch, restart].map(n => n.hidden).join();
+    if (shown !== shadeKey) { shadeKey = shown; door.paint(); }
     section.classList.toggle('solved', done);
     if (done) {
       if (!solveAt) {
@@ -88,11 +96,12 @@ export function buildLevel(level, list, index) {
             haptics: settings.get('haptics'),
             onEnd: () => showBoard(true) })) showBoard(false);
         }
+        door.show(false);       // solved: the door is open (or opening)
       }
       pivot = null; // WHEEL_CLOSE_SOLVE: shrink into the solved picture.
       tip.textContent = 'Picture complete';
     } else {
-      if (solveAt) { stopCelebration(); showBoard(true); }
+      if (solveAt) { stopCelebration(); showBoard(true); door.show(true); }
       solveAt = 0;
       const step = guided && level.solution[guideIndex];
       tip.textContent = watching ? 'Watching · tap Back to leave'
@@ -236,6 +245,7 @@ export function buildLevel(level, list, index) {
       if (u === 1) { anim = null; update(); }
     }
     const { cell,x,y } = geometry;
+    door.follow();   // repaint the still door if the board moved in it
     g.clearRect(0,0,cv.clientWidth,cv.clientHeight);
     const board = anim ? anim.before : run.board;
     for (let r=0;r<7;r++) for (let c=0;c<7;c++) {
@@ -269,6 +279,7 @@ export function buildLevel(level, list, index) {
     geometry={ cell:size/7.8, x:size/2-3*size/7.8,
       y:size/2-3*size/7.8 };
     if (pivot) select(pivot.r,pivot.c);
+    door.paint();
   });
   resize.observe(wrap); update(); raf=requestAnimationFrame(draw);
   return section;

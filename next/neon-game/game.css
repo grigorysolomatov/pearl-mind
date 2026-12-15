@@ -99,3 +99,8 @@ html[data-screen="level"] #bg, html[data-screen="result"] #bg { opacity:0; }
 /* Unlock celebration (celebrate.js): full screen behind the level text. */
 #celebration { position:fixed;inset:0;width:100%;height:100%;
   display:block;pointer-events:none; }
+/* The locked door behind a level (celebrate.js mountDoor): behind the
+   text, taller than the screen so the passage's slide shows no edge. */
+.door-still { position:absolute;left:0;right:0;top:-120px;bottom:-120px;
+  width:100%;height:calc(100% + 240px);display:block;z-index:-1;
+  pointer-events:none; }
