@@ -1,6 +1,6 @@
 // Presentation-free adapter around the existing game's board operation.
 import { twist, sameBoard, encodeTurn, decodeTurn, applyTurn,
-  inverseTurn, pushTurn } from './vendor/board.js?v=neon5';
+  inverseTurn, pushTurn } from './vendor/board.js?v=neon6';
 
 export function picture(points) {
   const b = new Uint8Array(49);

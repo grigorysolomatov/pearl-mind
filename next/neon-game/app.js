@@ -1,8 +1,8 @@
-import { createRouter, anim, easeOut, easeIn } from './router.js?v=neon5';
-import { warm, LISTS, openLevels } from './tree.js?v=neon5';
-import { record, medalFor } from './scores.js?v=neon5';
-import { stepsOf } from './engine.js?v=neon5';
-import { settings } from './sfx.js?v=neon5';
+import { createRouter, anim, easeOut, easeIn } from './router.js?v=neon6';
+import { warm, LISTS, openLevels } from './tree.js?v=neon6';
+import { record, medalFor } from './scores.js?v=neon6';
+import { stepsOf } from './engine.js?v=neon6';
+import { settings } from './sfx.js?v=neon6';
 
 // Vertical passage: content shares one motion; backdrop and Back stay put.
 const content = s => [...s.children].filter(
@@ -21,19 +21,19 @@ async function transition({from, to, dir, reduced}) {
   const distance = reduced ? 0 : Math.min(96, innerHeight * 0.12);
   const out = content(from).map(n => anim(n,
     [pose(0, 1), pose(-dir * distance, 0)],
-    {duration: reduced ? 80 : 130, easing: easeIn}));
+    {duration: reduced ? 80 : 190, easing: 'cubic-bezier(.4,0,.8,.4)'}));
   const inn = content(to).map(n => anim(n,
     [pose(dir * distance, 0), pose(0, 1)],
-    {duration: reduced ? 100 : 160, delay: reduced ? 50 : 110,
+    {duration: reduced ? 100 : 250, delay: reduced ? 50 : 170,
       easing: easeOut}));
   const oldBack = from.querySelector('.back, .setbtn');
   const newBack = to.querySelector('.back, .setbtn');
   if (oldBack?.matches('.back') && newBack?.matches('.back')) {
     oldBack.style.visibility = 'hidden';
   } else {
-    out.push(anim(oldBack, [{opacity:1}, {opacity:0}], {duration:100}));
+    out.push(anim(oldBack, [{opacity:1}, {opacity:0}], {duration:140}));
     inn.push(anim(newBack, [{opacity:0}, {opacity:1}],
-      {duration:140, delay:120}));
+      {duration:180, delay:200}));
   }
   await Promise.all([...out, ...inn]);
 }

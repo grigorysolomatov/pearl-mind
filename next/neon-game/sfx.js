@@ -4,7 +4,7 @@
 // screen changes. One master volume (VOL); mute and haptics persist in
 // localStorage. The AudioContext starts on the first user gesture.
 //
-//   import { sfx, settings } from './sfx.js?v=neon5';
+//   import { sfx, settings } from './sfx.js?v=neon6';
 //   sfx.tap() sfx.confirm() sfx.back() sfx.toggle(on) sfx.whoosh(dir)
 //   sfx.deny() sfx.haptic()
 //   settings.get('sound'|'haptics'|'motion'|'god')  settings.set(k, v)
