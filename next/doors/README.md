@@ -84,3 +84,23 @@ focus; nothing over the header. Calm motion, in-out easing.
 - `window.door = { replay(), skip(), close(), time(), running(), errs }`.
 - Verified for 01-10: frames at idle and 0.5 / 1.2 / 2 s into the
   opening at 393x851 in headless chromium, zero console errors.
+
+## Second set (11-20)
+
+`11.html` through `20.html` import `second-set.js`, which supplies ten
+independent mechanisms without changing the stage or the playable game.
+The openings take 1.75-1.9 s after the shared 1.05 s lock acknowledgement.
+All board balls stay stationary during the door opening.
+
+Verified in Chromium: frozen idle and 0.5/1.2/2 s opening frames at
+393x851; actual CDP pointer start, skip and Replay events; sound-enabled
+scheduling; layouts at 393x851, 360x640 and 1280x800; all twenty gallery
+entries present. Canvas draw instrumentation checks the settled disc
+centres against the board lattice, with a 0.5 CSS-pixel tolerance.
+Sound timbre, physical-phone haptics and real-phone performance still
+need a human check. No OS reduced-motion gate is introduced.
+
+Seam strokes must use `outsideBoard` even inside a clipped door leaf:
+leaf clipping alone does not prevent a seam crossing the lock's balls.
+A screenshot test must assert `window.door` exists before accepting an
+empty error list; an unavailable local server otherwise looks successful.

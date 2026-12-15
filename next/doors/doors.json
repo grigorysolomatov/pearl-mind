@@ -58,5 +58,65 @@
     "file": "10.html",
     "name": "Hatch",
     "desc": "A hatch with two latch dogs beside the lock: the dogs swing free, then the hatch lifts away on its top hinge."
+  },
+  {
+    "n": 11,
+    "file": "11.html",
+    "name": "Counterweight",
+    "desc": "A broad panel rises while two slim counterweights sink into the jambs."
+  },
+  {
+    "n": 12,
+    "file": "12.html",
+    "name": "Concertina",
+    "desc": "Paired leaves fold flat into opposite sides, revealing a soft cool light."
+  },
+  {
+    "n": 13,
+    "file": "13.html",
+    "name": "Zip seal",
+    "desc": "A fine central seal unzips downward; short paired panels slip sideways."
+  },
+  {
+    "n": 14,
+    "file": "14.html",
+    "name": "Threshold",
+    "desc": "Four quiet corners widen from the lock into an open corridor."
+  },
+  {
+    "n": 15,
+    "file": "15.html",
+    "name": "Diamond gate",
+    "desc": "A double diamond seal opens outward, leaving a soft-lit passage."
+  },
+  {
+    "n": 16,
+    "file": "16.html",
+    "name": "Drop lock",
+    "desc": "Twin catches release, then the whole door descends into the floor."
+  },
+  {
+    "n": 17,
+    "file": "17.html",
+    "name": "Cross seal",
+    "desc": "Safety bars withdraw sideways before the door parts upward and downward."
+  },
+  {
+    "n": 18,
+    "file": "18.html",
+    "name": "Nested lift",
+    "desc": "Three outlined shells rise in overlapping stages, like a telescoping hatch."
+  },
+  {
+    "n": 19,
+    "file": "19.html",
+    "name": "Folded corners",
+    "desc": "Four triangular leaves fold back to the edges around the stationary lock."
+  },
+  {
+    "n": 20,
+    "file": "20.html",
+    "name": "Alternating fins",
+    "desc": "Six tall fins glide alternately up and down, centre first."
   }
 ]
