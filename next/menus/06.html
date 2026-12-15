@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister menu 06: Vignette card</title>
+<!-- Start menu mockup 06 'Vignette card'. Background: bg.js (shared). -->
+<style>
+@font-face { font-family: 'Lexend'; src: url('fonts/lexend-600.woff2') format('woff2'); font-weight: 600; font-display: block; }
+@font-face { font-family: 'Lexend'; src: url('fonts/lexend-300.woff2') format('woff2'); font-weight: 300; font-display: block; }
+  html { background: #000; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { color: #fff; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0;
+    padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #setbtn, small { text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+  ul { list-style: none; margin: 0; padding: 0; }
+
+  #veil { position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,.95) 0,
+      rgba(0,0,0,.93) 38%, rgba(0,0,0,.7) 56%, rgba(0,0,0,.25) 74%,
+      rgba(0,0,0,0) 90%); }
+  body { font-family: 'Lexend', sans-serif; height: 100%; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; }
+  h1 { position: relative; margin: 0; font-weight: 600; text-align: center;
+    font-size: clamp(40px, 11.5vw, 62px); line-height: 1; letter-spacing: -.01em; }
+  hr { position: relative; width: 44px; border: 0; height: 2px;
+    margin: 30px 0 28px; background: linear-gradient(90deg, #ff3fd4, #34e0ff); }
+  #menu { position: relative; text-align: center; }
+  #menu button { display: block; margin: 0 auto; padding: 11px 20px;
+    font-weight: 300; font-size: 21px; letter-spacing: .36em;
+    text-indent: .36em; text-transform: uppercase; }
+  #setbtn { position: fixed; bottom: 4.5vh; left: 50%;
+    transform: translateX(-50%); font-weight: 300; font-size: 13px;
+    letter-spacing: .3em; text-transform: uppercase;
+    color: rgba(255,255,255,.55); }
+</style></head>
+<body>
+<div id="veil"></div>
+<h1>Ball<br>Twister</h1>
+<hr>
+<ul id="menu">
+  <li><button>Learn</button></li>
+  <li><button>Play</button></li>
+  <li><button>Daily</button></li>
+</ul>
+<button id="setbtn">Settings</button>
+<script type="module" src="bg.js"></script>
+</body></html>

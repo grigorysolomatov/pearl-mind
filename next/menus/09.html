@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister menu 09: Editorial</title>
+<!-- Start menu mockup 09 'Editorial'. Background: bg.js (shared). -->
+<style>
+@font-face { font-family: 'Cormorant Garamond'; src: url('fonts/cormorant-garamond-400.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Cormorant Garamond'; src: url('fonts/cormorant-garamond-500.woff2') format('woff2'); font-weight: 500; font-display: block; }
+  html { background: #000; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { color: #fff; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0;
+    padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #setbtn, small { text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+  ul { list-style: none; margin: 0; padding: 0; }
+
+  #fade { position: fixed; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.1) 28%,
+      rgba(0,0,0,.86) 50%, #000 62%); }
+  body { font-family: 'Cormorant Garamond', serif; height: 100%; }
+  main { position: fixed; left: 30px; right: 30px; bottom: 8vh; }
+  h1 { margin: 0; font-weight: 500; font-size: clamp(76px, 22vw, 120px);
+    line-height: .84; letter-spacing: -.02em; }
+  h1 i { font-weight: 400; }
+  hr { border: 0; height: 1px; background: rgba(255,255,255,.45);
+    margin: 26px 0 8px; }
+  #menu { display: flex; justify-content: space-between; }
+  #menu button { padding: 10px 0; font-size: 30px; font-style: italic; }
+  #setbtn { display: block; margin-top: 14px; font-size: 17px;
+    letter-spacing: .25em; text-transform: uppercase;
+    color: rgba(255,255,255,.55); }
+</style></head>
+<body>
+<div id="fade"></div>
+<main>
+  <h1>Ball<br><i>Twister</i></h1>
+  <hr>
+  <ul id="menu">
+    <li><button>Learn</button></li>
+    <li><button>Play</button></li>
+    <li><button>Daily</button></li>
+  </ul>
+  <button id="setbtn">Settings</button>
+</main>
+<script type="module" src="bg.js"></script>
+</body></html>

@@ -1,0 +1,22 @@
+[
+  { "n": 1, "file": "01.html", "name": "Neon tube",
+    "desc": "Tilt Neon title glowing like a pink glass tube; cyan neon words; background dimmed to half." },
+  { "n": 2, "file": "02.html", "name": "Big and round",
+    "desc": "Huge stacked rounded title (Fredoka) in plain white over a soft dark centre; big friendly words." },
+  { "n": 3, "file": "03.html", "name": "Frosted glass",
+    "desc": "A dark frosted glass panel blurs the balls behind it; title and three rows with hairlines (Outfit)." },
+  { "n": 4, "file": "04.html", "name": "Quiet list",
+    "desc": "Text only, bottom left: small title, three large light words; the left side fades to black, the right stays bright (Jost)." },
+  { "n": 5, "file": "05.html", "name": "Pills",
+    "desc": "Rounded title over three outlined pill buttons, Learn filled white as the first step (Quicksand)." },
+  { "n": 6, "file": "06.html", "name": "Vignette card",
+    "desc": "One smooth dark vignette opens a calm centre; bold title, small widely spaced capitals (Lexend)." },
+  { "n": 7, "file": "07.html", "name": "Deco sign",
+    "desc": "Art-Deco neon sign: Monoton title in a double-line frame, spaced Poiret One capitals with small dots." },
+  { "n": 8, "file": "08.html", "name": "Terminal",
+    "desc": "Mono type on a black band with thin mint rules; Learn marked with a static prompt, nothing blinks (Space Mono)." },
+  { "n": 9, "file": "09.html", "name": "Editorial",
+    "desc": "Large serif title at the bottom like a magazine cover; the balls stay bright above, fading to black below (Cormorant)." },
+  { "n": 10, "file": "10.html", "name": "Title of balls",
+    "desc": "The title is spelled in round neon dots that share the background's slowly turning rainbow; spaced capitals (Josefin Sans)." }
+]

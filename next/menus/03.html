@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister menu 03: Frosted glass</title>
+<!-- Start menu mockup 03 'Frosted glass'. Background: bg.js (shared). -->
+<style>
+@font-face { font-family: 'Outfit'; src: url('fonts/outfit-300.woff2') format('woff2'); font-weight: 300; font-display: block; }
+@font-face { font-family: 'Outfit'; src: url('fonts/outfit-500.woff2') format('woff2'); font-weight: 500; font-display: block; }
+  html { background: #000; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { color: #fff; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0;
+    padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #setbtn, small { text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+  ul { list-style: none; margin: 0; padding: 0; }
+
+  body { font-family: 'Outfit', sans-serif; height: 100%; display: flex;
+    align-items: center; justify-content: center; }
+  #panel { width: min(78vw, 340px); padding: 38px 0 14px;
+    border-radius: 28px; background: rgba(8, 6, 14, .66);
+    -webkit-backdrop-filter: blur(18px) saturate(1.1);
+    backdrop-filter: blur(18px) saturate(1.1);
+    border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 20px 60px rgba(0,0,0,.6); text-align: center; }
+  h1 { margin: 0 0 30px; font-weight: 500; font-size: 44px;
+    line-height: 1.02; letter-spacing: .01em; }
+  #menu li { border-top: 1px solid rgba(255,255,255,.12); }
+  #menu button { display: block; width: 100%; padding: 19px 0;
+    font-weight: 300; font-size: 28px; letter-spacing: .04em; }
+  #setbtn { display: block; width: 100%; padding: 16px 0 6px;
+    border-top: 1px solid rgba(255,255,255,.12); font-weight: 300;
+    font-size: 15px; letter-spacing: .2em; text-transform: uppercase;
+    color: rgba(255,255,255,.55); }
+</style></head>
+<body>
+<div id="panel">
+  <h1>Ball<br>Twister</h1>
+  <ul id="menu">
+    <li><button>Learn</button></li>
+    <li><button>Play</button></li>
+    <li><button>Daily</button></li>
+  </ul>
+  <button id="setbtn">Settings</button>
+</div>
+<script type="module" src="bg.js"></script>
+</body></html>
