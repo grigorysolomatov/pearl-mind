@@ -1,11 +1,13 @@
 // Vertical-passage screen tree. Lists contain only playable picture pairs.
-import { LEARN, PLAY, DAILY } from './levels.js?v=neon7';
-import { settings } from './sfx.js?v=neon7';
-import { available, dailyIndex } from './engine.js?v=neon7';
-import { isSolved, bestOf, medalFor } from './scores.js?v=neon7';
-import { el, pair, back, action, thumb, medal } from './visuals.js?v=neon7';
-import { buildLevel, currentGame } from './game.js?v=neon7';
-import { buildResult } from './receipt.js?v=neon7';
+import { LEARN, PLAY, DAILY } from './levels.js?v=neon8';
+import { settings } from './sfx.js?v=neon8';
+import { available, dailyIndex } from './engine.js?v=neon8';
+import { isSolved, bestOf, medalFor } from './scores.js?v=neon8';
+import { el, pair, back, action, thumb, medal } from './visuals.js?v=neon8';
+import { buildLevel, currentGame } from './game.js?v=neon8';
+import { buildResult } from './receipt.js?v=neon8';
+
+import { paletteFor } from './palette.js?v=neon8';
 
 export const LISTS = { learn: LEARN, play: PLAY, daily: DAILY };
 export const PARENT = { learn:'main',play:'main',daily:'main',settings:'main',
@@ -33,7 +35,8 @@ function levelButton(list, level) {
 export function warm() {
   const jobs = Object.entries(LISTS).flatMap(([list,levels]) =>
     levels.map(l => () => { levelButton(list,l);
-      thumb(l.start,64); thumb(l.target,64); }));
+      const palette = paletteFor(l.id);
+      thumb(l.start,64,palette); thumb(l.target,64,palette); }));
   const tick = deadline => {
     do { jobs.shift()?.(); } while(jobs.length && deadline.timeRemaining()>4);
     if(jobs.length) requestIdleCallback(tick,{timeout:500});

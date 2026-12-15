@@ -227,7 +227,6 @@ let last = -1;
 function frame(now) {
   requestAnimationFrame(frame);
   if (!api.ok || document.hidden || !cv.isConnected) return;
-  if (document.documentElement.dataset.screen === 'level') return;
   if (document.documentElement.classList.contains('reduced') && last >= 0) return;
   const T = clock(now);
   if (FREEZE !== null && T === last && cv.width) return;

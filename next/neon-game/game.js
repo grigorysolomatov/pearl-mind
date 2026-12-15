@@ -1,10 +1,12 @@
 // Neon presentation of the existing 7x7 twist rules.
-import * as E from './engine.js?v=neon7';
-import { decodeTurn } from './vendor/board.js?v=neon7';
-import { el, pair, action, back, paintBall } from './visuals.js?v=neon7';
-import { sfx, settings } from './sfx.js?v=neon7';
-import { startFireworks, stopFireworks } from './fireworks.js?v=neon7';
-import { medalFor, MEDALS } from './scores.js?v=neon7';
+import * as E from './engine.js?v=neon8';
+import { decodeTurn } from './vendor/board.js?v=neon8';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon8';
+import { sfx, settings } from './sfx.js?v=neon8';
+import { startFireworks, stopFireworks } from './fireworks.js?v=neon8';
+import { medalFor, MEDALS } from './scores.js?v=neon8';
+
+import { paletteFor } from './palette.js?v=neon8';
 
 const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;
 const ease = u => u < .5 ? 4*u*u*u : 1 - (-2*u+2)**3/2;
@@ -13,6 +15,7 @@ export const currentGame = () => activeGame;
 
 export function buildLevel(level, list, index) {
   const run = E.createRun(level);
+  const palette = paletteFor(level.id);
   const section = el('section', 'screen game');
   section.dataset.screen = 'level';
   const header = el('header', 'game-head');
@@ -237,7 +240,7 @@ export function buildLevel(level, list, index) {
         bx=x+anim.c*cell+dx*Math.cos(a)-dy*Math.sin(a);
         by=y+anim.r*cell+dx*Math.sin(a)+dy*Math.cos(a);
       }
-      paintBall(g,bx,by,cell,!!board[r*7+c]);
+      paintBall(g,bx,by,cell,!!board[r*7+c],palette);
     }
     const step = guided && !pivot && level.solution[guideIndex];
     if (step && !anim && !E.solved(run)) {
@@ -249,7 +252,7 @@ export function buildLevel(level, list, index) {
       const glow=Math.sin(Math.PI*(now-solveAt)/1400);
       g.save(); g.globalAlpha=glow*.35;
       for (let r=0;r<7;r++) for(let c=0;c<7;c++) if(run.board[r*7+c]) {
-        paintBall(g,x+c*cell,y+r*cell,cell*(1+glow*.5),true);
+        paintBall(g,x+c*cell,y+r*cell,cell*(1+glow*.5),true,palette);
       }
       g.restore();
     }
