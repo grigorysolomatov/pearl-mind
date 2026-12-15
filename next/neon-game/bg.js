@@ -220,12 +220,12 @@ function render(T) {
   gl.viewport(0, 0, w, h);
   gl.useProgram(P.pr); gl.uniform2f(P.R, w, h); gl.uniform1f(P.T, T);
   gl.uniform1i(P.S, 0); gl.uniform4fv(P.U, u); gl.uniform1i(P.NU, n);
-  gl.uniform1f(P.CS, CSv); gl.uniform1f(P.SZ, size(performance.now()));
+  gl.uniform1f(P.CS, CSv); gl.uniform1f(P.SZ, 1); // levels fade (game.css)
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
-// Balls shrink to nothing when a level opens (play stays on black) and
-// grow back on the way out; ease-in-out cubic.
+// Level timer only: the canvas fades out in levels (game.css) and stops
+// rendering once hidden; it resumes when a menu returns.
 const PLAY = new Set(['level', 'result']);
 const SHRINK_MS = 650;
 let sz = { from: 1, to: 1, t0: 0 };

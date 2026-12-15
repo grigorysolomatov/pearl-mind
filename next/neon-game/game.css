@@ -2,8 +2,9 @@
 :root { --cyan:#dcfdff; --pink:#ffe6fb; --amber:#fff0c8; }
 [hidden] { display:none !important; }
 h1 { white-space:pre-line; }
-#bg { transition:opacity 260ms; }
-/* Levels play on black: the background balls shrink away (bg.js). */
+#bg { transition:opacity 420ms ease; }
+/* Levels play on black: the background fades out. */
+html[data-screen="level"] #bg, html[data-screen="result"] #bg { opacity:0; }
 .screen { height:100dvh; }
 .screen h2.title { font-size:clamp(42px,12vw,64px); }
 .lv { padding:10px 12px; background:#020106;
