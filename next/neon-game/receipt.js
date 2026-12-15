@@ -1,6 +1,6 @@
 // Calm receipt. Counts come from this device or the real score service.
-import { el, pair, medal, action, back } from './visuals.js?v=neon10';
-import { localCounts, submitSolve, medalFor } from './scores.js?v=neon10';
+import { el, pair, medal, action, back } from './visuals.js?v=neon11';
+import { localCounts, submitSolve, medalFor } from './scores.js?v=neon11';
 const submissions = new Map();
 export function buildResult(data) {
   const s=el('section','screen receipt'); s.dataset.screen='result';

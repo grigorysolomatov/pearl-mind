@@ -67,9 +67,10 @@ with sync_playwright() as pw:
     assert page.locator('.wheel').evaluate(
         "n=>new DOMMatrix(getComputedStyle(n).transform).a") == 0
     page.wait_for_timeout(800)
-    assert page.evaluate('window.fwStats?.waves') == 4
-    assert page.locator('#fireworks').count() == 1
+    assert page.evaluate('window.cel.running()')
+    assert page.locator('#celebration').count() == 1
     shot('celebration')
+    page.wait_for_function('!window.cel.running()', timeout=6000)
     tap('[data-action="submit"]')
     assert page.locator('section[data-screen="result"]').count() == 1
     assert not page.locator('.receipt').inner_text().find('\n0s ·') >= 0

@@ -1,12 +1,14 @@
 // Neon presentation of the existing 7x7 twist rules.
-import * as E from './engine.js?v=neon10';
-import { decodeTurn } from './vendor/board.js?v=neon10';
-import { el, pair, action, back, paintBall } from './visuals.js?v=neon10';
-import { sfx, settings } from './sfx.js?v=neon10';
-import { startFireworks, stopFireworks } from './fireworks.js?v=neon10';
-import { medalFor, MEDALS } from './scores.js?v=neon10';
+import * as E from './engine.js?v=neon11';
+import { decodeTurn } from './vendor/board.js?v=neon11';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon11';
+import { sfx, settings } from './sfx.js?v=neon11';
+// CELEBRATION (12-15): celebrations3/04 'Slow trace, airlock' replaces
+// the picture-burst fireworks (fireworks.js, kept; restore by
+// importing startFireworks again).
+import { startCelebration, stopCelebration } from './celebrate.js?v=neon11';
 
-import { paletteFor } from './palette.js?v=neon10';
+import { paletteFor } from './palette.js?v=neon11';
 
 const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;
 const ease = u => u < .5 ? 4*u*u*u : 1 - (-2*u+2)**3/2;
@@ -54,10 +56,13 @@ export function buildLevel(level, list, index) {
         duration: anim.duration, now: performance.now() },
       disposed, angle: anim?.angle || 0, geometry: globalGeometry() }),
     dispose() { disposed = true; cancelAnimationFrame(raf);
-      clearTimeout(watchTimer); resize.disconnect(); stopFireworks();
+      clearTimeout(watchTimer); resize.disconnect(); stopCelebration(); showBoard(true);
       if (activeGame === game) activeGame = null; },
   };
   activeGame?.dispose(); activeGame = game;
+  function showBoard(on) {
+    cv.style.visibility = wheel.style.visibility = on ? '' : 'hidden';
+  }
   function globalGeometry() {
     const b = cv.getBoundingClientRect();
     return { x: b.x + geometry.x, y: b.y + geometry.y,
@@ -76,18 +81,18 @@ export function buildLevel(level, list, index) {
       if (!solveAt) {
         solveAt = performance.now(); sfx.confirm();
         if (!watching && settings.get('motion')
-          && new URLSearchParams(location.search).get('fw') !== 'off') {
-          startFireworks({ geo: () => { const p = globalGeometry();
-            return { ox:p.x, oy:p.y, cell:p.cell }; },
-            pics: level.target.map(([r,c]) => [r+3,c+3]),
-            waves: MEDALS.indexOf(medalFor(run.moves.length,level.optimal))+1,
-            delay: .55 });
+          && new URLSearchParams(location.search).get('cel') !== 'off') {
+          // the overlay draws the board itself while it runs
+          if (startCelebration({ geo: globalGeometry, header, level,
+            palette, sound: settings.get('sound'),
+            haptics: settings.get('haptics'),
+            onEnd: () => showBoard(true) })) showBoard(false);
         }
       }
       pivot = null; // WHEEL_CLOSE_SOLVE: shrink into the solved picture.
       tip.textContent = 'Picture complete';
     } else {
-      if (solveAt) stopFireworks();
+      if (solveAt) { stopCelebration(); showBoard(true); }
       solveAt = 0;
       const step = guided && level.solution[guideIndex];
       tip.textContent = watching ? 'Watching · tap Back to leave'

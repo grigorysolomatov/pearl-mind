@@ -4,7 +4,7 @@
 // screen changes. One master volume (VOL); mute and haptics persist in
 // localStorage. The AudioContext starts on the first user gesture.
 //
-//   import { sfx, settings } from './sfx.js?v=neon10';
+//   import { sfx, settings } from './sfx.js?v=neon11';
 //   sfx.tap() sfx.confirm() sfx.back() sfx.toggle(on) sfx.whoosh(dir)
 //   sfx.deny() sfx.haptic()
 //   settings.get('sound'|'haptics'|'motion'|'god')  settings.set(k, v)
@@ -147,4 +147,57 @@ window.sfxLog = [];
 for (const k of Object.keys(sfx)) {
   const f = sfx[k];
   sfx[k] = (...a) => { window.sfxLog.push(k); return f(...a); };
+}
+// Celebration voice (celebrate.js): a schedule of notes on its own bus,
+// so tapping through fades it at once. null when sound is off. Times
+// are seconds from now. Same calls as design/celebrations3/sfx.js.
+export const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5,
+  1174.66, 1318.51, 1567.98, 1760, 2093];
+export function celebrationAudio() {
+  if (!ready()) return null;
+  const t0 = ac.currentTime + 0.03;
+  const bus = ac.createGain(); bus.gain.value = 0.9; bus.connect(master);
+  const send = ac.createGain(); send.connect(wet);
+  const s = {
+    tone(f, at, dur, g, type = 'sine', echo = 0.25, glide = 0) {
+      const o = ac.createOscillator(); o.type = type;
+      o.frequency.setValueAtTime(f, t0 + at);
+      if (glide) o.frequency.exponentialRampToValueAtTime(f * glide,
+        t0 + at + dur);
+      const e = ac.createGain();
+      e.gain.setValueAtTime(0, t0 + at);
+      e.gain.linearRampToValueAtTime(g, t0 + at + 0.006);
+      e.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+      o.connect(e); e.connect(bus);
+      if (echo) { const k = ac.createGain(); k.gain.value = echo;
+        e.connect(k); k.connect(send); }
+      o.start(t0 + at); o.stop(t0 + at + dur + 0.05);
+    },
+    glass(f, at, dur, g, echo = 0.3) {
+      s.tone(f, at, dur, g, 'sine', echo);
+      s.tone(f * 2.76, at, dur * 0.35, g * 0.12, 'sine', 0);
+    },
+    noise(at, dur, f0, f1, g, q = 1.2) {
+      const src = ac.createBufferSource(); src.buffer = noise;
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass';
+      bp.Q.value = q;
+      bp.frequency.setValueAtTime(f0, t0 + at);
+      bp.frequency.exponentialRampToValueAtTime(f1, t0 + at + dur);
+      const e = ac.createGain();
+      e.gain.setValueAtTime(0, t0 + at);
+      e.gain.linearRampToValueAtTime(g, t0 + at + dur * 0.3);
+      e.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+      src.connect(bp); bp.connect(e); e.connect(bus);
+      src.start(t0 + at, Math.random() * 0.4); src.stop(t0 + at + dur + 0.05);
+    },
+    thump(at, g = 0.5) { s.tone(110, at, 0.28, g, 'sine', 0, 0.55); },
+    stop() {
+      const n = ac.currentTime;
+      for (const x of [bus, send]) {
+        x.gain.setValueAtTime(x.gain.value, n);
+        x.gain.linearRampToValueAtTime(0, n + 0.12);
+      }
+    },
+  };
+  return s;
 }

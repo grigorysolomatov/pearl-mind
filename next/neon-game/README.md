@@ -13,8 +13,9 @@ replace the existing root or next game. No files in `design/nav/` were edited.
   Quick turns retain the existing 450 ms pace. Circular rigid-block motion.
 - Net-block move counting, free no-ops, manual cancellation, unlimited Undo,
   Restart, guided Learn, optional developer solution playback.
-- Solve glow and the existing escalating picture-burst celebration; Motion
-  off or `?fw=off` suppresses fireworks. No ambient in-level animation.
+- Solve glow, then the unlock celebration; Motion
+  off or `?cel=off` suppresses the unlock celebration (celebrate.js,
+  port of celebrations3/04: trace, ring lock, neon airlock; tap skips). No ambient in-level animation.
 - Submit, medal receipt, Retry, Next, Share, own-run histogram and real shared
   score-service integration. No fabricated player distributions. Local runs
   stay available when the score service is offline.

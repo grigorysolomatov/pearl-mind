@@ -96,3 +96,6 @@ html[data-screen="level"] #bg, html[data-screen="result"] #bg { opacity:0; }
 }
 .word.pressed, .word:active, .lv.pressed, .lv:active,
 .toggle.pressed, .toggle:active { transform:none; }
+/* Unlock celebration (celebrate.js): full screen behind the level text. */
+#celebration { position:fixed;inset:0;width:100%;height:100%;
+  display:block;pointer-events:none; }
