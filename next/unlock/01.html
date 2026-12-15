@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister unlock 1: Auto accept</title></head>
+<body><script type="module">
+// Auto accept: No key: the lock knows. Constellation trace, rings turn, balls shrink to points from the centre, four wedges part.
+import { play } from './stage.js';
+play({ key: null, seq: [['trace', {}], ['rings', {}], ['vanish', { order: 'center' }], ['door', {}]], door: { kind: 'wedges', dur: 1.5 } });
+</script></body></html>

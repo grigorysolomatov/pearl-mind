@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister unlock 7: Submit the code</title></head>
+<body><script type="module">
+// Submit the code: SUBMIT arms on the right picture; pressing it starts the trace, rings turn, balls shrink, the door swings open on its hinge.
+import { play } from './stage.js';
+play({ key: { label: 'SUBMIT', mode: 'arm', press: .7 }, seq: [['trace', { step: .065 }], ['rings', {}], ['vanish', { order: 'center' }], ['door', {}]], door: { kind: 'swing', dur: 1.5 } });
+</script></body></html>

@@ -1,0 +1,122 @@
+[
+ {
+  "n": 1,
+  "file": "01.html",
+  "name": "Auto accept",
+  "desc": "No key: the lock knows. Constellation trace, rings turn, balls shrink to points from the centre, four wedges part."
+ },
+ {
+  "n": 2,
+  "file": "02.html",
+  "name": "Lights up",
+  "desc": "No key: the lock lights up from the last pivot outward, balls float up and fade, the door splits left and right."
+ },
+ {
+  "n": 3,
+  "file": "03.html",
+  "name": "ENTER arms",
+  "desc": "An ENTER key under the board arms when the code is right; you press it, it reads ACCESS GRANTED, rings turn, iris opens."
+ },
+ {
+  "n": 4,
+  "file": "04.html",
+  "name": "Denied, then granted",
+  "desc": "SUBMIT is always pressable: a wrong try gets a soft pink 'no'; the right one traces, grants access, balls drop, shutters roll up."
+ },
+ {
+  "n": 5,
+  "file": "05.html",
+  "name": "Hold to open",
+  "desc": "Hold the key: it fills like a charge, the lock glows, rings turn, balls swirl into the centre, the round vault door turns and rolls away."
+ },
+ {
+  "n": 6,
+  "file": "06.html",
+  "name": "Typed in the lock",
+  "desc": "No key: trace, the dark balls go first, then the picture, then ACCESS GRANTED types out in the empty lock, the door lifts."
+ },
+ {
+  "n": 7,
+  "file": "07.html",
+  "name": "Submit the code",
+  "desc": "SUBMIT arms on the right picture; pressing it starts the trace, rings turn, balls shrink, the door swings open on its hinge."
+ },
+ {
+  "n": 8,
+  "file": "08.html",
+  "name": "Quiet glow",
+  "desc": "The calmest: lock glows, balls spiral out of existence from the centre, wedges part while the view drifts in through the door."
+ },
+ {
+  "n": 9,
+  "file": "09.html",
+  "name": "Vault OPEN",
+  "desc": "OPEN key arms; press, rings spin, ACCESS GRANTED above the lock, balls swirl in, the vault wheel turns a quarter and rolls aside."
+ },
+ {
+  "n": 10,
+  "file": "10.html",
+  "name": "Granted readout",
+  "desc": "No key: trace, glow, ACCESS GRANTED types above the board, balls go column by column, doors split while the view moves in."
+ },
+ {
+  "n": 11,
+  "file": null,
+  "name": "coming",
+  "desc": "by Astra (second card)"
+ },
+ {
+  "n": 12,
+  "file": null,
+  "name": "coming",
+  "desc": "by Astra (second card)"
+ },
+ {
+  "n": 13,
+  "file": null,
+  "name": "coming",
+  "desc": "by Astra (second card)"
+ },
+ {
+  "n": 14,
+  "file": null,
+  "name": "coming",
+  "desc": "by Astra (second card)"
+ },
+ {
+  "n": 15,
+  "file": null,
+  "name": "coming",
+  "desc": "by Astra (second card)"
+ },
+ {
+  "n": 16,
+  "file": null,
+  "name": "coming",
+  "desc": "by Astra (second card)"
+ },
+ {
+  "n": 17,
+  "file": null,
+  "name": "coming",
+  "desc": "by Astra (second card)"
+ },
+ {
+  "n": 18,
+  "file": null,
+  "name": "coming",
+  "desc": "by Astra (second card)"
+ },
+ {
+  "n": 19,
+  "file": null,
+  "name": "coming",
+  "desc": "by Astra (second card)"
+ },
+ {
+  "n": 20,
+  "file": null,
+  "name": "coming",
+  "desc": "by Astra (second card)"
+ }
+]
