@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister unlock 12: Signed and sealed</title></head>
+<body><script type="module">
+import { play } from './stage.js?v=unlock20';
+play({
+  "key": {
+    "label": "ENTER",
+    "mode": "arm",
+    "press": 0.4
+  },
+  "seq": [
+    [
+      "readout",
+      {
+        "where": "key",
+        "hold": 0.18
+      }
+    ],
+    [
+      "vanish",
+      {
+        "order": "cols",
+        "stagger": 0.035
+      }
+    ],
+    [
+      "door",
+      {}
+    ]
+  ],
+  "door": {
+    "kind": "chevron",
+    "dur": 1.55,
+    "beyond": 0.6
+  }
+});
+</script></body></html>

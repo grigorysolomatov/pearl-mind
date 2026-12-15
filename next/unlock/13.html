@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister unlock 13: Zip the vault</title></head>
+<body><script type="module">
+import { play } from './stage.js?v=unlock20';
+play({
+  "key": {
+    "label": "SUBMIT",
+    "mode": "always",
+    "press": 0.35
+  },
+  "seq": [
+    [
+      "trace",
+      {
+        "step": 0.035,
+        "hold": 0.08
+      }
+    ],
+    [
+      "vanish",
+      {
+        "order": "rows",
+        "stagger": 0.035
+      }
+    ],
+    [
+      "door",
+      {}
+    ]
+  ],
+  "door": {
+    "kind": "zipper",
+    "dur": 1.5,
+    "beyond": 0.6
+  }
+});
+</script></body></html>

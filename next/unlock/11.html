@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister unlock 11: Counterweight</title></head>
+<body><script type="module">
+import { play } from './stage.js?v=unlock20';
+play({
+  "key": null,
+  "seq": [
+    [
+      "glow",
+      {
+        "dur": 0.55
+      }
+    ],
+    [
+      "rings",
+      {
+        "dur": 0.28
+      }
+    ],
+    [
+      "vanish",
+      {
+        "order": "center",
+        "dur": 0.32
+      }
+    ],
+    [
+      "door",
+      {}
+    ]
+  ],
+  "door": {
+    "kind": "counterweight",
+    "dur": 1.35,
+    "beyond": 0.6
+  }
+});
+</script></body></html>

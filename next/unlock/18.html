@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister unlock 18: Diamond clearance</title></head>
+<body><script type="module">
+import { play } from './stage.js?v=unlock20';
+play({
+  "key": {
+    "label": "SUBMIT",
+    "mode": "arm",
+    "press": 0.3
+  },
+  "seq": [
+    [
+      "trace",
+      {
+        "step": 0.04,
+        "hold": 0.1
+      }
+    ],
+    [
+      "vanish",
+      {
+        "order": "outer",
+        "dur": 0.38,
+        "stagger": 0.025
+      }
+    ],
+    [
+      "door",
+      {}
+    ]
+  ],
+  "door": {
+    "kind": "diamond",
+    "dur": 1.5,
+    "beyond": 0.6
+  }
+});
+</script></body></html>

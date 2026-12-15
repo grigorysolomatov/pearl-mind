@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister unlock 17: Drop the gate</title></head>
+<body><script type="module">
+import { play } from './stage.js?v=unlock20';
+play({
+  "key": null,
+  "seq": [
+    [
+      "glow",
+      {
+        "dur": 0.48
+      }
+    ],
+    [
+      "vanish",
+      {
+        "style": "drop",
+        "order": "rows",
+        "dur": 0.34,
+        "stagger": 0.025
+      }
+    ],
+    [
+      "readout",
+      {
+        "where": "lock",
+        "hold": 0.22
+      }
+    ],
+    [
+      "door",
+      {}
+    ]
+  ],
+  "door": {
+    "kind": "dropgate",
+    "dur": 1.35,
+    "beyond": 0.6
+  }
+});
+</script></body></html>

@@ -33,6 +33,7 @@
 // (1.25 in tiles); every glow is a cached sprite or a layer made once
 // per layout; no shadowBlur, no CSS filters, no per-frame gradients.
 
+import { secondDoors } from './doors2.js?v=unlock20';
 import { audio, PENTA } from './sfx.js';
 import { LEVEL } from './level.js';
 import { paletteFor } from './palette.js';
@@ -277,6 +278,8 @@ function layer(fn) {
   fn(x); return c;
 }
 function leafShapes(kind) {
+  const extra = secondDoors(kind, k);
+  if (extra) return extra;
   const { W, H, cx, cy } = k, B = Math.hypot(W, H) * 1.2;
   const L = [];
   const tri = (a0, a1) => [[cx, cy], [cx + Math.cos(a0) * B,
@@ -392,6 +395,15 @@ function buildLayers() {
       for (const [ax, ay, bx, by] of shapes.seams || []) {
         let nx = -(by - ay), ny = bx - ax; const nl = Math.hypot(nx, ny);
         nx /= nl; ny /= nl;
+        if (shapes.doubleSeams) {
+          // Bounded leaves: clipping, not a distant midpoint probe,
+          // decides which half of a seam belongs to this leaf.
+          for (const o of [-9, 9]) tube(x, (p) => {
+            p.moveTo(ax + nx * o, ay + ny * o);
+            p.lineTo(bx + nx * o, by + ny * o);
+          }, CYAN, .5, 2.4);
+          continue;
+        }
         const mx = (ax + bx) / 2, my = (ay + by) / 2;
         // only seams that border this leaf
         const side = (cxl - ax) * nx + (cyl - ay) * ny;
@@ -426,9 +438,12 @@ function buildLayers() {
     }
   }
   for (const l of L.lights) {
-    l.leaf = Math.max(0, L.leaves.findIndex((lf) => inPoly([l.x, l.y],
-      lf.poly)));
+    l.leaf = L.leaves.findIndex((lf) => inPoly([l.x, l.y], lf.poly));
   }
+  // A bolt must belong to actual painted door material. Off-canvas
+  // bolts otherwise drift into the opening on an unrelated leaf.
+  L.lights = L.lights.filter(l => l.leaf >= 0 && l.x >= 0
+    && l.x <= W && l.y >= 0 && l.y <= H);
   // light beyond the door ('access'), once
   L.beyond = layer((x) => {
     const R = Math.max(W, H) * .7;
@@ -915,6 +930,12 @@ export async function play(c0) {
 
 window.cel = {
   replay: () => startAt(P.idle0), skip, time,
+  hold: (t) => { hold = t; if (t != null) draw(t); },
+  inspect: () => ({ errs, dpr: k.dpr,
+    canvases: document.querySelectorAll('canvas').length,
+    balls: [...PS].filter(s => s > .01).length,
+    orphanLights: L.lights.filter(l => !L.leaves.some(lf =>
+      inPoly([l.x, l.y], lf.poly))).length }),
   total: () => P.end, beats: () => P, errs,
   running: () => time() >= 0 && time() < P.end && !skipped,
 };

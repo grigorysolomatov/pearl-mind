@@ -23,4 +23,24 @@ filters, no per-frame gradients.
 
 URL: ?tile=1 silent loop, ?t=<s> one frozen frame (drawn once),
 ?bench=1 + perf(). Hooks: window.cel = {replay, skip, time, total,
-beats, errs, running}. Posters: `?tile=1&t=.05` at 412x860.
+beats, errs, running, hold(t), inspect}. Posters: `?tile=1&t=.05` at 412x860.
+
+Second set (11–20): doors2.js adds counterweight, chevron, zipper,
+fan, quarters, bifold, dropgate, diamond, curtain and pinwheel releases.
+Each opens in roughly three seconds after the last move. All lock
+balls are gone before any door motion. Static seams use both inset
+sides, clipped to each leaf; bolts must belong to painted material.
+
+These are choreographed last-move and key-state demonstrations, not
+full playable levels: the last move, refusal, press and hold are
+scripted; real taps skip, replay and enable sound. No chosen transition
+is wired into neon-game. Sound/haptics need a user gesture.
+
+Tests: `node design/unlock/doors2.test.mjs` checks geometry. qa.py takes
+beat screenshots, checks all ten timelines and the single live tile;
+inputqa.py checks all 20 at phone/desktop sizes and real pointer
+skip/replay, loop restart and WebAudio activation for 11–20. Run with
+`uv run --no-project --with websockets <script>`, setting URL to the
+local or published gallery and SHOTS to an output folder. One browser,
+nice 19, closed on exit. Input tests mute system output for quiet hours.
+Physical phone audio/haptic quality still needs human review.

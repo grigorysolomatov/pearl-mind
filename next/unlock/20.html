@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister unlock 20: Master key</title></head>
+<body><script type="module">
+import { play } from './stage.js?v=unlock20';
+play({
+  "key": {
+    "label": "ENTER",
+    "mode": "always",
+    "press": 0.3
+  },
+  "seq": [
+    [
+      "readout",
+      {
+        "where": "key",
+        "text": "CODE ACCEPTED",
+        "hold": 0.1
+      }
+    ],
+    [
+      "rings",
+      {
+        "dur": 0.25
+      }
+    ],
+    [
+      "vanish",
+      {
+        "order": "spiral",
+        "dur": 0.3,
+        "stagger": 0.02
+      }
+    ],
+    [
+      "door",
+      {}
+    ]
+  ],
+  "door": {
+    "kind": "pinwheel",
+    "dur": 1.35,
+    "beyond": 0.6
+  }
+});
+</script></body></html>
