@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start menu: Neon tube, ten takes</title>
+<style>
+  body { margin: 0; background: #000; color: #ddd;
+    font: 14px/1.35 system-ui, sans-serif; padding: 12px; }
+  h1 { font-weight: 500; color: #fff; font-size: 19px; margin: 0 0 4px; }
+  p.lead { color: #999; margin: 0 0 12px; max-width: 62em; }
+  main { display: grid; gap: 14px; grid-template-columns: repeat(5, 1fr);
+    max-width: 1400px; }
+  figure { margin: 0; min-width: 0; }
+  .stage { position: relative; width: 100%; aspect-ratio: 412 / 860;
+    background: #000; border-radius: 10px; overflow: hidden;
+    outline: 1px solid #222; }
+  .stage iframe { position: absolute; left: 0; top: 0; width: 412px;
+    height: 860px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .stage a { position: absolute; inset: 0; z-index: 2; }
+  .stage .coming { position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center; color: #555;
+    font-size: 15px; letter-spacing: .1em; }
+  figcaption { margin-top: 6px; color: #aaa; font-size: 13px; }
+  figcaption b { color: #ff0088; margin-right: 3px; }
+  figcaption .nm { color: #fff; }
+  @media (max-width: 1100px) { main { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 800px) { main { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) {
+    body { padding: 8px; } main { gap: 10px;
+      grid-template-columns: repeat(2, 1fr); }
+    figcaption .desc { display: none; }
+  }
+</style></head>
+<body>
+<h1>Start menu: Neon tube, ten takes</h1>
+<p class="lead">Ten takes on menu 01 'Neon tube' (Tilt Neon, pink title
+tube, cyan words) on the 'Turning wheel' background. Tile 1 is 01
+unchanged; tiles 2-10 add the regional shading of 02/04/06, the frosted
+glass of 03 and the pills of 05. Same entries everywhere. Tap a phone to
+open it full screen. Answer by number.</p>
+<main id="grid"></main>
+<p class="lead" style="margin-top:14px">Mockups only, nothing is wired
+into the game. Fonts are local files under the SIL Open Font License
+(fonts/LICENSE-*.txt). Round 1: <a style="color:#aaa"
+href="../menus/">start menu versions</a>.</p>
+<script type="module">
+const grid = document.getElementById('grid');
+const pad = n => String(n).padStart(2, '0');
+let list = [];
+try { list = await (await fetch('menus.json', { cache: 'no-store' })).json(); }
+catch (e) { console.error('menus.json', e); }
+const byN = new Map(list.map(m => [m.n, m]));
+async function exists(f) {
+  try { return (await fetch(f, { method: 'HEAD', cache: 'no-store' })).ok; }
+  catch { return false; }
+}
+const tiles = [];
+for (let n = 1; n <= 10; n++) {
+  const m = byN.get(n), file = m ? m.file : `${pad(n)}.html`;
+  const fig = document.createElement('figure');
+  fig.innerHTML = `<div class="stage"><div class="coming">coming</div></div>
+    <figcaption><b>${n}</b> <span class="nm">${m ? m.name : 'coming'}</span>
+    <span class="desc">${m ? ' &ndash; ' + m.desc : ''}</span></figcaption>`;
+  grid.append(fig);
+  const st = fig.querySelector('.stage');
+  const t = { n, st, file, live: false, frame: null, vis: false };
+  tiles.push(t);
+  if (m && await exists(file)) {
+    t.live = true;
+    st.querySelector('.coming').textContent = '';
+    const a = document.createElement('a'); a.href = file;
+    a.setAttribute('aria-label', `Open menu ${n}`); st.append(a);
+  }
+}
+// lazy: only tiles on screen run an iframe; leaving the view unloads it
+function fit(t) {
+  if (t.frame) t.frame.style.transform =
+    `scale(${t.st.clientWidth / 412})`;
+}
+function sync(t) {
+  if (!t.live) return;
+  if (t.vis && !t.frame) {
+    t.frame = document.createElement('iframe');
+    t.frame.src = t.file + location.search;
+    t.frame.loading = 'eager'; t.frame.tabIndex = -1;
+    t.frame.setAttribute('aria-hidden', 'true');
+    t.st.prepend(t.frame); fit(t);
+  } else if (!t.vis && t.frame) { t.frame.remove(); t.frame = null; }
+}
+const io = new IntersectionObserver(es => es.forEach(e => {
+  const t = tiles.find(x => x.st === e.target);
+  if (t) { t.vis = e.isIntersecting; sync(t); }
+}), { rootMargin: '60px' });
+tiles.forEach(t => io.observe(t.st));
+addEventListener('resize', () => tiles.forEach(fit));
+window.galleryTiles = () => tiles.map(t => ({ n: t.n, live: t.live,
+  running: !!t.frame }));
+</script>
+</body></html>

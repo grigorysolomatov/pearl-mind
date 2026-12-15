@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "file": "01.html",
+    "name": "Neon tube",
+    "desc": "Menu 01 unchanged (reference): background dimmed to a third, neon type."
+  },
+  {
+    "n": 2,
+    "file": "02.html",
+    "name": "Neon in a soft dark centre",
+    "desc": "Menu 02's regional shading under 01's neon: one soft dark oval behind the words; the balls stay bright around it."
+  },
+  {
+    "n": 3,
+    "file": "03.html",
+    "name": "Neon side shade",
+    "desc": "Menu 04's side shading: the left fades to black, the right stays bright; neon title and three big left-aligned words with full-width tap rows."
+  },
+  {
+    "n": 4,
+    "file": "04.html",
+    "name": "Neon vignette",
+    "desc": "Menu 06's round vignette opens a calm dark centre for 01's neon; balls glow only at the screen edge."
+  },
+  {
+    "n": 5,
+    "file": "05.html",
+    "name": "Neon on frosted glass",
+    "desc": "Menu 03's frosted glass panel blurs the bright balls; neon title and words inside, hairline rows as wide tap targets."
+  },
+  {
+    "n": 6,
+    "file": "06.html",
+    "name": "Neon tube pills",
+    "desc": "Menu 05's pills drawn as cyan neon tubes around the words, dark inside; background dimmed like 05."
+  },
+  {
+    "n": 7,
+    "file": "07.html",
+    "name": "Frosted pills",
+    "desc": "Each word sits in its own frosted-glass pill with a thin neon rim; title glows straight over the bright balls with a soft dark halo."
+  },
+  {
+    "n": 8,
+    "file": "08.html",
+    "name": "Shade and neon pills",
+    "desc": "Take 2's soft dark centre plus neon tube pills: bright balls all around, a calm dark middle, outlined pills as clear targets."
+  },
+  {
+    "n": 9,
+    "file": "09.html",
+    "name": "Tight soft shading",
+    "desc": "Shading hugs the type: one soft dark cloud behind the title and one behind the words, so more of the bright balls show between them."
+  },
+  {
+    "n": 10,
+    "file": "10.html",
+    "name": "Frosted lens title",
+    "desc": "A round frosted lens blurs the balls only behind the title; the words below float on a light soft shade, background otherwise bright."
+  }
+]

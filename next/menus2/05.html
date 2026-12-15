@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister menu 05: Neon on frosted glass</title>
+<!-- Start menu round 2, take 05 'Neon on frosted glass': menu 01 'Neon tube' typography
+     and neon; Menu 03's frosted glass panel blurs the bright balls; neon title and words inside, hairline rows as wide tap targets. Background: bg.js (shared). -->
+<style>
+@font-face { font-family: 'Tilt Neon'; src: url('fonts/tilt-neon-400.woff2') format('woff2'); font-weight: 400; font-display: block; }
+  html { background: #000; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { color: #fff; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0;
+    padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  ul { list-style: none; margin: 0; padding: 0; }
+
+  /* 01's neon: pink title tube, cyan words, amber Settings */
+  body { font-family: 'Tilt Neon', sans-serif; }
+  h1 { margin: 0; font-weight: 400; text-align: center; line-height: .98;
+    font-size: clamp(64px, 19vw, 120px); color: #ffe6fb;
+    text-shadow: 0 0 2px #fff, 0 0 8px #ff4fd8, 0 0 18px #ff2fc8,
+      0 0 38px rgba(255, 40, 200, .55); }
+  #menu button { font-size: clamp(34px, 9.5vw, 54px); color: #dcfdff;
+    text-shadow: 0 0 2px #fff, 0 0 8px #2fe6ff, 0 0 20px rgba(0, 200, 255, .6); }
+  #setbtn { font-size: 20px; color: #fff0c8;
+    text-shadow: 0 0 6px rgba(255, 190, 60, .8), 0 1px 3px #000; }
+  body { display: flex; align-items: center; justify-content: center;
+    height: 100%; }
+  #bg { filter: brightness(.85); }
+  #panel { width: min(84vw, 360px); padding: 34px 0 8px;
+    border-radius: 30px; background: rgba(8, 6, 14, .62);
+    -webkit-backdrop-filter: blur(20px) saturate(1.1);
+    backdrop-filter: blur(20px) saturate(1.1);
+    border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 20px 60px rgba(0,0,0,.6); text-align: center; }
+  h1 { font-size: clamp(56px, 16vw, 84px); margin-bottom: 26px; }
+  #menu li { border-top: 1px solid rgba(255,255,255,.12); }
+  #menu button { display: block; width: 100%; padding: 14px 0;
+    font-size: clamp(34px, 9.5vw, 46px); }
+  #setbtn { display: block; width: 100%; padding: 16px 0 12px;
+    border-top: 1px solid rgba(255,255,255,.12); font-size: 19px; }
+</style></head>
+<body>
+<div id="panel">
+<h1>Ball<br>Twister</h1>
+<ul id="menu">
+  <li><button>Learn</button></li>
+  <li><button>Play</button></li>
+  <li><button>Daily</button></li>
+</ul>
+<button id="setbtn">Settings</button>
+</div>
+<script type="module" src="bg.js"></script>
+</body></html>
