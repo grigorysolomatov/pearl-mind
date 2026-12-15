@@ -1,11 +1,11 @@
-// Quiet-swap screen tree. Lists contain only playable picture pairs.
-import { LEARN, PLAY, DAILY } from './levels.js?v=neon3';
-import { settings } from './sfx.js?v=neon3';
-import { available, dailyIndex } from './engine.js?v=neon3';
-import { isSolved, bestOf, medalFor } from './scores.js?v=neon3';
-import { el, pair, back, action, thumb, medal } from './visuals.js?v=neon3';
-import { buildLevel, currentGame } from './game.js?v=neon3';
-import { buildResult } from './receipt.js?v=neon3';
+// Vertical-passage screen tree. Lists contain only playable picture pairs.
+import { LEARN, PLAY, DAILY } from './levels.js?v=neon4';
+import { settings } from './sfx.js?v=neon4';
+import { available, dailyIndex } from './engine.js?v=neon4';
+import { isSolved, bestOf, medalFor } from './scores.js?v=neon4';
+import { el, pair, back, action, thumb, medal } from './visuals.js?v=neon4';
+import { buildLevel, currentGame } from './game.js?v=neon4';
+import { buildResult } from './receipt.js?v=neon4';
 
 export const LISTS = { learn: LEARN, play: PLAY, daily: DAILY };
 export const PARENT = { learn:'main',play:'main',daily:'main',settings:'main',

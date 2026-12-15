@@ -2,7 +2,7 @@
 
 Public: https://grigorysolomatov.github.io/pearl-mind/next/neon-game/
 
-An isolated full-game presentation in the Quiet-swap framework. It does not
+An isolated full-game presentation in the Vertical-passage framework. It does not
 replace the existing root or next game. No files in `design/nav/` were edited.
 
 ## Included
@@ -38,7 +38,7 @@ reused so a player is not counted twice across presentations.
 suppresses shared submissions. `?best=1` reveals the optimum on receipts;
 ordinary players never see it. Automated browsers do not submit test solves.
 
-No service worker is registered. Local imports/styles have `v=neon3` cache
+No service worker is registered. Local imports/styles have `v=neon4` cache
 keys. The live build is a snapshot; future level changes must update this
 folder's `levels.js` as well.
 

@@ -1,23 +1,41 @@
-import { createRouter, anim, easeOut, easeIn } from './router.js?v=neon3';
-import { warm, LISTS, openLevels } from './tree.js?v=neon3';
-import { record, medalFor } from './scores.js?v=neon3';
-import { stepsOf } from './engine.js?v=neon3';
-import { settings } from './sfx.js?v=neon3';
+import { createRouter, anim, easeOut, easeIn } from './router.js?v=neon4';
+import { warm, LISTS, openLevels } from './tree.js?v=neon4';
+import { record, medalFor } from './scores.js?v=neon4';
+import { stepsOf } from './engine.js?v=neon4';
+import { settings } from './sfx.js?v=neon4';
 
-// Quiet swap: the oval and backdrop stay put. Only content moves.
-// The entire stagger, including the last item, settles within 320 ms.
-async function transition({from,to,dir,reduced}) {
-  const parts=[...to.children];
-  to.style.opacity='1';
-  await Promise.all([
-    anim(from,[{opacity:1,transform:'scale(1)'},
-      {opacity:0,transform:`scale(${dir>0?.975:1.025})`}],
-      {duration:reduced?80:110,easing:easeIn}),
-    ...parts.map((p,i)=>anim(p,[{opacity:0,
-      transform:`translateY(${dir>0?12:-8}px)`},{opacity:1,transform:'none'}],
-      {duration:reduced?80:160,delay:reduced?0:50+Math.min(i,3)*12,
-        easing:easeOut})),
-  ]);
+// Vertical passage: content shares one motion; backdrop and Back stay put.
+const content = s => [...s.children].filter(
+  n => !n.matches('.back, .setbtn'));
+const pose = (y, opacity) => ({
+  transform: `translate3d(0,${y}px,0)`, opacity,
+});
+const scrollPositions = new Map();
+async function transition({from, to, dir, reduced}) {
+  const oldList = from.querySelector('.scroll');
+  if (oldList) scrollPositions.set(from.dataset.screen, oldList.scrollTop);
+  const newList = to.querySelector('.scroll');
+  if (dir < 0 && newList) {
+    newList.scrollTop = scrollPositions.get(to.dataset.screen) || 0;
+  }
+  const distance = reduced ? 0 : Math.min(96, innerHeight * 0.12);
+  const out = content(from).map(n => anim(n,
+    [pose(0, 1), pose(-dir * distance, 0)],
+    {duration: reduced ? 80 : 130, easing: easeIn}));
+  const inn = content(to).map(n => anim(n,
+    [pose(dir * distance, 0), pose(0, 1)],
+    {duration: reduced ? 100 : 190, delay: reduced ? 50 : 120,
+      easing: easeOut}));
+  const oldBack = from.querySelector('.back, .setbtn');
+  const newBack = to.querySelector('.back, .setbtn');
+  if (oldBack?.matches('.back') && newBack?.matches('.back')) {
+    oldBack.style.visibility = 'hidden';
+  } else {
+    out.push(anim(oldBack, [{opacity:1}, {opacity:0}], {duration:100}));
+    inn.push(anim(newBack, [{opacity:0}, {opacity:1}],
+      {duration:140, delay:120}));
+  }
+  await Promise.all([...out, ...inn]);
 }
 const params=new URLSearchParams(location.search);
 if(params.get('dev')==='1') settings.set('god',true);
