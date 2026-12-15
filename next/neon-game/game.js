@@ -1,10 +1,10 @@
 // Neon presentation of the existing 7x7 twist rules.
-import * as E from './engine.js?v=neon6';
-import { decodeTurn } from './vendor/board.js?v=neon6';
-import { el, pair, action, back, paintBall } from './visuals.js?v=neon6';
-import { sfx, settings } from './sfx.js?v=neon6';
-import { startFireworks, stopFireworks } from './fireworks.js?v=neon6';
-import { medalFor, MEDALS } from './scores.js?v=neon6';
+import * as E from './engine.js?v=neon7';
+import { decodeTurn } from './vendor/board.js?v=neon7';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon7';
+import { sfx, settings } from './sfx.js?v=neon7';
+import { startFireworks, stopFireworks } from './fireworks.js?v=neon7';
+import { medalFor, MEDALS } from './scores.js?v=neon7';
 
 const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;
 const ease = u => u < .5 ? 4*u*u*u : 1 - (-2*u+2)**3/2;
