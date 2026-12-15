@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister navigation 4: Follow the word</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<style>
+  /* No scale-on-press: the label should leave from its resting size. */
+  .word.pressed, .word:active, .lv.pressed, .lv:active,
+  .toggle.pressed, .toggle:active { transform: none; }
+  .screen { will-change: opacity; }
+  .traveler { position: fixed; margin: 0; padding: 0; z-index: 4;
+    pointer-events: none; display: flex; align-items: center;
+    justify-content: center; transform-origin: 0 0; white-space: nowrap; }
+</style></head><body>
+<div id="shade"></div>
+<main id="stage"></main>
+<script type="module" src="../menus/bg.js"></script>
+<script type="module">
+import { createRouter, anim, easeOut } from './router.js';
+
+// Remember the opener for reverse travel, including the chosen level.
+const openers = new Map();
+const rect = (n) => n.getBoundingClientRect();
+const geometry = (r) => ({ left: `${r.left}px`, top: `${r.top}px`,
+  width: `${r.width}px`, height: `${r.height}px` });
+const type = (n) => {
+  const c = getComputedStyle(n);
+  return { fontFamily: c.fontFamily, fontSize: c.fontSize,
+    fontWeight: c.fontWeight, lineHeight: c.lineHeight,
+    color: c.color, textShadow: c.textShadow };
+};
+
+const scrollPositions = new Map();
+function restoreScroll({ from, to, dir }) {
+  const oldList = from.querySelector('.scroll');
+  if (oldList) scrollPositions.set(from.dataset.screen, oldList.scrollTop);
+  const newList = to.querySelector('.scroll');
+  if (dir < 0 && newList) {
+    newList.scrollTop = scrollPositions.get(to.dataset.screen) || 0;
+  }
+}
+async function transition({ from, to, dir, origin, fromId, toId }) {
+  restoreScroll({ from, to, dir });
+  if (dir > 0 && origin) openers.set(toId, origin.dataset.key);
+  const key = openers.get(fromId);
+  const opener = dir > 0 ? origin : key && to.querySelector(
+    `[data-key="${CSS.escape(key)}"]`);
+  const deeper = dir > 0 ? to : from;
+  let a = opener, b = deeper.querySelector('.title'), pair = false;
+  if (opener?.querySelector('.pair')) {
+    a = opener.querySelector('.pair');
+    b = deeper.querySelector('.levelph > .pair'); pair = true;
+  } else if (a?.textContent.trim() !== b?.textContent.trim()) {
+    a = null;
+  }
+  if (dir < 0) [a, b] = [b, a];
+  let ghost = null, flight = Promise.resolve();
+  const hidden = [];
+  if (a && b) {
+    const ra = rect(a), rb = rect(b);
+    ghost = document.createElement('div');
+    ghost.className = 'traveler'; ghost.setAttribute('aria-hidden', 'true');
+    Object.assign(ghost.style, geometry(ra));
+    if (pair) {
+      const copy = a.cloneNode(true);
+      ghost.append(copy);
+      const starts = [...a.querySelectorAll('img, svg')];
+      const ends = [...b.querySelectorAll('img, svg')];
+      flight = Promise.all([...copy.querySelectorAll('img, svg')].map(
+        (n, i) => {
+          const r0 = rect(starts[i]), r1 = rect(ends[i]);
+          return anim(n, [
+            { width: `${r0.width}px`, height: `${r0.height}px` },
+            { width: `${r1.width}px`, height: `${r1.height}px` },
+          ], { duration: 420, easing: easeOut });
+        }));
+    } else {
+      ghost.textContent = a.textContent;
+      Object.assign(ghost.style, type(a));
+    }
+    document.body.append(ghost);
+    for (const n of [a, b]) {
+      hidden.push([n, n.style.visibility]); n.style.visibility = 'hidden';
+    }
+    const frames = pair ? [geometry(ra), geometry(rb)]
+      : [{ ...geometry(ra), ...type(a) },
+        { ...geometry(rb), ...type(b) }];
+    flight = Promise.all([flight,
+      anim(ghost, frames, { duration: 420, easing: easeOut })]);
+  }
+  try {
+    await Promise.all([
+      flight,
+      anim(from, [{ opacity: 1 }, { opacity: 0 }],
+        { duration: 150, easing: 'ease-out' }),
+      anim(to, [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 230, delay: 190, easing: easeOut }),
+    ]);
+  } finally {
+    for (const [n, visibility] of hidden) n.style.visibility = visibility;
+    ghost?.remove();
+  }
+}
+
+createRouter({ root: document.getElementById('stage'), transition,
+  reducedTransition: async (ctx) => {
+    restoreScroll(ctx);
+    await Promise.all([
+      anim(ctx.from, [{ opacity: 1 }, { opacity: 0 }],
+        { duration: 100 }),
+      anim(ctx.to, [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 140, delay: 60 }),
+    ]);
+  },
+});
+</script></body></html>

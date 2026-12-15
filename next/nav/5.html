@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister navigation 5: Vertical passage</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<style>
+  .screen { will-change: transform, opacity; }
+  /* The back control stays anchored while the content changes floor. */
+  .screen .back { position: fixed; }
+  .word.pressed, .word:active, .lv.pressed, .lv:active,
+  .toggle.pressed, .toggle:active { transform: none; }
+</style></head><body>
+<div id="shade"></div>
+<main id="stage"></main>
+<script type="module" src="../menus/bg.js"></script>
+<script type="module">
+import { createRouter, anim, easeOut } from './router.js';
+
+// Move the title and body together; keep the oval, backdrop and Back
+// stationary. The short quiet interval prevents superimposed lettering.
+const content = (s) => [...s.children].filter(
+  (n) => !n.matches('.back, .setbtn'));
+const pose = (y, opacity) => ({
+  transform: `translate3d(0,${y}px,0)`, opacity,
+});
+const scrollPositions = new Map();
+function restoreScroll({ from, to, dir }) {
+  const oldList = from.querySelector('.scroll');
+  if (oldList) scrollPositions.set(from.dataset.screen, oldList.scrollTop);
+  const newList = to.querySelector('.scroll');
+  if (dir < 0 && newList) {
+    newList.scrollTop = scrollPositions.get(to.dataset.screen) || 0;
+  }
+}
+async function transition({ from, to, dir }) {
+  restoreScroll({ from, to, dir });
+  const distance = Math.min(96, innerHeight * 0.12);
+  const out = content(from).map((n) => anim(n,
+    [pose(0, 1), pose(-dir * distance, 0)],
+    { duration: 190, easing: 'cubic-bezier(.4,0,.8,.4)' }));
+  const inn = content(to).map((n) => anim(n,
+    [pose(dir * distance, 0), pose(0, 1)],
+    { duration: 250, delay: 170, easing: easeOut }));
+  const oldBack = from.querySelector('.back, .setbtn');
+  const newBack = to.querySelector('.back, .setbtn');
+  // Identical Back buttons never blink or slide between sub-screens.
+  if (oldBack?.matches('.back') && newBack?.matches('.back')) {
+    oldBack.style.visibility = 'hidden';
+  } else {
+    out.push(anim(oldBack, [{ opacity: 1 }, { opacity: 0 }],
+      { duration: 140 }));
+    inn.push(anim(newBack, [{ opacity: 0 }, { opacity: 1 }],
+      { duration: 180, delay: 200 }));
+  }
+  await Promise.all([...out, ...inn]);
+}
+
+createRouter({ root: document.getElementById('stage'), transition,
+  reducedTransition: async (ctx) => {
+    restoreScroll(ctx);
+    await Promise.all([
+      anim(ctx.from, [{ opacity: 1 }, { opacity: 0 }],
+        { duration: 100 }),
+      anim(ctx.to, [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 140, delay: 60 }),
+    ]);
+  },
+});
+</script></body></html>

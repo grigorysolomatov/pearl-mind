@@ -4,5 +4,9 @@
   { "n": 2, "file": "2.html", "name": "Oval becomes the panel",
     "desc": "The soft oval firms into a dark panel holding the next screen, grown from the word you tapped; the background zooms back and blurs per level." },
   { "n": 3, "file": "3.html", "name": "Side stack",
-    "desc": "Native-phone style: screens slide in from the right with items cascading in; Back top left; swipe right drags the screen back under your finger." }
+    "desc": "Native-phone style: screens slide in from the right with items cascading in; Back top left; swipe right drags the screen back under your finger." },
+  { "n": 4, "file": "4.html", "name": "Follow the word",
+    "desc": "The tapped word becomes the next heading; a chosen picture pair travels into its preview. Back returns each to its place." },
+  { "n": 5, "file": "5.html", "name": "Vertical passage",
+    "desc": "Each screen rises into place as one calm layer; Back retraces the descent, with the back control and bright background staying still." }
 ]
