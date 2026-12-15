@@ -505,4 +505,176 @@ vec3 img(vec2 p,float t){
     c+=hue(fi/3.+t*.03)*orb(d,.3/zm*(.8+.3*sin(t*.5+fi*2.)),PX)*.7;}
   return c;}
 `},
+{ name: 'Glass Globe',
+  desc: 'A square grid of glowing balls seen through a big glass sphere that wraps it into a globe; ring colors drift faster with distance, so the moire keeps changing.',
+  glsl: `
+vec3 img(vec2 p,float t){
+  const float G=.86;
+  float r=length(p)/G;
+  vec2 u;float inside=step(r,1.);vec3 n;
+  if(r<1.){float z=sqrt(1.-r*r);u=(p/G)/(z+1.);n=vec3(p/G,z);}
+  else{u=(p/G)/(1.+abs(1.-r*r));n=vec3(0.,0.,1.);}
+  float N=7.+1.5*sin(t*.07*SQ2);
+  u=rot(t*.06+.4*sin(t*.05*PHI))*u*N;
+  vec2 id=floor(u+.5);vec2 g=u-id;
+  float d=length(g);
+  float ph=dot(id,id)*(t*.013+3.);
+  float pxu=PX*N*2.5;
+  float rb=.36;
+  float core=smoothstep(rb+pxu,rb-pxu,d);
+  vec2 bu=g/rb;float bz=sqrt(max(0.,1.-dot(bu,bu)));
+  vec3 col=hue(d*1.6-ph+t*.05);
+  vec3 c=col*core*(.35+.9*bz)+col*.35*exp(-max(d-rb,0.)*9.);
+  c+=vec3(1.)*.25*exp(-d*d*60.);
+  vec3 lp=normalize(vec3(.8*cos(t*.23),.8*sin(t*.23*PHI),.7));
+  float sh=inside>.5?(.25+.95*max(dot(n,lp),0.)):.55;
+  float rim=inside>.5?pow(1.-n.z,3.):0.;
+  c*=sh;
+  if(inside<.5)c=c.gbr*.55;
+  c+=hue(t*.05+.3)*(rim*.5+exp(-abs(r-1.)*G/(PX*3.))*.6);
+  float sp=inside>.5?pow(max(dot(reflect(-lp,n),vec3(0.,0.,1.)),0.),40.):0.;
+  return c+sp*.8;}
+`},
+{ name: 'Ball Floor',
+  desc: 'An endless floor of neon balls, one per grid cell: the top half flies high over the sea of balls, the bottom half skims them; mirrored left and right.',
+  glsl: `
+vec3 img(vec2 p,float t){
+  bool top=p.y>0.;
+  p.x=abs(p.x);
+  float y=abs(p.y);
+  float drift=.4*sin(t*.07*SQ2)+.3*sin(t*.11*PHI);
+  vec3 ro,rd;
+  vec2 q2=vec2(p.x,y-1.045);
+  float pa=top?.8:.2;
+  vec3 fw=vec3(0.,-sin(pa),cos(pa)),up=vec3(0.,cos(pa),sin(pa));
+  rd=normalize(fw*1.6+up*q2.y+vec3(q2.x,0.,0.));
+  ro=top?vec3(drift,5.5+1.*sin(t*.09),t*1.4)
+        :vec3(drift,1.25+.15*sin(t*.13*PHI),t*1.4);
+  rd.xz=rot(.12*sin(t*.05*PHI))*rd.xz;
+  vec3 c=vec3(0.);
+  if(rd.y>-1e-3)return c;
+  float tp=(ro.y-.85)/-rd.y;tp=max(tp,0.);
+  vec2 cp=ro.xz+rd.xz*tp;vec2 cell=floor(cp);
+  vec2 st=sign(rd.xz);vec2 dl=abs(1./(rd.xz+1e-6));
+  vec2 tm=(cell+max(st,0.)-ro.xz)/(rd.xz+1e-6);
+  for(int i=0;i<44;i++){
+    vec3 ce=vec3(cell.x+.5,.4,cell.y+.5);
+    vec3 oc=ro-ce;float b=dot(oc,rd),cc=dot(oc,oc)-.16,h=b*b-cc;
+    float hc=h21(cell+.3);
+    if(h>0.){float tt=-b-sqrt(h);vec3 q=ro+rd*tt;vec3 n=(q-ce)/.4;
+      vec3 col=hue(hc+t*.03+cell.y*.01);
+      float df=.25+.75*max(n.y,0.);
+      float fr=pow(1.-max(dot(n,-rd),0.),2.5);
+      float sp=pow(max(dot(reflect(rd,n),vec3(0.,1.,0.)),0.),30.);
+      c=(col*df*.9+mix(col,vec3(1.),.3)*fr*1.3+sp*.6)*exp(-tt*.045);
+      return c;}
+    float gl=sqrt(max(cc-b*b,0.))-.4;
+    if(b<0.)c+=hue(hc+t*.03)*exp(-gl*14.)*.03*exp(-length(oc)*.05);
+    if(tm.x<tm.y){cell.x+=st.x;tm.x+=dl.x;}else{cell.y+=st.y;tm.y+=dl.y;}
+  }
+  return c;}
+`},
+{ name: 'Fractal Fog Cells',
+  desc: 'Flying through cells of glowing fog: each holds a hollow halo sphere, a tumbling kaleidoscopic fractal of tiny cubes, a bright core ball and a pulsing satellite.',
+  glsl: `
+float ff_box(vec3 p,float b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
+float ff_ifs(vec3 p,float a){float s=1.;
+  for(int i=0;i<4;i++){p.xy=rot(a)*p.xy;p.yz=rot(a*.7)*p.yz;
+    p=abs(p);p-=vec3(.9,.6,.4);p*=2.5;s*=2.5;}
+  return ff_box(p,.9)/s;}
+vec3 img(vec2 p,float t){
+  p=kal(p,6.);
+  vec3 ro=vec3(0.,0.,t*1.1);
+  vec3 rd=normalize(vec3(rot(t*.05)*p*.6,1.));
+  const float S=8.;
+  float a=t*.17+.4*sin(t*.11*PHI);
+  float pu=.5+.5*sin(t*1.3*SQ2);
+  vec3 gS=vec3(0.),gF=vec3(0.),gC=vec3(0.),gM=vec3(0.);
+  float tt=.2;
+  for(int i=0;i<36;i++){vec3 q=ro+rd*tt;vec3 id=floor(q/S+.5);
+    vec3 l=q-id*S;
+    vec3 ce=vec3(0.);
+    float dS=abs(length(l)-2.6);
+    float dF=ff_ifs(l,a+h31(id)*3.);
+    float dC=length(l)-.16;
+    vec3 mo=vec3(1.1*cos(t*.9+id.z),1.1*sin(t*.9*PHI+id.z),0.);
+    float dM=length(l-mo)-.28*(1.+.4*pu);
+    float d=min(min(dS+.05,dF),min(dC,dM));
+    float hcell=h31(id+.7)+t*.04;
+    gS+=hue(hcell)*.006/(.02+dS*dS);
+    gF+=hue(hcell+.33)*.0016/(.001+dF*dF);
+    gC+=hue(hcell+.12)*.003/(.002+dC*dC);
+    gM+=hue(hcell+.6)*.004*(.4+pu)/(.003+dM*dM);
+    tt+=max(d*.8,.08);if(tt>30.)break;}
+  vec3 c=(gS*.06+gF*.2+gC*.4+gM*.3);
+  return c*.3;}
+`},
+{ name: 'Bubble Layers',
+  desc: 'Fourteen stacked grids of glossy discs, each turned a little more than the one behind, sliding into a parallax vortex of balls; four-fold mirrored.',
+  glsl: `
+vec3 img(vec2 p,float t){
+  p=kal(p,4.);
+  vec3 c=vec3(0.);
+  float wob=.09+.06*sin(t*.11*SQ2)+.03*sin(t*.07*PHI);
+  vec2 L=normalize(vec2(cos(t*.5),sin(t*.5*PHI)));
+  for(int i=0;i<14;i++){float fi=float(i);
+    float sc=(15.-fi)*.75;
+    vec2 q=rot(wob*fi+t*.03)*p*sc+vec2(t*.4,t*.25*SQ2);
+    vec2 id=floor(q);vec2 f=q-id-.5;float d=length(f);
+    float r=.3;float a=smoothstep(r+PX*sc,r-PX*sc,d);
+    if(a<=0.)continue;
+    float fade=pow((fi+1.)/14.,1.6);
+    vec3 col=hue(id.y*.07+fi*.04+t*.04);
+    float spc=pow(clamp(4.*abs(dot(f,L))-.2,0.,1.),12.)*smoothstep(.3,.1,d);
+    vec3 b=(col*(.55+.6*smoothstep(r,0.,d))+spc*.9)*fade;
+    c=mix(c,b,a);}
+  return c;}
+`},
+{ name: 'Lantern Orchard',
+  desc: 'Drifting through an endless 3D lattice of small balls, lit by wandering rainbow lantern lights that turn nearby balls into glowing bulbs; mirrored.',
+  glsl: `
+vec3 lo_lp(int k,float t,vec3 ro){float fk=float(k);
+  return ro+vec3(1.8*sin(t*(.21+.05*fk)+fk*2.1),1.3*sin(t*(.17+.04*fk)*PHI+fk),
+    5.+2.5*sin(t*(.13+.03*fk)*SQ2+fk*1.7));}
+vec3 img(vec2 p,float t){
+  p.x=abs(p.x);
+  vec3 ro=vec3(.5+.3*sin(t*.19),.5+.3*sin(t*.15*PHI),t*.9);
+  vec3 rd=normalize(vec3(p*.7,1.));
+  rd.xy=rot(t*.04)*rd.xy;
+  vec3 LP[3];vec3 LC[3];
+  for(int k=0;k<3;k++){LP[k]=lo_lp(k,t,ro);LP[k].x=ro.x+abs(LP[k].x-ro.x);
+    LC[k]=hue(float(k)/3.+t*.05);}
+  float tt=0.;float d=1.;
+  for(int i=0;i<40;i++){vec3 q=ro+rd*tt;d=length(fract(q)-.5)-.1;
+    if(d<.002)break;tt+=d;if(tt>14.)break;}
+  vec3 c=vec3(0.);
+  if(d<.002){vec3 q=ro+rd*tt;vec3 n=normalize(fract(q)-.5);vec3 ce=floor(q)+.5;
+    for(int k=0;k<3;k++){vec3 l=LP[k]-q;float ld=length(l);l/=ld;
+      float em=exp(-length(LP[k]-ce)*1.5);
+      float df=.5+.5*dot(n,l);
+      float sp=pow(max(dot(reflect(-l,n),-rd),0.),20.);
+      c+=LC[k]*(em*2.2+(df*df+sp)*1.6/(1.+ld*ld*.35));}
+    c*=mix(vec3(1.),hue(h31(ce)+t*.03),.55)*1.4;c*=exp(-tt*.15);}
+  for(int k=0;k<3;k++){vec3 lv=LP[k]-ro;float tl=dot(lv,rd);
+    if(tl>0.&&(d>=.002||tl<tt)){float dl=length(lv-rd*tl);
+      c+=LC[k]*.004/(dl*dl+.003)*exp(-tl*.08);}}
+  return c/(1.+c*.25);}
+`},
+{ name: 'Orb Field',
+  desc: 'Soft glowing orbs squashed into discs, packed in an endless 3D field that streams past at an angle; four-fold mirrored, colors sweep across columns.',
+  glsl: `
+vec3 img(vec2 p,float t){
+  p=kal(rot(t*.03)*p,4.);
+  vec3 ro=vec3(t*.21+.6*sin(t*.07*SQ2),.5+t*.13,t*1.2);
+  vec3 rd=normalize(vec3(p*.8+vec2(.35,.25),1.));
+  vec3 c=vec3(0.);float tt=.05;
+  for(int i=0;i<56;i++){vec3 q=ro+rd*tt;
+    vec3 id=floor(q/vec3(1.,1.,.25));
+    vec3 l=q-(id+.5)*vec3(1.,1.,.25);l.z*=4.;
+    float d=max(length(l)-.06,.012);
+    c+=hue(id.x*.23+id.y*.31+id.z*.02+t*.05)*(.00012/(d*d))
+      *smoothstep(.4,2.,tt)/(1.+tt*tt*.3);
+    tt+=max(d*.25,.02);}
+  return c*.7;}
+`},
 ];
