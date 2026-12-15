@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister unlock 07</title>
+<!-- Unlock celebration 07 'Picture, then the code'. Shared: stage.js, kit.js, sfx.js. -->
+</head><body>
+<script type="module">
+import { play } from './stage.js';
+import { geoms, gmix, place, lock, lockEnd, LOCK, ringOf, sweepCol, sweepW,
+  plan, starPulse, starLines, lattice, latCol, rim, ringPos, shade, sfx,
+  mix, clamp, ease, hue, LIT, DARK, WHITE, PENTA } from './kit.js';
+
+// Order flipped: constellation over the solved picture first, then the
+// lock turns (line gone), the grid ripples out on the last click.
+const O = { t0: 1.05, st: [0, .14, .28], dur: 1.0 };
+const U = lockEnd(O) + .05;
+let C = null;
+play({ name: 'Picture, then the code', dur: 3.4, panel: 0,
+  start(k) { C = plan(k); },
+  ball(k, b, t) {
+    const G = geoms(k).board, L = lock(b, t, O);
+    const p = starPulse(C, b, t, .05, .075, .95) * (t < 1.6 ? 1 : 0);
+    const fin = ease.bell((t - U + .1) / .6);
+    return place(k, b, L.u, L.v, G, { s: 1 - .1 * L.m + .2 * p,
+      glow: 1 + .6 * L.m + 1.2 * p + (b.lit ? fin : 0),
+      col: b.lit ? mix(LIT, WHITE, .45 * p + .3 * fin) : DARK });
+  },
+  under(k, g, t) {
+    lattice(k, g, t, (c) => {
+      const u = ease.out((t - U - .08 * rim(c)) / .5);
+      return u > 0 ? { a: u, s: .35 + .65 * u, glow: 1 + .8 * ease.bell(u) }
+        : null;
+    });
+    shade(k, g, ease.out((t - U) / .8));
+  },
+  draw(k, g, t) { if (!C) C = plan(k);
+    starLines(g, C, t, .05, (b) => [b.x, b.y], .075, .55); },
+  sound(s, k) { sfx.stars(s, .05, k.pic.length, .075); sfx.lock(s, O);
+    sfx.unlatch(s, U); sfx.open(s, U, 1.1); },
+  haptic: [5, 70, 5, 70, 5, 70, 5, 400, 6, 130, 6, 130, 6, 820, 24],
+});
+</script>
+</body></html>

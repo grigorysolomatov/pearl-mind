@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister unlock 10</title>
+<!-- Unlock celebration 10 'Grid finds the board'. Shared: stage.js, kit.js, sfx.js. -->
+</head><body>
+<script type="module">
+import { play } from './stage.js';
+import { geoms, gmix, place, lock, lockEnd, LOCK, ringOf, sweepCol, sweepW,
+  plan, starPulse, starLines, lattice, latCol, rim, ringPos, shade, sfx,
+  mix, clamp, ease, hue, LIT, DARK, WHITE, PENTA } from './kit.js';
+
+// Alignment approach C (the reverse of 6): the lattice appears at the
+// real background's pitch/phase, then eases onto the board's pitch, and
+// only then the lock turns and clicks.
+const F = .05, SD = .95, O = { t0: 1.05, st: [0, .14, .28], dur: 1.0 };
+const U = lockEnd(O) + .05;
+const gm = (k, t) => { const q = geoms(k);
+  return gmix(q.bg, q.board, ease.inOut((t - F - .35) / SD)); };
+play({ name: 'Grid finds the board', dur: 3.1, panel: 0,
+  ball(k, b, t) {
+    const G = geoms(k).board, L = lock(b, t, O);
+    const fin = ease.bell((t - U + .1) / .6);
+    return place(k, b, L.u, L.v, G, { s: 1 - .1 * L.m,
+      glow: 1 + .6 * L.m + (b.lit ? fin : 0),
+      col: b.lit ? mix(LIT, WHITE, .35 * fin) : DARK });
+  },
+  under(k, g, t) {
+    const v = ease.out((t - F) / .6);
+    if (v > 0) lattice(k, g, t, () => ({ a: v }), gm(k, t));
+    shade(k, g, v);
+  },
+  sound(s) { sfx.open(s, F, 1.2); s.noise(.4, SD, 700, 250, .035);
+    sfx.lock(s, O); sfx.unlatch(s, U); s.glass(1174.66, U + .05, .9, .08); },
+  haptic: [20, 980, 6, 130, 6, 130, 6, 830, 24],
+});
+</script>
+</body></html>

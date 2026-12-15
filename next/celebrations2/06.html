@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister unlock 06</title>
+<!-- Unlock celebration 06 'Door to the grid'. Shared: stage.js, kit.js, sfx.js. -->
+</head><body>
+<script type="module">
+import { play } from './stage.js';
+import { geoms, gmix, place, lock, lockEnd, LOCK, ringOf, sweepCol, sweepW,
+  plan, starPulse, starLines, lattice, latCol, rim, ringPos, shade, sfx,
+  mix, clamp, ease, hue, LIT, DARK, WHITE, PENTA } from './kit.js';
+
+// Alignment approach B: the BOARD tweens to the real background's pitch
+// and phase (bg.js 'Turning wheel' lattice slot nearest the board),
+// while the lattice, drawn at the same moving pitch, fades in around it.
+const U = lockEnd() + .05, SD = .9;
+const gm = (k, t) => { const q = geoms(k);
+  return gmix(q.board, q.bg, ease.inOut((t - U) / SD)); };
+play({ name: 'Door to the grid', dur: 3.1, panel: 0,
+  ball(k, b, t) {
+    const L = lock(b, t), fin = ease.bell((t - U) / .7);
+    return place(k, b, L.u, L.v, gm(k, t), { s: 1 - .1 * L.m,
+      glow: 1 + .6 * L.m + (b.lit ? .8 * fin : 0),
+      col: b.lit ? mix(LIT, WHITE, .3 * fin) : DARK });
+  },
+  under(k, g, t) {
+    const G = gm(k, t);
+    lattice(k, g, t, (c) => {
+      const u = ease.out((t - U - .15 - .07 * rim(c)) / .6);
+      return u > 0 ? { a: u, s: .5 + .5 * u } : null;
+    }, G);
+    shade(k, g, ease.out((t - U) / .9));
+  },
+  sound(s) { sfx.lock(s); sfx.unlatch(s, U); s.noise(U, SD, 200, 700, .04);
+    sfx.open(s, U + .2, 1.2); },
+  haptic: [6, 130, 6, 130, 6, 870, 30, 200, 10],
+});
+</script>
+</body></html>

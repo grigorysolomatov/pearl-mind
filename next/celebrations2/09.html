@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister unlock 09</title>
+<!-- Unlock celebration 09 'Quiet latch'. Shared: stage.js, kit.js, sfx.js. -->
+</head><body>
+<script type="module">
+import { play } from './stage.js';
+import { geoms, gmix, place, lock, lockEnd, LOCK, ringOf, sweepCol, sweepW,
+  plan, starPulse, starLines, lattice, latCol, rim, ringPos, shade, sfx,
+  mix, clamp, ease, hue, LIT, DARK, WHITE, PENTA } from './kit.js';
+
+// Minimal: a quicker lock, one unlatch, a plain fade of the lattice at
+// the board's pitch. Nothing else.
+const O = { t0: 0, st: [0, .11, .22], dur: .85 };
+const U = lockEnd(O) + .05;
+play({ name: 'Quiet latch', dur: 2.2, panel: 0,
+  ball(k, b, t) {
+    const G = geoms(k).board, L = lock(b, t, O);
+    const fin = ease.bell((t - U) / .6);
+    return place(k, b, L.u, L.v, G, { s: 1 - .1 * L.m,
+      glow: 1 + .6 * L.m + (b.lit ? .7 * fin : 0),
+      col: b.lit ? mix(LIT, WHITE, .25 * fin) : DARK });
+  },
+  under(k, g, t) {
+    const v = ease.inOut((t - U) / .95);
+    if (v > 0) lattice(k, g, t, () => ({ a: v }));
+    shade(k, g, v);
+  },
+  sound(s) { sfx.lock(s, O); sfx.unlatch(s, U); sfx.open(s, U, .9); },
+  haptic: [6, 110, 6, 110, 6, 710, 24],
+});
+</script>
+</body></html>

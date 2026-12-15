@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister unlock 02</title>
+<!-- Unlock celebration 02 'The bigger lock'. Shared: stage.js, kit.js, sfx.js. -->
+</head><body>
+<script type="module">
+import { play } from './stage.js';
+import { geoms, gmix, place, lock, lockEnd, LOCK, ringOf, sweepCol, sweepW,
+  plan, starPulse, starLines, lattice, latCol, rim, ringPos, shade, sfx,
+  mix, clamp, ease, hue, LIT, DARK, WHITE, PENTA } from './kit.js';
+
+// The lock continues outward: lattice ring R (4, 5, ...) slides a quarter
+// of its perimeter into place, alternating direction, one after another.
+const U = lockEnd(), RS = .15, RD = .7;
+play({ name: 'The bigger lock', dur: 3.3, panel: 0,
+  ball(k, b, t) {
+    const G = geoms(k).board, L = lock(b, t);
+    const fin = ease.bell((t - 2.5) / .8);
+    return place(k, b, L.u, L.v, G, { s: 1 - .1 * L.m,
+      glow: 1 + .6 * L.m + (b.lit ? .8 * fin : 0),
+      col: b.lit ? mix(LIT, WHITE, .3 * fin) : DARK });
+  },
+  under(k, g, t) {
+    lattice(k, g, t, (c) => {
+      const u = clamp((t - U - (c.R - 4) * RS) / RD);
+      if (u <= 0) return null;
+      const dir = c.R % 2 ? 1 : -1;
+      const sh = -dir * 2 * c.R * (1 - ease.inOut(u)), f = Math.floor(sh);
+      const p0 = ringPos(c.i, c.j, c.R, f), p1 = ringPos(c.i, c.j, c.R, f + 1);
+      const w = sh - f, x = p0[0] + (p1[0] - p0[0]) * w,
+        y = p0[1] + (p1[1] - p0[1]) * w;
+      return { a: ease.out(u * 2.2), du: x - c.i, dv: y - c.j,
+        glow: 1 + .5 * Math.sin(Math.PI * u) };
+    });
+    shade(k, g, ease.out((t - U) / .9));
+  },
+  sound(s) { sfx.lock(s);
+    for (let r = 0; r < 8; r++) {
+      s.tone(1100 - 60 * r, U + r * RS, .05, .08 - .007 * r, 'triangle', .1);
+      s.tone(1500 - 60 * r, U + r * RS + RD, .04, .07 - .006 * r,
+        'triangle', .1); }
+    sfx.unlatch(s, 2.45, .8); sfx.chord(s, 2.5, .8); },
+  haptic: [6, 130, 6, 130, 6, 870, 5, 145, 5, 145, 5, 145, 5, 400, 22],
+});
+</script>
+</body></html>

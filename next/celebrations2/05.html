@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister unlock 05</title>
+<!-- Unlock celebration 05 'Rainbow key'. Shared: stage.js, kit.js, sfx.js. -->
+</head><body>
+<script type="module">
+import { play } from './stage.js';
+import { geoms, gmix, place, lock, lockEnd, LOCK, ringOf, sweepCol, sweepW,
+  plan, starPulse, starLines, lattice, latCol, rim, ringPos, shade, sfx,
+  mix, clamp, ease, hue, LIT, DARK, WHITE, PENTA } from './kit.js';
+
+// Order flipped: sweep first (the key), the lock turns while the colour
+// drains, the grid ripples out on the final click.
+const O = { t0: .45, st: [0, .13, .26], dur: .95 };
+const U = lockEnd(O) + .05, SP = 14;
+play({ name: 'Rainbow key', dur: 2.9, panel: 0,
+  ball(k, b, t) {
+    const G = geoms(k).board, L = lock(b, t, O), x = b.r + b.c;
+    const w = sweepW(x, t, 0, SP), fin = ease.bell((t - U + .1) / .6);
+    let col = sweepCol(b.lit ? LIT : DARK, b.lit, x, t, 0, SP);
+    if (b.lit) col = mix(col, WHITE, .3 * fin);
+    return place(k, b, L.u, L.v, G, { s: 1 - .1 * L.m + .15 * w,
+      glow: 1 + .6 * L.m + .9 * w + (b.lit ? fin : 0), col });
+  },
+  under(k, g, t) {
+    lattice(k, g, t, (c) => {
+      const u = ease.out((t - U - .08 * rim(c)) / .5);
+      return u > 0 ? { a: u, s: .35 + .65 * u, glow: 1 + .8 * ease.bell(u),
+        col: mix(latCol(c.i, c.j, t), WHITE, .25 * ease.bell(u)) } : null;
+    });
+    shade(k, g, ease.out((t - U) / .8));
+  },
+  sound(s) { sfx.sweep(s, 0); sfx.lock(s, O); sfx.unlatch(s, U);
+    sfx.open(s, U, 1.1); },
+  haptic: [8, 60, 8, 60, 8, 120, 6, 120, 6, 120, 6, 760, 24],
+});
+</script>
+</body></html>

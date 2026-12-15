@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister unlock 01</title>
+<!-- Unlock celebration 01 'Lock, then ripple'. Shared: stage.js, kit.js, sfx.js. -->
+</head><body>
+<script type="module">
+import { play } from './stage.js';
+import { geoms, gmix, place, lock, lockEnd, LOCK, ringOf, sweepCol, sweepW,
+  plan, starPulse, starLines, lattice, latCol, rim, ringPos, shade, sfx,
+  mix, clamp, ease, hue, LIT, DARK, WHITE, PENTA } from './kit.js';
+
+// Lock (07), unlatch at the end of the last ring, then the lattice
+// appears in an outward ripple, ring of cells by ring of cells.
+const U = lockEnd() + .05;
+play({ name: 'Lock, then ripple', dur: 2.9, panel: 0,
+  ball(k, b, t) {
+    const G = geoms(k).board, L = lock(b, t);
+    const fin = ease.bell((t - U + .1) / .6);
+    return place(k, b, L.u, L.v, G, { s: 1 - .1 * L.m,
+      glow: 1 + .6 * L.m + (b.lit ? fin : 0),
+      col: b.lit ? mix(LIT, WHITE, .35 * fin) : DARK });
+  },
+  under(k, g, t) {
+    const G = geoms(k).board;
+    let all = 0;
+    lattice(k, g, t, (c) => {
+      const u = ease.out((t - U - .1 - .085 * rim(c)) / .5);
+      all = Math.max(all, u);
+      return u > 0 ? { a: u, s: .35 + .65 * u, glow: 1 + .8 * ease.bell(u) }
+        : null;
+    });
+    shade(k, g, ease.out((t - U) / .8));
+  },
+  sound(s) { sfx.lock(s); sfx.unlatch(s, U); sfx.open(s, U + .1, 1.2);
+    s.glass(1174.66, U + .12, .9, .07); },
+  haptic: [6, 130, 6, 130, 6, 870, 8, 130, 8, 130, 24],
+});
+</script>
+</body></html>

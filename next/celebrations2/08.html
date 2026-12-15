@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister unlock 08</title>
+<!-- Unlock celebration 08 'The full combination'. Shared: stage.js, kit.js, sfx.js. -->
+</head><body>
+<script type="module">
+import { play } from './stage.js';
+import { geoms, gmix, place, lock, lockEnd, LOCK, ringOf, sweepCol, sweepW,
+  plan, starPulse, starLines, lattice, latCol, rim, ringPos, shade, sfx,
+  mix, clamp, ease, hue, LIT, DARK, WHITE, PENTA } from './kit.js';
+
+// Everything once, in order: lock -> constellation -> rainbow wave that
+// switches the lattice on as it leaves the board.
+const C0 = lockEnd() - .1, S = C0 + .85, SP = 20, X0 = -3;
+let C = null;
+play({ name: 'The full combination', dur: 3.5, panel: 0,
+  start(k) { C = plan(k); },
+  ball(k, b, t) {
+    const G = geoms(k).board, L = lock(b, t), x = b.r + b.c;
+    const p = starPulse(C, b, t, C0, .07, .9) * (t < S + .3 ? 1 : 0);
+    const w = sweepW(x, t, S, SP, X0);
+    let col = sweepCol(b.lit ? LIT : DARK, b.lit, x, t, S, SP, X0);
+    if (b.lit) col = mix(col, WHITE, .4 * p);
+    return place(k, b, L.u, L.v, G, { s: 1 - .1 * L.m + .18 * p + .12 * w,
+      glow: 1 + .6 * L.m + 1.1 * p + .8 * w, col });
+  },
+  under(k, g, t) {
+    lattice(k, g, t, (c) => {
+      const x = c.i + c.j + 6, f = X0 + (t - S) * SP;
+      const u = ease.out((f - x + 1.5) / 4);
+      if (u <= 0) return null;
+      const w = sweepW(x, t, S, SP, X0);
+      return { a: u, s: .5 + .5 * u + .12 * w, glow: 1 + .8 * w,
+        col: mix(latCol(c.i, c.j, t), mix(hue(x / 15 + .02), WHITE, .25),
+          .6 * w) };
+    });
+    shade(k, g, ease.out((t - S) / .8));
+  },
+  draw(k, g, t) { if (!C) C = plan(k);
+    starLines(g, C, t, C0, (b) => [b.x, b.y], .07, .7); },
+  sound(s, k) { sfx.lock(s); sfx.stars(s, C0, k.pic.length, .07);
+    sfx.sweep(s, S, .8); sfx.open(s, S + .2, 1.2); },
+  haptic: [6, 130, 6, 130, 6, 700, 5, 70, 5, 70, 5, 300, 8, 70, 8, 70, 14],
+});
+</script>
+</body></html>

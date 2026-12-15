@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister unlock 04</title>
+<!-- Unlock celebration 04 'Lock and constellation'. Shared: stage.js, kit.js, sfx.js. -->
+</head><body>
+<script type="module">
+import { play } from './stage.js';
+import { geoms, gmix, place, lock, lockEnd, LOCK, ringOf, sweepCol, sweepW,
+  plan, starPulse, starLines, lattice, latCol, rim, ringPos, shade, sfx,
+  mix, clamp, ease, hue, LIT, DARK, WHITE, PENTA } from './kit.js';
+
+// Lock, then 08's constellation over the settled picture, then a calm
+// uniform fade of the lattice (exactly the board's pitch and phase).
+const C0 = lockEnd() - .05, F = 2.15;
+let C = null;
+play({ name: 'Lock and constellation', dur: 3.4, panel: 0,
+  start(k) { C = plan(k); },
+  ball(k, b, t) {
+    const G = geoms(k).board, L = lock(b, t), p = starPulse(C, b, t, C0);
+    return place(k, b, L.u, L.v, G, { s: 1 - .1 * L.m + .2 * p,
+      glow: 1 + .6 * L.m + 1.2 * p, col: b.lit ? mix(LIT, WHITE, .45 * p)
+        : DARK });
+  },
+  under(k, g, t) {
+    const v = ease.inOut((t - F) / 1.1);
+    if (v > 0) lattice(k, g, t, (c) => ({ a: v * (1 - .25 * clamp(
+      (1 - v) * rim(c) / 3)) }));
+    shade(k, g, v);
+  },
+  draw(k, g, t) { if (!C) C = plan(k);
+    starLines(g, C, t, C0, (b) => [b.x, b.y]); },
+  sound(s, k) { sfx.lock(s); sfx.stars(s, C0, k.pic.length);
+    sfx.open(s, F, 1.1); },
+  haptic: [6, 130, 6, 130, 6, 800, 5, 80, 5, 80, 5, 80, 5, 500, 18],
+});
+</script>
+</body></html>

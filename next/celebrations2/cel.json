@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "file": "01.html",
+    "name": "Lock, then ripple",
+    "desc": "The three rings turn open; one soft unlatch, then the background grid ripples out from the board at the board's own pitch."
+  },
+  {
+    "n": 2,
+    "file": "02.html",
+    "name": "The bigger lock",
+    "desc": "After the board's rings click open, the grid arrives as more rings around it, each sliding round into place like the dials of a bigger lock."
+  },
+  {
+    "n": 3,
+    "file": "03.html",
+    "name": "Sweep opens the grid",
+    "desc": "The lock turns; a rainbow wave runs through the solved board and carries on outward, switching the grid on as it passes."
+  },
+  {
+    "n": 4,
+    "file": "04.html",
+    "name": "Lock and constellation",
+    "desc": "The lock clicks open, a pink line traces the solved picture ball by ball, then the grid fades in around the board at its own pitch."
+  },
+  {
+    "n": 5,
+    "file": "05.html",
+    "name": "Rainbow key",
+    "desc": "The rainbow runs through the board first like a key going in, then the rings turn and the grid ripples out on the last click."
+  },
+  {
+    "n": 6,
+    "file": "06.html",
+    "name": "Door to the grid",
+    "desc": "The lock clicks open and the whole board eases to the background's own spacing and place, as the grid fills in around it."
+  },
+  {
+    "n": 7,
+    "file": "07.html",
+    "name": "Picture, then the code",
+    "desc": "The line draws the picture first, then the three rings turn it open and the grid ripples out from the board."
+  },
+  {
+    "n": 8,
+    "file": "08.html",
+    "name": "The full combination",
+    "desc": "Lock, then the constellation line, then a rainbow wave that leaves the board and lights the grid on its way out."
+  },
+  {
+    "n": 9,
+    "file": "09.html",
+    "name": "Quiet latch",
+    "desc": "The shortest: the rings turn a little quicker, one soft unlatch, and the grid simply fades in around the board."
+  },
+  {
+    "n": 10,
+    "file": "10.html",
+    "name": "Grid finds the board",
+    "desc": "The grid fades in at the background's own size, then settles onto the board's spacing so both become one lattice; the rings click shut last."
+  }
+]

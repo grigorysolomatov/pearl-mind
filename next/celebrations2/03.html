@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister unlock 03</title>
+<!-- Unlock celebration 03 'Sweep opens the grid'. Shared: stage.js, kit.js, sfx.js. -->
+</head><body>
+<script type="module">
+import { play } from './stage.js';
+import { geoms, gmix, place, lock, lockEnd, LOCK, ringOf, sweepCol, sweepW,
+  plan, starPulse, starLines, lattice, latCol, rim, ringPos, shade, sfx,
+  mix, clamp, ease, hue, LIT, DARK, WHITE, PENTA } from './kit.js';
+
+// Lock, then 02's rainbow wave along the diagonal; lattice cells appear
+// where the wave front has passed (one continuous diagonal coordinate
+// x = i + j + 6 for board and lattice).
+const S = lockEnd() - .1, SP = 16, X0 = -3;
+play({ name: 'Sweep opens the grid', dur: 3.2, panel: 0,
+  ball(k, b, t) {
+    const G = geoms(k).board, L = lock(b, t), x = b.r + b.c;
+    const w = sweepW(x, t, S, SP, X0);
+    return place(k, b, L.u, L.v, G, { s: 1 - .1 * L.m + .15 * w,
+      glow: 1 + .6 * L.m + .9 * w,
+      col: sweepCol(b.lit ? LIT : DARK, b.lit, x, t, S, SP, X0) });
+  },
+  under(k, g, t) {
+    lattice(k, g, t, (c) => {
+      const x = c.i + c.j + 6, f = X0 + (t - S) * SP;
+      const u = ease.out((f - x + 1.5) / 4);
+      if (u <= 0) return null;
+      const w = sweepW(x, t, S, SP, X0), base = latCol(c.i, c.j, t);
+      return { a: u, s: .5 + .5 * u + .15 * w, glow: 1 + .9 * w,
+        col: mix(base, mix(hue(x / 15 + .02), WHITE, .25), .6 * w) };
+    });
+    shade(k, g, ease.out((t - S - .2) / .8));
+  },
+  sound(s) { sfx.lock(s); sfx.sweep(s, S + .05); sfx.open(s, S + .3, 1.4); },
+  haptic: [6, 130, 6, 130, 6, 800, 8, 70, 8, 70, 8, 70, 14],
+});
+</script>
+</body></html>
