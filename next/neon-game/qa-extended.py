@@ -70,7 +70,7 @@ with sync_playwright() as pw:
     tap('[data-action="undo"]');settle()
     assert state()['board']==before
     # Play's branch unlock is checked by applying the shipped solution
-    # through the real pivot and arrow controls, not a solve debug hook.
+    # through real pivot taps and wheel drags, not a solve debug hook.
     solution=page.evaluate("import('./levels.js').then(m=>m.PLAY[0].solution)")
     for r,c,d in solution:
         pivot(r,c)

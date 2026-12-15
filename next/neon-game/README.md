@@ -9,7 +9,7 @@ replace the existing root or next game. No files in `design/nav/` were edited.
 
 - Turning-wheel backdrop, Tilt Neon type and stationary soft dark oval.
 - Current Learn, Play and UTC Daily start→target levels and solution data.
-- Tap a pivot, drag continuously, snap/flick, or use the curved turn buttons.
+- Tap a pivot, drag continuously, snap/flick, with the original wooden wheel geometry and timing.
   Quick turns retain the existing 450 ms pace. Circular rigid-block motion.
 - Net-block move counting, free no-ops, manual cancellation, unlimited Undo,
   Restart, guided Learn, optional developer solution playback.
@@ -54,7 +54,7 @@ sudo sh tools/check-one-ball.sh
 `URL` overrides the target and `SHOTS` the screenshot/report directory.
 The browser checks use real touch taps and pointer drags, not solve hooks.
 Extended checks cover half/full turns, manual cancellation, Undo, Play
-solution replay using UI arrows, Retry, branch unlocking, browser forward,
+solution replay using wheel drags, Retry, branch unlocking, browser forward,
 reset and 360×640 / 390×700 / 412×860 / 1280×800 layouts. Test transport
 fixtures in scores.test.mjs are explicitly synthetic unit fixtures only;
 production reads the existing service.
@@ -82,3 +82,20 @@ game code changes need reverting. Source copies: board.js from src/core;
 levels.js, scores.js and fireworks.js from src/pearls; router/sfx/base from
 design/nav; background from design/menus. Font license: fonts/OFL.txt.
 Sounds are synthesized in sfx.js, with no third-party sound recordings.
+## Phone fix round
+
+Vertical passage (ported in 3e89808) moves the screen content together,
+with Back/Settings excluded. Bottom controls now use fixed left/right
+margin centering, independent of animation transforms. The wheel uses
+100-unit radius, 5-unit outer / 4-unit pivot strokes, a 480 ms grow and
+380 ms shrink, including closing on solve. Its pivot ring hugs the neon
+ball core; no circular arrow controls remain. Quick swipe timing stays
+450 ms; slow drags keep continuous circular motion.
+
+`qa-fixes.py` checks nine navigation round trips at both 412x860 and
+393x851 (DPR 2.75), exact Settings rectangle equality, centered Back,
+forward/reverse mid-transition offsets, and the wheel grow animation.
+Screenshots and measurements use real input in Chromium, not a physical
+phone. The original persistent offset was not reproduced on a stable old
+build: another session committed Vertical passage during the first probe.
+Cache graph is now neon5; this preview has no service worker.

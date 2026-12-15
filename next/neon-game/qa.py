@@ -62,6 +62,10 @@ with sync_playwright() as pw:
     page.mouse.up()
     page.wait_for_timeout(600)
     assert page.evaluate('neon.state().solved')
+    assert not page.locator('.wheel.on').count()
+    page.wait_for_timeout(450)
+    assert page.locator('.wheel').evaluate(
+        "n=>new DOMMatrix(getComputedStyle(n).transform).a") == 0
     page.wait_for_timeout(800)
     assert page.evaluate('window.fwStats?.waves') == 4
     assert page.locator('#fireworks').count() == 1
