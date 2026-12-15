@@ -28,6 +28,7 @@ uniform vec2 R; uniform float T;
 uniform highp usampler2D S;
 uniform vec4 U[8]; uniform int NU;
 uniform float CS;
+uniform float SZ;
 out vec4 O;
 const float PI = 3.1415927;
 const int G = 64;
@@ -37,8 +38,8 @@ vec3 hue(float h){vec3 k=clamp(abs(fract(h+vec3(0.,2./3.,1./3.))*6.-3.)-1.,
 vec2 wrapd(vec2 d){return d-float(G)*floor(d/float(G)+.5);}
 float fall(float d){return smoothstep(1.45,.9,d);}
 float disc(float d,float r){return smoothstep(PX,-PX,d-r);}
-vec3 look(vec2 q,vec3 c,float e){float d=length(q);float r=.31;
-  return c*(disc(d,r)*(.85+.5*e)+.55*(1.+e)*exp(-max(d-r,0.)*6.))*fall(d);}
+vec3 look(vec2 q,vec3 c,float e){float d=length(q);float r=.31*SZ;
+  return c*(disc(d,r)*(.85+.5*e)+.55*SZ*(1.+e)*exp(-max(d-r,0.)*6./max(SZ,.05)))*fall(d);}
 vec3 bcol(vec4 v,float t){
   return hue(v.r+.016*t+.06*sin(.11*t)+.03*sin(.173*t));}
 vec4 cellv(ivec2 c){ivec2 w=(c+G*256)%G;return vec4(texelFetch(S,w,0))/255.;}
@@ -107,7 +108,7 @@ if (gl) {
   api.ok = !!gl.getProgramParameter(pr, gl.LINK_STATUS);
   const u = n => gl.getUniformLocation(pr, n);
   P = { pr, R: u('R'), T: u('T'), S: u('S'), U: u('U'), NU: u('NU'),
-    CS: u('CS') };
+    CS: u('CS'), SZ: u('SZ') };
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]),
     gl.STATIC_DRAW);
@@ -219,18 +220,37 @@ function render(T) {
   gl.viewport(0, 0, w, h);
   gl.useProgram(P.pr); gl.uniform2f(P.R, w, h); gl.uniform1f(P.T, T);
   gl.uniform1i(P.S, 0); gl.uniform4fv(P.U, u); gl.uniform1i(P.NU, n);
-  gl.uniform1f(P.CS, CSv);
+  gl.uniform1f(P.CS, CSv); gl.uniform1f(P.SZ, size(performance.now()));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
+
+// Balls shrink to nothing when a level opens (play stays on black) and
+// grow back on the way out; ease-in-out cubic.
+const PLAY = new Set(['level', 'result']);
+const SHRINK_MS = 650;
+let sz = { from: 1, to: 1, t0: 0 };
+const cubic = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const at = now => sz.from + (sz.to - sz.from)
+  * cubic(Math.min(1, (now - sz.t0) / SHRINK_MS));
+function size(now) {
+  const want = PLAY.has(document.documentElement.dataset.screen) ? 0 : 1;
+  if (want !== sz.to) sz = { from: at(now), to: want, t0: now };
+  return at(now);
+}
+const settled = now => now - sz.t0 > SHRINK_MS + 50;
+api.size = size;
 
 let last = -1;
 function frame(now) {
   requestAnimationFrame(frame);
   if (!api.ok || document.hidden || !cv.isConnected) return;
-  if (document.documentElement.classList.contains('reduced') && last >= 0) return;
+  size(now);
+  if (sz.to === 0 && settled(now) && last === -2) return;
+  if (document.documentElement.classList.contains('reduced') && last >= 0
+    && settled(now)) return;
   const T = clock(now);
   if (FREEZE !== null && T === last && cv.width) return;
-  render(T); last = T;
+  render(T); last = sz.to === 0 && settled(now) ? -2 : T;
   if (api.onframe) api.onframe(T);
 }
 requestAnimationFrame(frame);

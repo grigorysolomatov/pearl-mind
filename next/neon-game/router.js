@@ -5,7 +5,7 @@
 // right-swipe back gesture and reduced motion. A version supplies only
 // how screens animate.
 //
-//   import { createRouter } from './router.js?v=neon8';
+//   import { createRouter } from './router.js?v=neon9';
 //   const nav = createRouter({
 //     root: document.getElementById('stage'),
 //     transition: async (ctx) => { ... },   // required, see below
@@ -29,8 +29,8 @@
 //
 // window.nav exposes go/back/state for tests.
 
-import { build, PARENT } from './tree.js?v=neon8';
-import { sfx, settings } from './sfx.js?v=neon8';
+import { build, PARENT } from './tree.js?v=neon9';
+import { sfx, settings } from './sfx.js?v=neon9';
 
 const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
 // Only the in-game Motion switch reduces motion: phones with battery

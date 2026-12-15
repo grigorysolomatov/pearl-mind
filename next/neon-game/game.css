@@ -3,14 +3,7 @@
 [hidden] { display:none !important; }
 h1 { white-space:pre-line; }
 #bg { transition:opacity 260ms; }
-/* LEVEL_BACKDROP: retain the turning grid, calm outside the play area. */
-html[data-screen="level"] #bg { opacity:.48; }
-html[data-screen="result"] #bg { opacity:.16; }
-html[data-screen="level"] #shade {
-  background:radial-gradient(ellipse min(68vw,360px) 45dvh at 50% 43%,
-    #000 0%, rgba(0,0,0,.98) 55%, rgba(0,0,0,.88) 72%,
-    rgba(0,0,0,.35) 90%, transparent 115%);
-}
+/* Levels play on black: the background balls shrink away (bg.js). */
 .screen { height:100dvh; }
 .screen h2.title { font-size:clamp(42px,12vw,64px); }
 .lv { padding:10px 12px; background:#020106;
