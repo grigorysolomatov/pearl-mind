@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister neon backgrounds</title>
+<style>
+  body { margin: 0; background: #000; color: #ddd;
+    font: 14px/1.35 system-ui, sans-serif; padding: 12px; }
+  h1 { font-weight: 500; color: #fff; font-size: 19px; margin: 0 0 4px; }
+  p.lead { color: #999; margin: 0 0 12px; max-width: 62em; }
+  main { display: grid; gap: 12px; grid-template-columns: repeat(4, 1fr);
+    max-width: 1100px; }
+  figure { margin: 0; min-width: 0; }
+  .stage { position: relative; width: 100%; aspect-ratio: 412 / 860;
+    background: #000; border-radius: 8px; overflow: hidden;
+    cursor: pointer; outline: 1px solid #222; }
+  .stage canvas { position: absolute; inset: 0; width: 100%;
+    height: 100%; }
+  figcaption { margin-top: 6px; color: #aaa; font-size: 13px; }
+  figcaption b { color: #ff0088; margin-right: 3px; }
+  figcaption .nm { color: #fff; }
+  #big { position: fixed; inset: 0; background: #000;
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; z-index: 5; }
+  #big.on { display: flex; }
+  #big .stage { width: min(412px, 96vw, calc(86vh * 412 / 860));
+    height: auto; }
+  #big .cap { color: #ccc; margin: 8px 12px 0; text-align: center;
+    max-width: 30em; }
+  #big .nav { display: flex; gap: 8px; margin-top: 8px; }
+  button { font: inherit; color: #ddd; background: #161616;
+    border: 1px solid #333; border-radius: 6px; padding: 4px 12px;
+    cursor: pointer; }
+  body.only { padding: 0; }
+  body.only h1, body.only p.lead, body.only main { display: none; }
+  body.only #big { background: #000; }
+  body.only #big .cap, body.only #big .nav { display: none; }
+  body.only #big .stage { width: 100vw; height: 100vh; aspect-ratio: auto;
+    border-radius: 0; outline: none; }
+  @media (max-width: 760px) { main { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) {
+    body { padding: 8px; } main { gap: 8px; }
+    figcaption .desc { display: none; }
+  }
+</style></head>
+<body>
+<h1>Neon backgrounds: twenty kaleidoscopic ball shaders</h1>
+<p class="lead">Candidates for the colorful Ball Twister background: neon
+rainbow light on black, symmetric (mirror or N-fold), made of balls. Motion
+mixes several slow rates (golden ratio, &radic;2), so the picture never
+repeats on a loop. Tap a tile to see it large. Answer by number.</p>
+<main id="grid"></main>
+<div id="big"><div class="stage" id="bigstage"><canvas></canvas></div>
+  <div class="cap" id="bigcap"></div>
+  <div class="nav"><button id="prev">&larr;</button>
+    <button id="close">Close</button><button id="next">&rarr;</button></div>
+</div>
+<p class="lead" style="margin-top:14px">Reference ideas (crystal lattice,
+ball wall, rainbow wheel, layered point network) came as descriptions;
+all twenty shaders are our own code. Nothing here is wired into the game
+yet.</p>
+<script type="module">
+import { HEAD, TAIL, VARIANTS } from './shaders.js?v=neon3';
+const QS = new URLSearchParams(location.search);
+const FREEZE = QS.has('t') ? +QS.get('t') : null;
+const TOFF = QS.has('toff') ? +QS.get('toff') : 0;
+const ONLY = QS.has('big') ? +QS.get('big') : null;
+const WRAP = 7200; // seconds; highp keeps sin() exact far beyond this
+const START = 17;  // skip the very first second of every pattern
+window.errs = [];
+// One shared WebGL2 context renders every tile, then copies it into the
+// tile's 2D canvas: browsers cap live WebGL contexts at about 16.
+const glc = document.createElement('canvas');
+const gl = glc.getContext('webgl2', { antialias: false,
+  preserveDrawingBuffer: true, alpha: false });
+if (!gl) window.errs.push('no webgl2');
+const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
+function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s);
+  gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS))
+    window.errs.push(gl.getShaderInfoLog(o)); return o; }
+let vs = null;
+function program(i) {
+  if (!gl) return null;
+  vs = vs || sh(gl.VERTEX_SHADER, VS);
+  const pr = gl.createProgram(); gl.attachShader(pr, vs);
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, HEAD + VARIANTS[i].glsl + TAIL));
+  gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
+  const ok = gl.getProgramParameter(pr, gl.LINK_STATUS);
+  if (!ok) window.errs.push(`#${i + 1}: ` + gl.getProgramInfoLog(pr));
+  return { pr, ok, R: gl.getUniformLocation(pr, 'R'),
+    T: gl.getUniformLocation(pr, 'T') };
+}
+if (gl) {
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]),
+    gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+}
+const PROGS = VARIANTS.map((v, i) =>
+  ONLY === null || ONLY === i ? program(i) : null);
+function render(i, cv, T) {
+  const P = PROGS[i] || (PROGS[i] = program(i)); if (!P || !P.ok) return;
+  const w = cv.width, h = cv.height;
+  if (glc.width < w) glc.width = w; if (glc.height < h) glc.height = h;
+  gl.viewport(0, glc.height - h, w, h);
+  gl.useProgram(P.pr); gl.uniform2f(P.R, w, h); gl.uniform1f(P.T, T);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  cv.getContext('2d').drawImage(glc, 0, 0, w, h, 0, 0, w, h);
+}
+const tiles = [];
+const grid = document.getElementById('grid');
+const vis = new IntersectionObserver(es => es.forEach(e => {
+  const t = tiles.find(x => x.st === e.target); if (t) t.vis = e.isIntersecting;
+}), { rootMargin: '80px' });
+VARIANTS.forEach((v, i) => {
+  if (ONLY !== null) return;
+  const fig = document.createElement('figure');
+  fig.innerHTML = `<div class="stage"><canvas></canvas></div>
+    <figcaption><b>${i + 1}</b> <span class="nm">${v.name}</span>
+    <span class="desc"> &ndash; ${v.desc}</span></figcaption>`;
+  grid.append(fig);
+  const st = fig.querySelector('.stage');
+  const t = { i, st, cv: st.querySelector('canvas'), vis: false };
+  tiles.push(t); vis.observe(st); st.onclick = () => openBig(i);
+});
+const big = document.getElementById('big');
+const bigT = { i: 0, st: document.getElementById('bigstage'),
+  cv: document.querySelector('#bigstage canvas'), vis: true };
+function openBig(i) {
+  bigT.i = (i + VARIANTS.length) % VARIANTS.length;
+  const v = VARIANTS[bigT.i];
+  document.getElementById('bigcap').innerHTML =
+    `<b style="color:#ff0088">${bigT.i + 1}</b> ${v.name}: ${v.desc}`;
+  big.classList.add('on');
+}
+document.getElementById('close').onclick = () => big.classList.remove('on');
+document.getElementById('prev').onclick = () => openBig(bigT.i - 1);
+document.getElementById('next').onclick = () => openBig(bigT.i + 1);
+addEventListener('keydown', e => {
+  if (!big.classList.contains('on')) return;
+  if (e.key === 'Escape') big.classList.remove('on');
+  if (e.key === 'ArrowLeft') openBig(bigT.i - 1);
+  if (e.key === 'ArrowRight') openBig(bigT.i + 1);
+});
+if (ONLY !== null) { document.body.classList.add('only'); openBig(ONLY); }
+function size(t, cap) {
+  const r = t.st.getBoundingClientRect(),
+    d = Math.min(devicePixelRatio, cap);
+  const w = Math.max(1, Math.round(r.width * d)),
+    h = Math.max(1, Math.round(r.height * d));
+  if (t.cv.width !== w || t.cv.height !== h) { t.cv.width = w; t.cv.height = h; }
+}
+const t0 = performance.now();
+function clock(now) {
+  return FREEZE !== null ? FREEZE
+    : (START + TOFF + (now - t0) / 1000) % WRAP;
+}
+window.neonClock = () => clock(performance.now());
+function frame(now) {
+  const T = clock(now);
+  if (big.classList.contains('on')) { size(bigT, 2); render(bigT.i, bigT.cv, T); }
+  else for (const t of tiles) if (t.vis) { size(t, 1.5); render(t.i, t.cv, T); }
+  requestAnimationFrame(frame);
+}
+window.galleryOk = () => VARIANTS.map((v, i) =>
+  !!(PROGS[i] || (PROGS[i] = program(i))).ok);
+// mean absolute pixel change per tile over ms milliseconds (0..255)
+function grab(cv) {
+  const c = document.createElement('canvas'); c.width = 24; c.height = 50;
+  const g = c.getContext('2d'); g.drawImage(cv, 0, 0, 24, 50);
+  return g.getImageData(0, 0, 24, 50).data;
+}
+window.motion = (ms = 500) => new Promise(res => {
+  const list = big.classList.contains('on') ? [bigT] : tiles;
+  const a = list.map(t => grab(t.cv));
+  setTimeout(() => res(list.map((t, k) => { const b = grab(t.cv);
+    let s = 0; for (let j = 0; j < b.length; j += 4)
+      s += Math.abs(b[j] - a[k][j]) + Math.abs(b[j + 1] - a[k][j + 1])
+        + Math.abs(b[j + 2] - a[k][j + 2]);
+    return +(s / (b.length / 4 * 3)).toFixed(2); })), ms);
+});
+// render tile i at an explicit time into a w x h canvas, return 24x50 RGB
+window.snapAt = (i, T, w = 206, h = 430) => {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  render(i, cv, T); return Array.from(grab(cv));
+};
+requestAnimationFrame(frame);
+</script>
+</body></html>
