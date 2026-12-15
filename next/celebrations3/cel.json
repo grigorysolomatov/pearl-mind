@@ -1,0 +1,62 @@
+[
+ {
+  "n": 1,
+  "file": "01.html",
+  "name": "Trace, turn, split",
+  "desc": "The 3 traces itself breadth-first, the line fades as the rings turn once, then the wall splits left/right onto the aligned grid."
+ },
+ {
+  "n": 2,
+  "file": "02.html",
+  "name": "Pen stroke, notch lock, iris",
+  "desc": "One pen stroke draws the 3; the rings click round notch by notch carrying the line, then an iris dilates."
+ },
+ {
+  "n": 3,
+  "file": "03.html",
+  "name": "Quick trace, vault roll",
+  "desc": "Fast trace whose light gathers into the lock frame (key), rings turn, bolts retract and the round vault rolls aside into soft light."
+ },
+ {
+  "n": 4,
+  "file": "04.html",
+  "name": "Slow trace, airlock",
+  "desc": "Unhurried trace, then rings turn one after another (inner first), a vent pulse and four wedges retreat."
+ },
+ {
+  "n": 5,
+  "file": "05.html",
+  "name": "Riding lines, ring door",
+  "desc": "The constellation stays on the balls while the rings spin, then three arc rings align their gaps and expand away."
+ },
+ {
+  "n": 6,
+  "file": "06.html",
+  "name": "Rewind, louvres",
+  "desc": "The line retracts ball by ball into the centre, which keys the notch lock; the grid shows through opening louvres."
+ },
+ {
+  "n": 7,
+  "file": "07.html",
+  "name": "Key frame, hatch",
+  "desc": "The traced light becomes the lock frame, rings turn in sequence, two dogs rotate and the hatch folds up into light."
+ },
+ {
+  "n": 8,
+  "file": "08.html",
+  "name": "Brisk, blast segments",
+  "desc": "Shortest version: quick trace, one brisk ring turn, then horizontal bands slide out alternately."
+ },
+ {
+  "n": 9,
+  "file": "09.html",
+  "name": "Pen, notch, diagonal",
+  "desc": "Pen trace, notch lock carrying the line, then a diagonal seam parts onto a slow corridor of frames."
+ },
+ {
+  "n": 10,
+  "file": "10.html",
+  "name": "Sink into the grid",
+  "desc": "Trace, ring turn, then the whole wall sinks away with the board and the aligned grid fills the screen, board cells included."
+ }
+]

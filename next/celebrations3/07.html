@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<title>Ball Twister celebration 7</title></head>
+<body><script type="module">
+// Key frame, hatch: The traced light becomes the lock frame, rings turn in sequence, two dogs rotate and the hatch folds up into light.
+import { play } from './stage.js';
+import { hatch } from './doors.js';
+play({ name: "Key frame, hatch",
+  trace:{step:.075,order:'bfs',hold:.2}, hand:'key', lock:{mode:'seq',dur:.4}, door:hatch });
+</script></body></html>

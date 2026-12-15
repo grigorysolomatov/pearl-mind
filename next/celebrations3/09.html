@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<title>Ball Twister celebration 9</title></head>
+<body><script type="module">
+// Pen, notch, diagonal: Pen trace, notch lock carrying the line, then a diagonal seam parts onto a slow corridor of frames.
+import { play } from './stage.js';
+import { diagonal } from './doors.js';
+play({ name: "Pen, notch, diagonal",
+  trace:{step:.08,order:'pen',hold:.2}, hand:'ride', lock:{mode:'notch',dur:.7}, door:diagonal });
+</script></body></html>

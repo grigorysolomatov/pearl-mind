@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<title>Ball Twister celebration 2</title></head>
+<body><script type="module">
+// Pen stroke, notch lock, iris: One pen stroke draws the 3; the rings click round notch by notch carrying the line, then an iris dilates.
+import { play } from './stage.js';
+import { iris } from './doors.js';
+play({ name: "Pen stroke, notch lock, iris",
+  trace:{step:.085,order:'pen',hold:.2}, hand:'ride', lock:{mode:'notch',dur:.75}, door:iris });
+</script></body></html>

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<title>Ball Twister celebration 8</title></head>
+<body><script type="module">
+// Brisk, blast segments: Shortest version: quick trace, one brisk ring turn, then horizontal bands slide out alternately.
+import { play } from './stage.js';
+import { blast } from './doors.js';
+play({ name: "Brisk, blast segments",
+  trace:{step:.05,order:'bfs',hold:.15}, hand:'fade', lock:{mode:'circle',dur:.55}, door:blast });
+</script></body></html>

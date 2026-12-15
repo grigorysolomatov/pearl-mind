@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<title>Ball Twister celebration 10</title></head>
+<body><script type="module">
+// Sink into the grid: Trace, ring turn, then the whole wall sinks away with the board and the aligned grid fills the screen, board cells included.
+import { play } from './stage.js';
+import { liftAway } from './doors.js';
+play({ name: "Sink into the grid",
+  trace:{step:.075,order:'bfs',hold:.25}, hand:'fade', lock:{mode:'circle',dur:.7}, door:liftAway });
+</script></body></html>

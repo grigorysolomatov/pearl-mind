@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<title>Ball Twister celebration 5</title></head>
+<body><script type="module">
+// Riding lines, ring door: The constellation stays on the balls while the rings spin, then three arc rings align their gaps and expand away.
+import { play } from './stage.js';
+import { ringDoor } from './doors.js';
+play({ name: "Riding lines, ring door",
+  trace:{step:.07,order:'bfs',hold:.2}, hand:'ride', lock:{mode:'circle',dur:.7}, door:ringDoor });
+</script></body></html>

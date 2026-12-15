@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister: unlock celebrations (round 3)</title>
+<style>
+  body { margin: 0; background: #000; color: #ddd;
+    font: 14px/1.35 system-ui, sans-serif; padding: 12px; }
+  h1 { font-weight: 500; color: #fff; font-size: 19px; margin: 0 0 4px; }
+  p.lead { color: #999; margin: 0 0 12px; max-width: 62em; }
+  #bar { display: flex; gap: 10px; margin: 0 0 12px; }
+  #bar button { font: inherit; color: #ddd; background: #111;
+    border: 1px solid #333; border-radius: 8px; padding: 6px 12px;
+    cursor: pointer; }
+  main { display: grid; gap: 14px; grid-template-columns: repeat(5, 1fr);
+    max-width: 1400px; }
+  figure { margin: 0; min-width: 0; }
+  .stage { position: relative; width: 100%; aspect-ratio: 412 / 860;
+    background: #000 center / cover no-repeat; border-radius: 10px;
+    overflow: hidden; outline: 1px solid #222; cursor: pointer; }
+  .stage.live { outline: 2px solid #ff0088; }
+  .stage iframe { position: absolute; left: 0; top: 0; width: 412px;
+    height: 860px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .stage .open { position: absolute; right: 6px; bottom: 6px; z-index: 2;
+    color: #ddd; background: #000a; border-radius: 6px; padding: 3px 8px;
+    font-size: 12px; text-decoration: none; }
+  figcaption { margin-top: 6px; color: #aaa; font-size: 13px; }
+  figcaption b { color: #ff0088; margin-right: 3px; }
+  figcaption .nm { color: #fff; }
+  @media (max-width: 1100px) { main { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 800px) { main { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) {
+    body { padding: 8px; } main { gap: 10px;
+      grid-template-columns: repeat(2, 1fr); }
+    figcaption .desc { display: none; }
+  }
+</style></head>
+<body>
+<h1>Ball Twister: unlock celebrations (round 3)</h1>
+<p class="lead">New order: the solved picture traces its constellation
+first, then the lock's square rings turn and click open, then a door opens
+with the board as its lock (door styles from the doors gallery). Only ONE
+tile plays at a time (pink frame: the one nearest the middle of the
+screen, or the one you tapped); the others show a still. Tap a playing
+tile, or 'Open', for full screen with sound, haptics (phones) and Replay;
+tapping the screen there skips to the end. Medal later. Answer by
+number.</p>
+<div id="bar"><button id="mute"></button></div>
+<main id="grid"></main>
+<p class="lead" style="margin-top:14px">Mockups only, nothing is wired
+into the game. Sounds are synthesized in the browser (no files). Font:
+Tilt Neon, SIL Open Font License (fonts/OFL.txt).</p>
+<script type="module">
+import { audio } from './sfx.js';
+const mb = document.getElementById('mute');
+const lab = () => { mb.textContent = audio.muted() ? 'Sound: off'
+  : 'Sound: on'; };
+lab(); mb.onclick = () => { audio.setMuted(!audio.muted()); lab(); };
+const grid = document.getElementById('grid');
+let list = [];
+try { list = await (await fetch('cel.json', { cache: 'no-store' })).json(); }
+catch (e) { console.error('cel.json', e); }
+const tiles = list.map((m) => {
+  const fig = document.createElement('figure');
+  fig.innerHTML = `<div class="stage"><a class="open" href="${m.file}"
+    >Open</a></div><figcaption><b>${m.n}</b> <span class="nm">${m.name}
+    </span><span class="desc"> &ndash; ${m.desc}</span></figcaption>`;
+  grid.append(fig);
+  const st = fig.querySelector('.stage');
+  st.style.backgroundImage = `url(posters/${m.file.replace('.html',
+    '.jpg')})`;
+  return { ...m, st, frame: null, vis: false };
+});
+// one live tile: the pinned (tapped) one while on screen, else the
+// visible tile nearest the viewport centre
+let live = null, pinned = null;
+function fit(t) {
+  if (t.frame) t.frame.style.transform = `scale(${t.st.clientWidth / 412})`;
+}
+function setLive(t) {
+  if (t === live) return;
+  if (live) { live.frame.remove(); live.frame = null;
+    live.st.classList.remove('live'); }
+  live = t;
+  if (!t) return;
+  t.frame = document.createElement('iframe');
+  t.frame.src = t.file + '?tile=1';
+  t.frame.tabIndex = -1; t.frame.setAttribute('aria-hidden', 'true');
+  t.st.prepend(t.frame); t.st.classList.add('live'); fit(t);
+}
+function choose() {
+  if (pinned && pinned.vis) return setLive(pinned);
+  pinned = null;
+  const mid = innerHeight / 2, cx = innerWidth / 2;
+  let best = null, bd = 1e9;
+  for (const t of tiles) {
+    if (!t.vis) continue;
+    const r = t.st.getBoundingClientRect();
+    const d = Math.hypot((r.top + r.bottom) / 2 - mid,
+      ((r.left + r.right) / 2 - cx) * .5);
+    if (d < bd) { bd = d; best = t; }
+  }
+  setLive(best);
+}
+const io = new IntersectionObserver((es) => {
+  for (const e of es) { const t = tiles.find((x) => x.st === e.target);
+    if (t) t.vis = e.isIntersecting; }
+  choose();
+});
+tiles.forEach((t) => {
+  io.observe(t.st);
+  t.st.addEventListener('click', (e) => {
+    if (e.target.closest('.open')) return;
+    if (live === t) { location.href = t.file; return; }
+    pinned = t; setLive(t);
+  });
+});
+let sc = 0;
+addEventListener('scroll', () => { if (!sc) sc = requestAnimationFrame(() => {
+  sc = 0; if (!pinned) choose(); }); }, { passive: true });
+addEventListener('resize', () => { tiles.forEach(fit); choose(); });
+window.galleryTiles = () => tiles.map((t) => ({ n: t.n,
+  running: !!t.frame }));
+</script>
+</body></html>

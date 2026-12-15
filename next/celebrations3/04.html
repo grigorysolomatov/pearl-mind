@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<title>Ball Twister celebration 4</title></head>
+<body><script type="module">
+// Slow trace, airlock: Unhurried trace, then rings turn one after another (inner first), a vent pulse and four wedges retreat.
+import { play } from './stage.js';
+import { airlock } from './doors.js';
+play({ name: "Slow trace, airlock",
+  trace:{step:.085,order:'pen',hold:.2}, hand:'fade', lock:{mode:'seq',dur:.42}, door:airlock });
+</script></body></html>

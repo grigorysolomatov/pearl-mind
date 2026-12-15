@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<title>Ball Twister celebration 3</title></head>
+<body><script type="module">
+// Quick trace, vault roll: Fast trace whose light gathers into the lock frame (key), rings turn, bolts retract and the round vault rolls aside into soft light.
+import { play } from './stage.js';
+import { vaultRoll } from './doors.js';
+play({ name: "Quick trace, vault roll",
+  trace:{step:.055,order:'bfs',hold:.2}, hand:'key', lock:{mode:'circle',dur:.65}, door:vaultRoll });
+</script></body></html>

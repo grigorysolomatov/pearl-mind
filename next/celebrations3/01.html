@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<title>Ball Twister celebration 1</title></head>
+<body><script type="module">
+// Trace, turn, split: The 3 traces itself breadth-first, the line fades as the rings turn once, then the wall splits left/right onto the aligned grid.
+import { play } from './stage.js';
+import { splitSlide } from './doors.js';
+play({ name: "Trace, turn, split",
+  trace:{step:.075,order:'bfs',hold:.25}, hand:'fade', lock:{mode:'circle',dur:.7}, door:splitSlide });
+</script></body></html>
