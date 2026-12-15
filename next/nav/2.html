@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister navigation 2: Oval becomes the panel</title>
+<!-- Navigation 2 'Oval becomes the panel': the soft dark oval of the
+     start menu is one live shape. Going deeper it firms up into a
+     rounded dark panel that holds the next screen (and grows from the
+     word you tapped); the background drifts back: a slight zoom, blur
+     and dim per level of depth. Back reverses it. Shared: base.css,
+     tree.js, router.js, sfx.js, ../menus/bg.js. -->
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<style>
+  #shade { display: none; }
+  #bg { transition: transform 420ms cubic-bezier(.22,.8,.24,1),
+    filter 420ms cubic-bezier(.22,.8,.24,1); transform-origin: 50% 48%; }
+  html[data-depth="1"] #bg { transform: scale(1.06);
+    filter: brightness(.7) blur(2px); }
+  html[data-depth="2"] #bg { transform: scale(1.11);
+    filter: brightness(.6) blur(3.5px); }
+  /* the morphing shape: a blurred dark rounded box */
+  #blob { position: fixed; z-index: 0; pointer-events: none;
+    background: rgba(0, 0, 0, .86); will-change: left, top, width, height; }
+  #stage { z-index: 1; }
+  .screen .back { bottom: calc(4.5vh + 6px); }
+  .reduced #bg { transition-duration: 1ms; }
+</style></head>
+<body>
+<div id="shade"></div>
+<div id="blob"></div>
+<main id="stage"></main>
+<script type="module" src="../menus/bg.js"></script>
+<script type="module">
+import { createRouter, anim, easeOut, easeInOut, reducedMotion }
+  from './router.js';
+import { DEPTH } from './tree.js';
+
+const blob = document.getElementById('blob');
+// shape per screen kind: the main oval, or a panel framing the content
+function shape(id) {
+  const W = innerWidth, H = innerHeight;
+  if (id === 'main') {
+    // matches 02's radial oval: 95% x 60% ellipse at 50% 48%
+    return { left: W * 0.5 - W * 0.62, top: H * 0.48 - H * 0.34,
+      width: W * 1.24, height: H * 0.68, radius: '50%', blur: 38,
+      alpha: 0.84 };
+  }
+  const w = Math.min(W * 0.9, 440), h = H * 0.8;
+  return { left: (W - w) / 2, top: H * 0.06, width: w, height: h,
+    radius: '34px', blur: 9, alpha: 0.8 };
+}
+const css = (s) => ({ left: s.left + 'px', top: s.top + 'px',
+  width: s.width + 'px', height: s.height + 'px', borderRadius: s.radius,
+  filter: `blur(${s.blur}px)`, opacity: s.alpha });
+function place(id) { Object.assign(blob.style, css(shape(id))); }
+addEventListener('resize', () => place(document.documentElement.dataset.screen
+  || 'main'));
+
+async function transition({ from, to, dir, fromId, toId, origin }) {
+  const D = 430;
+  document.documentElement.dataset.depth = DEPTH[toId];
+  const a = shape(fromId), b = shape(toId);
+  const morph = anim(blob, [css(a), css(b)], { duration: D,
+    easing: easeInOut });
+  // content: forward grows out of the tapped word, back sinks into it
+  let ox = '50%', oy = '50%';
+  if (origin) {
+    const r = origin.getBoundingClientRect();
+    ox = r.left + r.width / 2 + 'px'; oy = r.top + r.height / 2 + 'px';
+  }
+  to.style.transformOrigin = `${ox} ${oy}`;
+  from.style.transformOrigin = '50% 50%';
+  const out = anim(from, [{ opacity: 1, transform: 'scale(1)' },
+    { opacity: 0, transform: `scale(${dir > 0 ? 0.92 : 1.05})` }],
+  { duration: 220, easing: 'ease-in' });
+  const inn = anim(to, [
+    { opacity: 0, transform: `scale(${dir > 0 ? 0.86 : 1.06})` },
+    { opacity: 1, transform: 'scale(1)' }],
+  { duration: 340, delay: 140, easing: easeOut });
+  await Promise.all([morph, out, inn]);
+  place(toId); blob.getAnimations().forEach((x) => x.cancel());
+}
+
+document.documentElement.dataset.depth = 0;
+place('main');
+createRouter({ root: document.getElementById('stage'), transition,
+  onchange: (id) => {
+    document.documentElement.dataset.depth = DEPTH[id];
+    if (reducedMotion()) place(id);
+  },
+  reducedTransition: async ({ from, to, toId }) => {
+    document.documentElement.dataset.depth = DEPTH[toId];
+    place(toId);
+    await Promise.all([
+      anim(from, [{ opacity: 1 }, { opacity: 0 }], { duration: 140 }),
+      anim(to, [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 180, delay: 60 })]);
+  } });
+</script>
+</body></html>

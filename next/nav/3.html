@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister navigation 3: Side stack</title>
+<!-- Navigation 3 'Side stack': screens sit side by side like a native
+     phone app. A new screen slides in from the right while the old one
+     drifts a third of the way left and fades; its items cascade in.
+     A '< Back' sits top left, and a swipe to the right drags the
+     screen back under the finger (let go early and it springs home).
+     The background and the dark oval stay put. Shared: base.css,
+     tree.js, router.js, sfx.js, ../menus/bg.js. -->
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<style>
+  .screen { will-change: transform, opacity; }
+  /* Back goes top left, iOS style, with a chevron */
+  .screen .back { top: max(2.4vh, env(safe-area-inset-top)); bottom: auto;
+    left: 3vw; transform: none; padding: 10px 16px 10px 10px; }
+  .back .chev { display: inline; }
+  .screen { padding: 0; }
+  .screen h2.title { margin-bottom: 3vh; }
+</style></head>
+<body>
+<div id="shade"></div>
+<main id="stage"></main>
+<script type="module" src="../menus/bg.js"></script>
+<script type="module">
+import { createRouter, anim, easeOut } from './router.js';
+
+const D = 400, PAR = 0.32;   // duration, parallax share of the old screen
+const ease = 'cubic-bezier(.32, .72, 0, 1)'; // iOS-like settle
+const cascade = (s) => [...s.querySelectorAll('.menu li, .levels > .lv, '
+  + '.settings > *, .daily > *, .levelph > *, .about > p')].slice(0, 10);
+
+const W = () => innerWidth;
+const pose = (s, x) => { s.style.transform = `translate3d(${x}px,0,0)`; };
+
+async function transition({ from, to, dir }) {
+  const w = W();
+  // the deeper screen is always on top
+  if (dir < 0) from.parentNode.append(from);
+  const top = dir > 0 ? to : from, under = dir > 0 ? from : to;
+  const fwd = dir > 0;
+  const p1 = anim(top, [{ transform: `translate3d(${fwd ? w : 0}px,0,0)` },
+    { transform: `translate3d(${fwd ? 0 : w}px,0,0)` }],
+  { duration: D, easing: ease });
+  // the screen underneath fades out early so two titles never overlap
+  const x0 = fwd ? 0 : -w * PAR, x1 = fwd ? -w * PAR : 0;
+  const p2 = anim(under, fwd
+    ? [{ transform: `translate3d(${x0}px,0,0)`, opacity: 1 },
+      { opacity: 0, offset: 0.45 },
+      { transform: `translate3d(${x1}px,0,0)`, opacity: 0 }]
+    : [{ transform: `translate3d(${x0}px,0,0)`, opacity: 0 },
+      { opacity: 0, offset: 0.4 },
+      { transform: `translate3d(${x1}px,0,0)`, opacity: 1 }],
+  { duration: D, easing: ease });
+  // the top screen is see-through: fade it as it leaves
+  if (!fwd) anim(top, [{ opacity: 1 }, { opacity: 0 }],
+    { duration: D * 0.8, easing: 'ease-in' });
+  const items = fwd ? cascade(to).map((it, i) => anim(it,
+    [{ opacity: 0, transform: 'translateX(26px)' },
+      { opacity: 1, transform: 'none' }],
+    { duration: 340, delay: 90 + i * 35, easing: easeOut })) : [];
+  await Promise.all([p1, p2, ...items]);
+}
+
+// interactive swipe back: screen follows the finger
+let g = null;
+const under = (p) => Math.max(0, Math.min(1, (p - 0.25) / 0.6));
+const drag = {
+  begin(ctx) {
+    g = ctx; g.p = 0;
+    ctx.to.style.opacity = 0; pose(ctx.to, -W() * PAR);
+  },
+  move(p) {
+    g.p = p; const w = W();
+    pose(g.from, p * w);
+    pose(g.to, -w * PAR * (1 - p)); g.to.style.opacity = under(p);
+    g.from.style.opacity = 1 - 0.85 * p;
+  },
+  async end(commit, v) {
+    const w = W(), p0 = g.p, p1 = commit ? 1 : 0;
+    const dur = Math.max(160, Math.min(380, Math.abs(p1 - p0) * D
+      / Math.max(1, Math.abs(v) * 1.2)));
+    const fx = (p) => `translate3d(${p * w}px,0,0)`;
+    const tx = (p) => `translate3d(${-w * PAR * (1 - p)}px,0,0)`;
+    g.from.style.transform = ''; g.to.style.transform = '';
+    g.to.style.opacity = ''; g.from.style.opacity = '';
+    await Promise.all([
+      anim(g.from, [{ transform: fx(p0), opacity: 1 - 0.85 * p0 },
+        { transform: fx(p1), opacity: 1 - 0.85 * p1 }],
+      { duration: dur, easing: ease }),
+      anim(g.to, [{ transform: tx(p0), opacity: under(p0) },
+        { transform: tx(p1), opacity: under(p1) }],
+      { duration: dur, easing: ease })]);
+    for (const s of [g.from, g.to]) {
+      s.getAnimations().forEach((a) => a.cancel());
+      s.style.transform = ''; s.style.opacity = '';
+    }
+    g = null;
+  },
+};
+
+createRouter({ root: document.getElementById('stage'), transition, drag });
+</script>
+</body></html>

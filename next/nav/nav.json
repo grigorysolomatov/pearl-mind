@@ -1,0 +1,8 @@
+[
+  { "n": 1, "file": "1.html", "name": "Quiet swap",
+    "desc": "The dark oval and background never move; old words fade and sink, new words rise in one after another." },
+  { "n": 2, "file": "2.html", "name": "Oval becomes the panel",
+    "desc": "The soft oval firms into a dark panel holding the next screen, grown from the word you tapped; the background zooms back and blurs per level." },
+  { "n": 3, "file": "3.html", "name": "Side stack",
+    "desc": "Native-phone style: screens slide in from the right with items cascading in; Back top left; swipe right drags the screen back under your finger." }
+]
