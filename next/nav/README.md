@@ -10,7 +10,7 @@ by `publish-pearl-mind-next.sh` (copies design/nav; pages load
   captions from `nav.json`. A slot without a file shows "coming".
 - `nav.json`: `[{ n, file: "N.html", name, desc }]`, one line each.
 - `base.css`: the shared 02 look (Tilt Neon, pink title, cyan words,
-  amber Settings/Back, `#shade` oval) and all list/toggle/toast styles,
+  amber Settings/Back, `#shade` oval) and all list/toggle styles,
   hover / focus-visible / press (`.pressed`) feedback, reduced motion.
 - `tree.js`: menu tree. `build(id, arg)` returns a fresh
   `section.screen`; screens main, learn, play, daily, settings, about,
@@ -25,10 +25,21 @@ by `publish-pearl-mind-next.sh` (copies design/nav; pages load
 - `router.js`: `createRouter({ root, transition, drag?, whoosh?,
   onchange?, reducedTransition? })`. It owns the stack, history
   (browser back), Escape/Backspace/Alt+Left, arrow-key focus moves,
-  click handling (data-go / data-back / data-toggle / data-locked),
-  sounds + haptics, the locked toast and right-swipe back. Helpers
+  click handling (data-go / data-back / data-toggle),
+  sounds + haptics and right-swipe back. Helpers
   `anim(node, frames, opts)` (WAAPI, resolves when done), `easeOut`,
-  `easeIn`, `easeInOut`, `reducedMotion()`, `sleep()`.
+  `easeIn`, `easeInOut`, `reducedMotion()`, `sleep()`, and
+  `stagger(i, n, step, cap)` (cascade delay; the whole cascade spans at
+  most `cap` ms, so long lists settle as fast as short ones).
+
+## Locked levels and speed
+- Lists show only open levels: no locks, no totals, no numbers that
+  hint how many exist. Settings > Open all levels (dev switch) shows
+  everything. `tree.locked()` decides what is open.
+- Thumbnails are drawn once from pre-blurred ball sprites and cached;
+  `prewarm()` (called by the router at start) fills the cache at idle,
+  so tapping Play builds the list from ready images
+  (`window.thumbsReady` = ms the prewarm took).
 
 ## Writing a version (N.html)
 ```html
@@ -61,7 +72,7 @@ createRouter({ root: document.getElementById('stage'), transition });
 
 ## Testing
 Headless chromium at 412x860, CDP mouse taps: main -> Learn -> Back,
-Play -> locked level (toast) -> open level -> Escape -> history.back(),
+Play (3 open levels, no locks) -> open level -> Escape -> history.back(),
 Daily, Settings -> Sound toggle (localStorage `bt-nav.sound` = '0',
 aria-pressed false) -> About -> Escape x2, arrow keys + Enter, mouse
 drag to the right on a sub screen (swipe back). `window.nav.state()`

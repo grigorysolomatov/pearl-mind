@@ -1,0 +1,287 @@
+// Neon presentation of the existing 7x7 twist rules.
+import * as E from './engine.js?v=neon2';
+import { decodeTurn } from './vendor/board.js?v=neon2';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon2';
+import { sfx, settings } from './sfx.js?v=neon2';
+import { startFireworks, stopFireworks } from './fireworks.js?v=neon2';
+import { medalFor, MEDALS } from './scores.js?v=neon2';
+
+const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;
+const ease = u => u < .5 ? 4*u*u*u : 1 - (-2*u+2)**3/2;
+let activeGame = null;
+export const currentGame = () => activeGame;
+
+export function buildLevel(level, list, index) {
+  const run = E.createRun(level);
+  const section = el('section', 'screen game');
+  section.dataset.screen = 'level';
+  const header = el('header', 'game-head');
+  header.append(el('h2', 'logo', 'Ball Twister'), pair(level, 64));
+  const counter = el('p', 'moves', ''); header.append(counter);
+  const wrap = el('div', 'board-wrap');
+  const cv = el('canvas', 'board');
+  cv.setAttribute('aria-label', 'Twist board. Tap an inner ball, then drag '
+    + 'the wheel or use the turn arrows.');
+  cv.setAttribute('role', 'img');
+  const wheel = el('div', 'wheel');
+  wheel.innerHTML = '<svg viewBox="-150 -150 300 300" '
+    + 'aria-hidden="true"><circle class="outer" r="120"/>'
+    + '<circle class="rim" r="31"/></svg>';
+  const left = action('', 'ccw', 'turn-arrow');
+  const right = action('', 'cw', 'turn-arrow');
+  left.setAttribute('aria-label', 'Turn counterclockwise');
+  right.setAttribute('aria-label', 'Turn clockwise');
+  const arc = '<svg viewBox="0 0 48 48" aria-hidden="true">'
+    + '<path d="M10 30A15 15 0 1 1 35 35M35 25V35H25"/></svg>';
+  right.innerHTML = arc; left.innerHTML = arc;
+  left.classList.add('ccw');
+  const tip = el('p', 'guide', 'Tap a ball to choose a block');
+  const actions = el('div', 'game-actions');
+  const undo = action('Undo', 'undo'); undo.hidden = true;
+  const submit = action('Submit', 'submit'); submit.hidden = true;
+  const watch = action('Watch solution', 'watch'); watch.hidden = !settings.get('god');
+  const restart = action('Restart', 'restart'); restart.hidden = true;
+  actions.append(undo, submit, watch, restart, back());
+  wrap.append(cv, wheel, left, right);
+  section.append(header, wrap, tip, actions);
+  const g = cv.getContext('2d');
+  let geometry = { cell: 0, x: 0, y: 0 }, pivot = null;
+  let anim = null, drag = null, raf = 0, started = 0, solveAt = 0;
+  let guideIndex = 0, guided = list === 'learn', disposed = false;
+  let watching = false, watchTimer = 0;
+  const game = { run, list, index, section, level,
+    elapsed: () => started ? ((solveAt || performance.now()) - started) / 1000 : 0,
+    state: () => ({ level: true, id: level.id, list,
+      board: [...run.board], moves: E.stepsOf(run.moves),
+      count: run.moves.length, solved: !anim && E.solved(run),
+      pivot, animation: anim && { held: anim.held, t0: anim.t0,
+        duration: anim.duration, now: performance.now() },
+      disposed, angle: anim?.angle || 0, geometry: globalGeometry() }),
+    dispose() { disposed = true; cancelAnimationFrame(raf);
+      clearTimeout(watchTimer); resize.disconnect(); stopFireworks();
+      if (activeGame === game) activeGame = null; },
+  };
+  activeGame?.dispose(); activeGame = game;
+  function globalGeometry() {
+    const b = cv.getBoundingClientRect();
+    return { x: b.x + geometry.x, y: b.y + geometry.y,
+      cell: geometry.cell };
+  }
+  function update() {
+    const done = !anim && E.solved(run);
+    counter.textContent = run.moves.length ? `${run.moves.length} move`
+      + (run.moves.length === 1 ? '' : 's') : '';
+    undo.hidden = !run.moves.length || watching;
+    submit.hidden = !done || watching;
+    restart.hidden = !run.moves.length || watching;
+    watch.hidden = !settings.get('god') || watching;
+    section.classList.toggle('solved', done);
+    if (done) {
+      if (!solveAt) {
+        solveAt = performance.now(); sfx.confirm();
+        if (!watching && settings.get('motion')
+          && new URLSearchParams(location.search).get('fw') !== 'off') {
+          startFireworks({ geo: () => { const p = globalGeometry();
+            return { ox:p.x, oy:p.y, cell:p.cell }; },
+            pics: level.target.map(([r,c]) => [r+3,c+3]),
+            waves: MEDALS.indexOf(medalFor(run.moves.length,level.optimal))+1,
+            delay: .55 });
+        }
+      }
+      tip.textContent = 'Picture complete';
+    } else {
+      if (solveAt) stopFireworks();
+      solveAt = 0;
+      const step = guided && level.solution[guideIndex];
+      tip.textContent = watching ? 'Watching · tap Back to leave'
+        : step ? (pivot ? 'Drag the wheel ' + (step[2] > 0
+          ? 'clockwise' : 'counterclockwise') : 'Tap the marked ball')
+        : pivot ? 'Drag the wheel to turn' : 'Tap a ball to choose a block';
+    }
+    left.hidden = right.hidden = !pivot || watching;
+    wheel.classList.toggle('on', !!pivot);
+  }
+  function select(r, c) {
+    if (r < 1 || c < 1 || r > 5 || c > 5) { pivot = null; update(); return; }
+    const step = guided && level.solution[guideIndex];
+    if (step && (step[0] !== r || step[1] !== c)) return;
+    if (pivot) {
+      const ghost = wheel.cloneNode(true); ghost.classList.add('ghost');
+      wrap.append(ghost); requestAnimationFrame(() => ghost.classList.remove('on'));
+      setTimeout(() => ghost.remove(), 230);
+    }
+    pivot = { r, c };
+    const { cell, x, y } = geometry;
+    wheel.classList.remove('on'); wheel.style.transition = 'none';
+    wheel.style.left = `${x+c*cell}px`; wheel.style.top = `${y+r*cell}px`;
+    wheel.style.width = wheel.style.height = `${3*cell}px`;
+    void wheel.offsetWidth; wheel.style.transition = '';
+    for (const [button, sign] of [[left,-1],[right,1]]) {
+      button.style.left = `${x+(c+sign*.95)*cell}px`;
+      button.style.top = `${y+(r-.95)*cell}px`;
+    }
+    sfx.tap(); update();
+  }
+  function guideTurn(r,c,q) {
+    if (!guided) return;
+    const wanted = level.solution.slice(guideIndex, guideIndex + Math.abs(q));
+    if (wanted.length && wanted.every(s => s[0]===r && s[1]===c
+      && s[2]===Math.sign(q))) guideIndex += Math.abs(q);
+    else guided = false;
+  }
+  function beginTurn(r, c, q, from = 0, duration = PLAY_MS, undoing = false) {
+    if (disposed) return;
+    anim = null; drag = null;
+    const before = run.board.slice();
+    if (undoing) E.undo(run); else {
+      if (!started) started = performance.now();
+      const changed = E.turn(run, r, c, q);
+      if (q % 4) { if (changed) sfx.tap(); else sfx.deny(); }
+      guideTurn(r,c,q);
+    }
+    anim = { r, c, before, from, to: q*Q, angle: from,
+      t0: performance.now(), duration: settings.get('motion') ? duration : 80 };
+    update();
+  }
+  function turn(q) {
+    if (!pivot || watching) return;
+    beginTurn(pivot.r, pivot.c, q);
+  }
+  left.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); turn(-1);
+  });
+  right.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); turn(1);
+  });
+  undo.addEventListener('click', () => {
+    if (!run.moves.length || watching) return;
+    const t = decodeTurn(run.moves.at(-1));
+    guided = false; pivot = null; sfx.back();
+    beginTurn(t.r,t.c,t.q === 3 ? 1 : -t.q,0,PLAY_MS,true);
+  });
+  restart.addEventListener('click', () => {
+    window.nav.replace('level', `${list}:${index}`);
+  });
+  submit.addEventListener('click', () => {
+    if (!anim && E.solved(run) && !watching) {
+      section.dispatchEvent(new CustomEvent('neon-submit',
+        { bubbles: true, detail: game }));
+    }
+  });
+  watch.addEventListener('click', () => {
+    run.board = E.picture(level.start); run.moves = []; pivot = null;
+    guided = false; watching = true; let i = 0;
+    function next() {
+      if (disposed) return;
+      const step = level.solution[i++];
+      if (!step) { watching = false; run.moves = [];
+        window.nav.replace('level', `${list}:${index}`); return; }
+      beginTurn(...step); update();
+      watchTimer = setTimeout(next, PLAY_MS + 160);
+    }
+    next();
+  });
+  const xy = e => {
+    const b = cv.getBoundingClientRect();
+    return [e.clientX-b.x, e.clientY-b.y];
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (watching || section.inert) return;
+    anim = null; update();
+    const [x,y] = xy(e), p = pivot;
+    const px = p && geometry.x+p.c*geometry.cell;
+    const py = p && geometry.y+p.r*geometry.cell;
+    const dist = p ? Math.hypot(x-px,y-py) : Infinity;
+    drag = { x,y,px,py,p, t0: performance.now(), a0: Math.atan2(y-py,x-px),
+      held: false, angle: 0, onWheel: dist < 1.7*geometry.cell
+        && dist > .25*geometry.cell, hist: [] };
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag || !drag.onWheel) return;
+    const d = drag, [x,y] = xy(e);
+    if (!d.held && Math.hypot(x-d.x,y-d.y) < 14) return;
+    d.held = true;
+    let angle = Math.atan2(y-d.py,x-d.px)-d.a0;
+    while (angle-d.angle > Math.PI) angle -= Math.PI*2;
+    while (angle-d.angle < -Math.PI) angle += Math.PI*2;
+    d.angle = angle;
+    const now = performance.now(); d.hist.push([now,angle]);
+    while (d.hist.length > 2 && now-d.hist[0][0] > 90) d.hist.shift();
+    anim = { ...d.p, before: run.board, angle, held: true };
+    update();
+  });
+  function release(e, cancel = false) {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (d.held) {
+      const [t0,a0] = d.hist[0] || [0,d.angle];
+      const [t1,a1] = d.hist.at(-1) || [0,d.angle];
+      const now = performance.now();
+      let w = t1>t0 && now-t1<120 ? (a1-a0)/(t1-t0)*1000 : 0;
+      const quick = now-d.t0<280 && Math.abs(d.angle)>.05;
+      if (quick && !w) w = Math.sign(d.angle)*10;
+      const flick = Math.abs(w)>5 || quick;
+      let q = Math.round(d.angle/Q);
+      if (flick) q = (w>0 ? Math.ceil(d.angle/Q-.05)
+        : Math.floor(d.angle/Q+.05)) || Math.sign(w);
+      if (cancel) q = 0;
+      beginTurn(d.p.r,d.p.c,q,d.angle,flick ? PLAY_MS : SETTLE_MS);
+    } else if (!cancel) {
+      const [x,y] = xy(e);
+      if (Math.hypot(x-d.x,y-d.y)<14) {
+        select(Math.round((y-geometry.y)/geometry.cell),
+          Math.round((x-geometry.x)/geometry.cell));
+      }
+    }
+  }
+  cv.addEventListener('pointerup', e => release(e));
+  cv.addEventListener('pointercancel', e => release(e,true));
+  function draw(now) {
+    if (disposed) return;
+    raf = requestAnimationFrame(draw);
+    if (!cv.isConnected || document.hidden) return;
+    if (anim && !anim.held) {
+      const u = Math.min(1,(now-anim.t0)/anim.duration);
+      anim.angle = anim.from + (anim.to-anim.from)*ease(u);
+      if (u === 1) { anim = null; update(); }
+    }
+    const { cell,x,y } = geometry;
+    g.clearRect(0,0,cv.clientWidth,cv.clientHeight);
+    const board = anim ? anim.before : run.board;
+    for (let r=0;r<7;r++) for (let c=0;c<7;c++) {
+      let bx=x+c*cell, by=y+r*cell;
+      if (anim && Math.abs(r-anim.r)<=1 && Math.abs(c-anim.c)<=1) {
+        const a=anim.angle, dx=(c-anim.c)*cell, dy=(r-anim.r)*cell;
+        bx=x+anim.c*cell+dx*Math.cos(a)-dy*Math.sin(a);
+        by=y+anim.r*cell+dx*Math.sin(a)+dy*Math.cos(a);
+      }
+      paintBall(g,bx,by,cell,!!board[r*7+c]);
+    }
+    const step = guided && !pivot && level.solution[guideIndex];
+    if (step && !anim && !E.solved(run)) {
+      g.save(); g.strokeStyle='#dcfdff'; g.lineWidth=1.4;
+      g.beginPath(); g.arc(x+step[1]*cell,y+step[0]*cell,.36*cell,0,7);
+      g.stroke(); g.restore();
+    }
+    if (solveAt && now-solveAt<1400 && settings.get('motion')) {
+      const glow=Math.sin(Math.PI*(now-solveAt)/1400);
+      g.save(); g.globalAlpha=glow*.35;
+      for (let r=0;r<7;r++) for(let c=0;c<7;c++) if(run.board[r*7+c]) {
+        paintBall(g,x+c*cell,y+r*cell,cell*(1+glow*.5),true);
+      }
+      g.restore();
+    }
+  }
+  const resize = new ResizeObserver(() => {
+    const size = wrap.clientWidth, dpr = Math.min(2,devicePixelRatio||1);
+    cv.width=cv.height=Math.round(size*dpr);
+    g.setTransform(dpr,0,0,dpr,0,0);
+    geometry={ cell:size/7.8, x:size/2-3*size/7.8,
+      y:size/2-3*size/7.8 };
+    if (pivot) select(pivot.r,pivot.c);
+  });
+  resize.observe(wrap); update(); raf=requestAnimationFrame(draw);
+  return section;
+}
+window.neon = { state: () => activeGame?.state() || { level:false } };

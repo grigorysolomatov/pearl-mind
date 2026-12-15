@@ -14,7 +14,6 @@
 //       .item  every focusable choice, in reading order
 //         [data-go=id][data-arg=..]   opens a screen
 //         [data-toggle=key]           flips a setting (aria-pressed)
-//         [data-locked]               closed level (deny sound + toast)
 //     .back[data-back]   (not on main) ; .setbtn on main
 
 import { LEARN, PLAY, DAILY } from './levels.js';
@@ -41,50 +40,94 @@ export function dailyIndex(d = new Date()) {
   return ((day % DAILY.length) + DAILY.length) % DAILY.length;
 }
 // Play opens three at a time in the game; nothing is solved here, so the
-// first three are open. God mode (Settings) opens everything.
+// first three are open. Locked levels are never shown. God mode
+// (Settings > Open all levels, a dev switch) shows everything.
 export function locked(list, i) {
   return list === 'play' && i >= 3 && !settings.get('god');
 }
 
 // 7x7 picture: white picture balls bright cyan, the rest dim violet.
+// Each picture is drawn once into a cached image URL; the glowing ball
+// is one pre-blurred sprite stamped per lit cell (shadowBlur per ball
+// was the main cost of opening Play). prewarm() fills the cache at idle
+// with async PNG encoding, so a tap never waits for drawing.
 const thumbCache = new Map();
-export function thumb(pts, px) {
-  const key = JSON.stringify(pts) + px;
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  let url = thumbCache.get(key);
-  if (!url) {
-    const c = document.createElement('canvas');
-    c.width = c.height = Math.round(px * dpr);
-    const g = c.getContext('2d'); g.scale(dpr, dpr);
-    const cell = px / 7.4, o = (px - cell * 7) / 2;
-    const on = new Set(pts.map(([r, k]) => `${r + 3},${k + 3}`));
-    for (let r = 0; r < 7; r++) for (let k = 0; k < 7; k++) {
-      const x = o + (k + 0.5) * cell, y = o + (r + 0.5) * cell;
-      const lit = on.has(`${r},${k}`);
-      g.beginPath(); g.arc(x, y, cell * (lit ? 0.36 : 0.27), 0, 7);
-      if (lit) {
-        g.shadowColor = 'rgba(47, 230, 255, .9)'; g.shadowBlur = cell * 0.5;
-        g.fillStyle = '#c9fbff';
-      } else {
-        g.shadowBlur = 0; g.fillStyle = 'rgba(150, 90, 230, .42)';
-      }
-      g.fill();
-    }
-    url = c.toDataURL(); thumbCache.set(key, url);
+const sprites = new Map();
+const DPR = () => Math.min(2, devicePixelRatio || 1);
+function sprite(cell, dpr, lit) {
+  const k = `${cell}|${dpr}|${lit}`;
+  let c = sprites.get(k);
+  if (c) return c;
+  const pad = Math.ceil(cell * 1.4), n = Math.ceil(pad * 2 * dpr);
+  c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  g.beginPath(); g.arc(pad, pad, cell * (lit ? 0.36 : 0.27), 0, 7);
+  if (lit) {
+    g.shadowColor = 'rgba(47, 230, 255, .9)'; g.shadowBlur = cell * 0.5;
+    g.fillStyle = '#c9fbff';
+  } else g.fillStyle = 'rgba(150, 90, 230, .42)';
+  g.fill();
+  c.pad = pad; sprites.set(k, c);
+  return c;
+}
+function draw(pts, px) {
+  const dpr = DPR();
+  const c = document.createElement('canvas');
+  c.width = c.height = Math.round(px * dpr);
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const cell = px / 7.4, o = (px - cell * 7) / 2;
+  const on = new Set(pts.map(([r, k]) => `${r + 3},${k + 3}`));
+  for (let r = 0; r < 7; r++) for (let k = 0; k < 7; k++) {
+    const sp = sprite(cell, dpr, on.has(`${r},${k}`));
+    const x = o + (k + 0.5) * cell, y = o + (r + 0.5) * cell;
+    g.drawImage(sp, x - sp.pad, y - sp.pad, sp.pad * 2, sp.pad * 2);
   }
+  return c;
+}
+const keyOf = (pts, px) => JSON.stringify(pts) + '@' + px + 'x' + DPR();
+export function thumb(pts, px) {
+  const key = keyOf(pts, px);
+  let url = thumbCache.get(key);
+  if (!url) { url = draw(pts, px).toDataURL(); thumbCache.set(key, url); }
   const i = el('img', 'thumb'); i.src = url; i.alt = '';
-  i.width = i.height = px; i.draggable = false;
+  i.width = i.height = px; i.draggable = false; i.decoding = 'sync';
   return i;
+}
+// Fill the thumbnail cache in small idle slices (lists the menu can
+// open: Learn, Play including god-mode levels, today's Daily).
+export function prewarm() {
+  const jobs = [];
+  const add = (lv, px) => { jobs.push([lv.start, px], [lv.target, px]); };
+  LEARN.forEach((lv) => add(lv, 76));
+  PLAY.forEach((lv) => add(lv, 50));
+  add(DAILY[dailyIndex()], 92);
+  const idle = window.requestIdleCallback
+    || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 30));
+  let pending = 0;
+  const t0 = performance.now();
+  const done = () => { if (!jobs.length && !pending)
+    window.thumbsReady = Math.round(performance.now() - t0); };
+  const step = (dl) => {
+    while (jobs.length && dl.timeRemaining() > 3) {
+      const [pts, px] = jobs.shift();
+      const key = keyOf(pts, px);
+      if (thumbCache.has(key)) continue;
+      thumbCache.set(key, '');           // claimed; real URL follows
+      const c = draw(pts, px); pending++;
+      c.toBlob((b) => {
+        const u = b ? URL.createObjectURL(b) : c.toDataURL();
+        new Image().src = u;              // decode ahead of the tap
+        thumbCache.set(key, u); pending--; done();
+      });
+    }
+    if (jobs.length) idle(step);
+  };
+  idle(step);
 }
 const ARROW = '<svg class="arrow" viewBox="0 0 40 16" aria-hidden="true">'
   + '<path d="M2 8 H35 M28 2 L36 8 L28 14" fill="none" '
   + 'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
   + 'stroke-linejoin="round"/></svg>';
-const LOCK = '<svg class="lock" viewBox="0 0 16 18" aria-hidden="true">'
-  + '<rect x="2" y="8" width="12" height="9" rx="2" fill="currentColor"/>'
-  + '<path d="M5 8 V5.5 a3 3 0 0 1 6 0 V8" fill="none" '
-  + 'stroke="currentColor" stroke-width="1.8"/></svg>';
-
 export function pair(lv, px) {
   const p = el('span', 'pair');
   p.append(thumb(lv.start, px), el('span', 'arr', ARROW), thumb(lv.target, px));
@@ -96,14 +139,8 @@ function levelButton(list, i, px) {
   const b = el('button', 'item lv');
   b.dataset.key = `${list}:${i}`;
   b.append(pair(lv, px));
-  b.setAttribute('aria-label', `Level ${i + 1}`);
-  if (locked(list, i)) {
-    b.dataset.locked = '';
-    b.setAttribute('aria-label', `Level ${i + 1}, locked`);
-    b.insertAdjacentHTML('beforeend', LOCK);
-  } else {
-    b.dataset.go = 'level'; b.dataset.arg = `${list}:${i}`;
-  }
+  b.setAttribute('aria-label', 'Level');
+  b.dataset.go = 'level'; b.dataset.arg = `${list}:${i}`;
   return b;
 }
 
@@ -140,8 +177,12 @@ export function build(id, arg) {
   if (id === 'learn' || id === 'play') {
     body = el('div', 'body scroll');
     const g = el('div', `levels ${id}`);
-    LISTS[id].forEach((_, i) => g.append(levelButton(id, i,
-      id === 'learn' ? 76 : 50)));
+    // only open levels: locked ones are not shown at all, so nothing
+    // hints at how many levels exist; new ones simply appear
+    LISTS[id].forEach((_, i) => {
+      if (!locked(id, i)) g.append(levelButton(id, i,
+        id === 'learn' ? 76 : 50));
+    });
     body.append(g);
   } else if (id === 'daily') {
     body = el('div', 'body daily');
@@ -175,10 +216,10 @@ export function build(id, arg) {
   } else if (id === 'level') {
     const [list, i] = String(arg).split(':');
     const lv = LISTS[list][+i];
-    s.querySelector('.title').textContent = `${TITLES[list]} ${+i + 1}`;
+    s.querySelector('.title').textContent = TITLES[list];
     body = el('div', 'body levelph');
     body.append(pair(lv, 104));
-    body.append(el('p', 'note', `Level ${+i + 1} would start here`));
+    body.append(el('p', 'note', 'The level would start here'));
     body.append(el('p', 'note small', 'Menus only: no game in this mockup'));
   }
   s.append(body);

@@ -1,7 +1,7 @@
 // Screen router shared by the navigation mockups. It owns everything
 // that must behave the same in every version: the screen stack, browser
 // history (back button / back gesture), Escape and keyboard focus,
-// sounds and haptics, settings toggles, locked-level notices, the
+// sounds and haptics, settings toggles, the
 // right-swipe back gesture and reduced motion. A version supplies only
 // how screens animate.
 //
@@ -29,7 +29,7 @@
 //
 // window.nav exposes go/back/state for tests.
 
-import { build, PARENT } from './tree.js';
+import { build, PARENT, prewarm } from './tree.js';
 import { sfx, settings } from './sfx.js';
 
 const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,6 +38,10 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const easeOut = 'cubic-bezier(.22, .8, .24, 1)';
 export const easeIn = 'cubic-bezier(.5, 0, .75, .3)';
 export const easeInOut = 'cubic-bezier(.65, 0, .35, 1)';
+// Delay of item i of n in a cascade: `step` ms apart, but the whole
+// cascade never spans more than `cap` ms, however long the list is.
+export const stagger = (i, n, step, cap = 90) =>
+  i * Math.min(step, n > 1 ? cap / (n - 1) : 0);
 
 // WAAPI helper: animate and resolve on finish; keeps the end state.
 export function anim(node, frames, opts) {
@@ -67,17 +71,6 @@ export function createRouter(opts) {
   mqReduce.addEventListener?.('change', syncMotion);
   settings.onchange((k) => { if (k === 'motion') syncMotion(); });
 
-  // toast for locked levels
-  const toast = document.createElement('div');
-  toast.className = 'toast'; toast.setAttribute('role', 'status');
-  document.body.append(toast);
-  let toastT = 0;
-  function say(text) {
-    toast.textContent = text; toast.classList.add('on');
-    clearTimeout(toastT);
-    toastT = setTimeout(() => toast.classList.remove('on'), 1700);
-  }
-
   // focus follows navigation only for keyboard users; after a tap the
   // focus ring would read as a stray highlight
   let keyboard = false;
@@ -100,7 +93,6 @@ export function createRouter(opts) {
     to.inert = true;
     root.append(to);
     cur = to;
-    toast.classList.remove('on');
     document.documentElement.dataset.screen = id;
     if (from) {
       if (opts.whoosh !== false) sfx.whoosh(dir);
@@ -174,9 +166,6 @@ export function createRouter(opts) {
       if (k === 'haptics' && on) sfx.haptic();
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       return;
-    }
-    if (b.hasAttribute('data-locked')) {
-      sfx.deny(); say('Solve an open level first'); return;
     }
     if (b.dataset.go) {
       sfx.confirm(); sfx.haptic();
@@ -303,6 +292,7 @@ export function createRouter(opts) {
   stack.push({ id: 'main', arg: null, key: null });
   history.replaceState({ i: 0, id: 'main', arg: null }, '');
   change('main', null, 1, null, null);
+  prewarm(); // level thumbnails drawn at idle, before any tap
 
   const api = {
     go: (id, arg) => go(id, arg, null), back,

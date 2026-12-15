@@ -17,7 +17,7 @@
 <main id="stage"></main>
 <script type="module" src="../menus/bg.js"></script>
 <script type="module">
-import { createRouter, anim, easeOut, easeIn } from './router.js';
+import { createRouter, anim, easeOut, easeIn, stagger } from './router.js';
 
 // parts that arrive one after another, top to bottom
 const parts = (s) => [s.querySelector('.title'),
@@ -26,21 +26,21 @@ const parts = (s) => [s.querySelector('.title'),
   s.querySelector('.setbtn, .back')].filter(Boolean);
 
 async function transition({ from, to, dir }) {
-  const OUT = 200, IN = 380, STEP = 40;
+  // settles about 350 ms after the tap, however many items arrive
+  // (was OUT 200, IN 380, STEP 40 over up to 9 parts: ~840 ms)
+  const OUT = 150, IN = 200, STEP = 40, CAP = 60;
   const s0 = dir > 0 ? 0.965 : 1.035; // leaving words sink / come forward
   const out = anim(from, [{ opacity: 1, transform: 'scale(1)' },
     { opacity: 0, transform: `scale(${s0})` }],
   { duration: OUT, easing: easeIn });
   to.style.opacity = '1';
-  const ps = parts(to).slice(0, 9);
-  const rest = parts(to).slice(9);
+  const ps = parts(to);
   const ins = ps.map((p, i) => anim(p, [
     { opacity: 0, transform: `translateY(${dir > 0 ? 14 : -10}px)` },
     { opacity: 1, transform: 'none' }],
-  { duration: IN, delay: OUT * 0.7 + i * STEP, easing: easeOut }));
-  const tail = rest.map((p) => anim(p, [{ opacity: 0 }, { opacity: 1 }],
-    { duration: IN, delay: OUT * 0.7 + ps.length * STEP, easing: easeOut }));
-  await Promise.all([out, ...ins, ...tail]);
+  { duration: IN, delay: OUT * 0.6 + stagger(i, ps.length, STEP, CAP),
+    easing: easeOut }));
+  await Promise.all([out, ...ins]);
 }
 
 createRouter({ root: document.getElementById('stage'), transition });

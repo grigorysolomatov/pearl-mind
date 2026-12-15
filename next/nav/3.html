@@ -25,7 +25,7 @@
 <main id="stage"></main>
 <script type="module" src="../menus/bg.js"></script>
 <script type="module">
-import { createRouter, anim, easeOut } from './router.js';
+import { createRouter, anim, easeOut, stagger } from './router.js';
 
 const D = 400, PAR = 0.32;   // duration, parallax share of the old screen
 const ease = 'cubic-bezier(.32, .72, 0, 1)'; // iOS-like settle
@@ -57,10 +57,13 @@ async function transition({ from, to, dir }) {
   // the top screen is see-through: fade it as it leaves
   if (!fwd) anim(top, [{ opacity: 1 }, { opacity: 0 }],
     { duration: D * 0.8, easing: 'ease-in' });
-  const items = fwd ? cascade(to).map((it, i) => anim(it,
+  // cascade capped so it ends with the slide, however long the list
+  const cs = fwd ? cascade(to) : [];
+  const items = cs.map((it, i) => anim(it,
     [{ opacity: 0, transform: 'translateX(26px)' },
       { opacity: 1, transform: 'none' }],
-    { duration: 340, delay: 90 + i * 35, easing: easeOut })) : [];
+    { duration: 260, delay: 80 + stagger(i, cs.length, 35, 60),
+      easing: easeOut }));
   await Promise.all([p1, p2, ...items]);
 }
 

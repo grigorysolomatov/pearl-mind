@@ -83,9 +83,6 @@ button { transition: filter 160ms, opacity 120ms,
 .pair .arrow { width: 26px; height: 12px; }
 .levels.learn .pair .arrow { width: 34px; height: 14px; }
 .thumb { display: block; }
-.lv[data-locked] .pair { opacity: .28; }
-.lv .lock { position: absolute; width: 16px; height: 18px; color: #fff0c8;
-  left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: .85; }
 .note { margin: 0; text-align: center; color: #dcfdff; font-size: 22px;
   text-shadow: 0 0 6px rgba(0, 200, 255, .5); }
 .note.small { font-size: 16px; color: #b9c9d4; text-shadow: 0 1px 3px #000;
@@ -119,13 +116,6 @@ button { transition: filter 160ms, opacity 120ms,
   text-shadow: 0 0 6px rgba(0, 200, 255, .45); }
 .about p { margin: 0 0 2.4vh; }
 .about .small { font-size: 16px; color: #b9c9d4; text-shadow: 0 1px 3px #000; }
-
-.toast { position: fixed; left: 50%; bottom: 13vh; z-index: 5;
-  transform: translate(-50%, 8px); padding: 10px 18px; border-radius: 20px;
-  background: rgba(0, 0, 0, .78); color: #fff0c8; font-size: 18px;
-  white-space: nowrap; opacity: 0; pointer-events: none;
-  transition: opacity 220ms, transform 260ms cubic-bezier(.22,.8,.24,1); }
-.toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 .reduced *, .reduced *::before { transition-duration: 1ms !important; }
 @media (prefers-reduced-motion: reduce) {

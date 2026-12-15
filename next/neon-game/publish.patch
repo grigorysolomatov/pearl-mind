@@ -1,0 +1,20 @@
+--- /var/lib/euler/.hermes/kanban/boards/ball-twister/workspaces/t_48277314/publish-before.sh	2026-12-15 12:32:42.591655110 +0100
++++ /var/lib/euler/.hermes/scripts/publish-pearl-mind-next.sh	2026-12-15 12:34:15.177345826 +0100
+@@ -117,6 +117,17 @@
+     '<meta http-equiv="refresh" content="0; url=nav/">' \
+     '<a href="nav/">Menu navigation versions</a>' > $TMP/nav-gallery.html
+ fi
++# Playable neon preview: isolated game, assets and storage.
++if git cat-file -e HEAD:design/neon-game 2>/dev/null; then
++  git archive HEAD design/neon-game | tar -x -C "$TMP"
++  mkdir -p "$TMP/neon-game"
++  cp -r "$TMP/design/neon-game/." "$TMP/neon-game/"
++  rm -rf "$TMP/design"
++  printf '%s\n' '<!doctype html><meta charset="utf-8">' \
++    '<script>location.replace("neon-game/" + location.search)</script>' \
++    '<meta http-equiv="refresh" content="0; url=neon-game/">' \
++    '<a href="neon-game/">Play Ball Twister neon</a>' > "$TMP/neon-game.html"
++fi
+ # Chest prototype (12-11): design/chest/ -> next/chest/ +
+ # next/chest-gallery.html (redirect). Fonts come from next/fonts/.
+ if git cat-file -e HEAD:design/chest 2>/dev/null; then
