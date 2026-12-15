@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "file": "01.html",
+    "name": "Picture bloom",
+    "desc": "The solved picture swells and brightens once, centre outward; one soft cyan ring leaves the board; 'Solved' fades in."
+  },
+  {
+    "n": 2,
+    "file": "02.html",
+    "name": "Rainbow sweep",
+    "desc": "A rainbow wave runs diagonally through the board's balls and on into the background grid, which lights up and dims again."
+  },
+  {
+    "n": 3,
+    "file": "03.html",
+    "name": "Rings of light",
+    "desc": "Three neon rings (cyan, pink, amber) leave the centre; each ball lights in a ring's colour as it passes."
+  },
+  {
+    "n": 4,
+    "file": "04.html",
+    "name": "Disc fireworks",
+    "desc": "Three small fireworks made of flat neon discs pop under the board, drift down and fade; the picture flickers with each pop."
+  },
+  {
+    "n": 5,
+    "file": "05.html",
+    "name": "Into the grid",
+    "desc": "The board swings open: its 49 balls spread onto the lit background grid in rainbow colours, then fold back into the solved picture."
+  },
+  {
+    "n": 6,
+    "file": "06.html",
+    "name": "Medal drop",
+    "desc": "The earned medal spins in under the board like a settling coin; a ring and a few medal-coloured discs mark the landing."
+  },
+  {
+    "n": 7,
+    "file": "07.html",
+    "name": "Combination lock",
+    "desc": "The board's three square rings each turn once, alternating, like a lock clicking open; every ball comes home."
+  },
+  {
+    "n": 8,
+    "file": "08.html",
+    "name": "Constellation",
+    "desc": "A pink neon line traces the picture ball by ball with a chime per ball, glows once and fades."
+  },
+  {
+    "n": 9,
+    "file": "09.html",
+    "name": "Disc confetti",
+    "desc": "Two soft cannons throw neon disc confetti up past the board; it flutters down while the picture bobs as a wave."
+  },
+  {
+    "n": 10,
+    "file": "10.html",
+    "name": "Halo",
+    "desc": "Rainbow discs spiral out into a halo around the board, circle once and dive into the picture balls, which flash."
+  }
+]

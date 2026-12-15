@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 06</title>
+<!-- Celebration 06 'Medal drop'. Shared: stage.js, sfx.js, bg.js. -->
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, hue, rng, LIT, DARK, PINK, AMBER } from './stage.js';
+import { PENTA } from './sfx.js';
+const W = [1, 1, 1];
+// The earned medal comes in from the viewer under the board, spinning
+// like a coin that settles; a ring and a few discs in the medal's colour mark
+// the landing. The picture glows once as it lands.
+const TC = { bronze: [1, .55, .25], silver: [.75, .82, .95],
+  gold: [1, .72, .2], diamond: [.4, .9, 1] };
+const LAND = .85;
+const sparks = Array.from({ length: 10 }, (_, i) => ({ a: -Math.PI * (.08
+  + .84 * i / 9), v: .8 + .4 * ((i * 7) % 5) / 5 }));
+play({ name: 'Medal drop', dur: 2.2,
+  ball(k, b, t) {
+    if (!b.lit) return null;
+    const p = ease.bell((t - LAND + .05) / .7);
+    return { glow: 1 + p, col: mix(LIT, W, .4 * p) };
+  },
+  draw(k, g, t) {
+    const im = k.medals[k.tier], c = TC[k.tier] || TC.gold;
+    const x = k.cx, y = k.cy + k.size / 2 + 62, sz = 92;
+    const u = clamp(t / LAND);
+    // comes in from the viewer: large and faint, shrinking onto its spot
+    // while it spins down like a coin settling on a table
+    const sc = 1 + 1.6 * (1 - u) ** 2;
+    const spin = Math.cos((1 - ease.out(u)) * 9.5);
+    const bounce = t > LAND ? Math.sin((t - LAND) * 16) * Math.exp(-(t - LAND)
+      * 7) * .06 : 0;
+    if (t > LAND) { const v = (t - LAND) / .9;
+      if (v < 1) k.ring(x, y, sz * (.5 + 1.2 * ease.out(v)), c, (1 - v) * .9, 3);
+      for (const p of sparks) { const w = (t - LAND) / .9; if (w >= 1) break;
+        const d = sz * (.45 + 1.1 * p.v * ease.out(w));
+        k.disc(x + Math.cos(p.a) * d * 1.3, y + Math.sin(p.a) * d * .5
+          + 30 * w * w, k.cell * .3, mix(c, W, .3), 1 - w); } }
+    if (!im.complete || !im.naturalWidth) return;
+    g.save(); g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = clamp(u * 1.6);
+    g.translate(x, y); const s2 = sc * (1 + bounce);
+    g.scale(s2 * Math.max(.06, Math.abs(spin)), s2);
+    g.drawImage(im, -sz / 2, -sz / 2, sz, sz); g.restore();
+  },
+  sound(s) {
+    s.noise(0, .8, 1800, 500, .04, .7);
+    s.thump(LAND, .45); s.glass(1567.98, LAND, 1.1, .17);
+    s.glass(2093, LAND + .02, .9, .1); s.glass(1046.5, LAND + .14, 1.2, .1);
+  },
+  haptic: [0, LAND * 1000, 28],
+});
+</script>
+</body></html>

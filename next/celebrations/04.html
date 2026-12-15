@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 04</title>
+<!-- Celebration 04 'Disc fireworks'. Shared: stage.js, sfx.js, bg.js. -->
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, hue, rng, LIT, DARK, PINK, AMBER } from './stage.js';
+import { PENTA } from './sfx.js';
+const W = [1, 1, 1];
+// Three small fireworks made of flat neon discs pop under the board,
+// one after another (cyan, pink, amber), drift down and fade. The
+// picture flickers once with every pop.
+// bursts in the free band under the board: left, right, centre
+const SH = [[.15, -.27, .78, LIT], [.6, .27, .74, PINK],
+  [1.05, 0, .9, AMBER]];
+const parts = (() => { const r = rng(7), out = [];
+  SH.forEach((sh, j) => { const n = 22;
+    for (let i = 0; i < n; i++) { const a = 6.283 * (i + r() * .6) / n;
+      out.push({ j, a, v: .75 + .35 * r(), s: .3 + .18 * r(),
+        h: r() }); } });
+  return out; })();
+const pos = (k, sh) => [k.cx + sh[1] * k.size * 1.1,
+  Math.min(k.cy + sh[2] * k.size, k.H - 3.4 * k.cell)];
+play({ name: 'Disc fireworks', dur: 2.6,
+  ball(k, b, t) {
+    if (!b.lit) return null;
+    let p = 0; for (const sh of SH) p += Math.exp(-(((t - sh[0] - .05) / .12) ** 2));
+    return { glow: 1 + 1.2 * p, col: mix(LIT, W, .4 * p), s: 1 + .08 * p };
+  },
+  draw(k, g, t) {
+    for (const sh of SH) { const u = (t - sh[0]) / .25;
+      if (u > 0 && u < 1) { const [x, y] = pos(k, sh);
+        k.disc(x, y, k.cell * (.8 + .6 * u), mix(sh[3], W, .7), 1 - u, 2); } }
+    for (const p of parts) { const sh = SH[p.j], tt = t - sh[0];
+      if (tt <= 0) continue; const life = 1.45, u = tt / life;
+      if (u >= 1) continue;
+      const [x0, y0] = pos(k, sh);
+      const d = k.cell * 2.6 * p.v * (1 - Math.exp(-4 * tt));
+      const x = x0 + Math.cos(p.a) * d,
+        y = y0 + Math.sin(p.a) * d + k.cell * .9 * tt * tt;
+      const col = mix(W, mix(sh[3], hue(p.h), .25), clamp(tt / .18));
+      k.disc(x, y, k.cell * p.s * (1 - .45 * u), col, (1 - u) ** 1.2); }
+  },
+  sound(s) {
+    SH.forEach(([t0], i) => {
+      s.noise(t0, .32, 260, 1400, .12, .9); s.thump(t0, .35);
+      for (let j = 0; j < 3; j++) s.glass(PENTA[5 + ((i * 2 + j * 3) % 6)],
+        t0 + .06 + j * .07, .5, .07, .45); });
+  },
+  haptic: [16, 430, 16, 430, 18],
+});
+</script>
+</body></html>

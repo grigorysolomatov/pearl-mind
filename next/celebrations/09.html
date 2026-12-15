@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 09</title>
+<!-- Celebration 09 'Disc confetti'. Shared: stage.js, sfx.js, bg.js. -->
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, hue, rng, LIT, DARK, PINK, AMBER } from './stage.js';
+import { PENTA } from './sfx.js';
+const W = [1, 1, 1];
+// Two soft cannons at the bottom corners throw neon disc confetti up
+// past the board; it flutters down and fades. The picture bobs as a
+// wave once.
+const parts = (() => { const r = rng(42), out = [];
+  for (let i = 0; i < 64; i++) { const side = i % 2 ? 1 : -1;
+    out.push({ side, t0: (i % 2 ? .12 : 0) + r() * .12,
+      a: -Math.PI / 2 + side * (.12 + .38 * r()), v: .9 + .5 * r(),
+      s: .2 + .17 * r(), h: r(), ph: r() * 6.28, sw: .6 + r() }); }
+  return out; })();
+play({ name: 'Disc confetti', dur: 2.9,
+  ball(k, b, t) {
+    if (!b.lit) return null;
+    const p = ease.bell((t - .3 - b.c * .06) / .5);
+    return { dy: -.18 * k.cell * p, glow: 1 + .8 * p, col: mix(LIT, W, .3 * p) };
+  },
+  draw(k, g, t) {
+    for (const p of parts) { const tt = t - p.t0; if (tt <= 0) continue;
+      const u = tt / 2.6; if (u >= 1) continue;
+      const x0 = p.side < 0 ? -10 : k.W + 10, y0 = k.H * .92;
+      const V = k.H * 1.9 * p.v;
+      // fast throw with strong drag, then a slow flutter down
+      const dr = 1 - Math.exp(-3.2 * tt);
+      const x = x0 - Math.cos(p.a) * V * dr / 3.2
+        + Math.sin(tt * 3 * p.sw + p.ph) * k.cell * .35 * clamp(tt - .4);
+      const y = y0 + Math.sin(p.a) * V * dr / 3.2 + k.cell * 1.6 * tt * tt;
+      const col = hue(p.h * .7 + .45);
+      k.disc(x, y, k.cell * p.s * (.75 + .25 * Math.cos(tt * 5 + p.ph)), col,
+        Math.min(1, (1 - u) * 2.2), .8); }
+  },
+  sound(s) {
+    s.noise(0, .3, 300, 1500, .1); s.noise(.12, .3, 330, 1600, .1);
+    s.thump(0, .3); s.thump(.12, .25);
+    const r = rng(3);
+    for (let i = 0; i < 9; i++) s.glass(PENTA[4 + Math.floor(r() * 7)], .3
+      + i * .14 + r() * .05, .45, .05, .5);
+  },
+  haptic: [18, 100, 14],
+});
+</script>
+</body></html>

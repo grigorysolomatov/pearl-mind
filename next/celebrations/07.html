@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 07</title>
+<!-- Celebration 07 'Combination lock'. Shared: stage.js, sfx.js, bg.js. -->
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, hue, rng, LIT, DARK, PINK, AMBER } from './stage.js';
+import { PENTA } from './sfx.js';
+const W = [1, 1, 1];
+// The board's three square rings each make one full turn, inner ring
+// first, alternating direction, like a lock clicking open; every ball
+// comes home to its place in the solved picture.
+const ST = [0, .14, .28], DUR = 1.05;
+play({ name: 'Combination lock', dur: 1.9,
+  ball(k, b, t) {
+    const ring = Math.max(Math.abs(b.r - 3), Math.abs(b.c - 3));
+    if (!ring) { const p = ease.bell((t - 1.2) / .6);
+      return { s: 1 + .3 * p, glow: 1 + 1.5 * p, col: b.lit ? mix(LIT, W, .5 * p)
+        : DARK }; }
+    const u = clamp((t - ST[ring - 1]) / DUR), a = (ring % 2 ? 1 : -1) * 6.2832
+      * ease.inOut(u);
+    const dx = b.x - k.cx, dy = b.y - k.cy;
+    const x = k.cx + dx * Math.cos(a) - dy * Math.sin(a),
+      y = k.cy + dx * Math.sin(a) + dy * Math.cos(a);
+    const m = Math.sin(Math.PI * u), fin = ease.bell((t - 1.2) / .6);
+    return { dx: x - b.x, dy: y - b.y, s: 1 - .1 * m,
+      glow: 1 + .6 * m + (b.lit ? fin : 0),
+      col: b.lit ? mix(LIT, W, .35 * fin) : DARK };
+  },
+  sound(s) {
+    ST.forEach((t0, i) => s.tone(900 + 220 * i, t0, .06, .12, 'triangle', .1));
+    ST.forEach((t0, i) => s.tone(1300 + 220 * i, t0 + DUR, .05, .14, 'triangle',
+      .1));
+    s.glass(783.99, 1.2, 1, .14); s.glass(1174.66, 1.25, 1, .12);
+    s.glass(1567.98, 1.3, 1, .08);
+  },
+  haptic: [6, 130, 6, 130, 6, 870, 8, 130, 8, 130, 20],
+});
+</script>
+</body></html>

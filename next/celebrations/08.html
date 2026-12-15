@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 08</title>
+<!-- Celebration 08 'Constellation'. Shared: stage.js, sfx.js, bg.js. -->
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, hue, rng, LIT, DARK, PINK, AMBER } from './stage.js';
+import { PENTA } from './sfx.js';
+const W = [1, 1, 1];
+// A pink neon line traces the picture ball by ball, like a
+// constellation; each ball chimes as the line reaches it; the drawing
+// glows once and fades, leaving the solved picture.
+const STEP = .085;
+let order = null, edges = null;
+function plan(k) {
+  const P = k.pic, seen = new Set(), at = new Map(), es = [];
+  const start = P.reduce((a, b) => (b.r * 7 + b.c < a.r * 7 + a.c ? b : a));
+  const q = [start]; seen.add(start.i); at.set(start.i, 0); let n = 0;
+  while (q.length) { const a = q.shift();
+    for (const b of P) { if (seen.has(b.i)) continue;
+      if (Math.max(Math.abs(a.r - b.r), Math.abs(a.c - b.c)) !== 1) continue;
+      seen.add(b.i); n++; at.set(b.i, n); es.push([a, b, n]); q.push(b); } }
+  for (const b of P) if (!at.has(b.i)) at.set(b.i, ++n);
+  order = at; edges = es;
+}
+play({ name: 'Constellation', dur: 2.6,
+  start(k) { plan(k); },
+  ball(k, b, t) {
+    if (!b.lit || !order) return null;
+    const tb = order.get(b.i) * STEP + .1;
+    const p = Math.exp(-(((t - tb) / .12) ** 2)) + .6 * ease.bell((t - 1.35)
+      / .9);
+    return { s: 1 + .2 * p, glow: 1 + 1.2 * p, col: mix(LIT, W, .45 * p) };
+  },
+  draw(k, g, t) {
+    if (!edges) return;
+    const fade = 1 - ease.in((t - 1.6) / .9);
+    if (fade <= 0) return;
+    g.save(); g.lineCap = 'round';
+    for (const pass of [[9, .16], [3, .95]]) {
+      g.lineWidth = pass[0]; g.strokeStyle = 'rgb(255,90,210)';
+      for (const [a, b, n] of edges) {
+        const u = clamp((t - .1 - (n - 1) * STEP) / STEP); if (u <= 0) continue;
+        g.globalAlpha = pass[1] * fade * (1 + .5 * ease.bell((t - 1.35) / .9));
+        g.beginPath(); g.moveTo(a.x, a.y);
+        g.lineTo(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u); g.stroke(); } }
+    g.restore();
+  },
+  sound(s, k) {
+    plan(k);
+    const n = k.pic.length;
+    for (let i = 0; i < n; i++) s.glass(PENTA[Math.min(10, Math.round(i * 10
+      / (n - 1)))], .1 + i * STEP, .5, .08, .35);
+    s.pad(523.25, 1.3, 1.3, .07); s.pad(783.99, 1.3, 1.3, .05);
+  },
+  haptic: [6, 80, 6, 80, 6, 80, 6, 400, 18],
+});
+</script>
+</body></html>

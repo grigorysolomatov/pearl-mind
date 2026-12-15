@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ball Twister celebration 01</title>
+<!-- Celebration 01 'Picture bloom'. Shared: stage.js, sfx.js, bg.js. -->
+</head><body>
+<script type="module" src="bg.js"></script>
+<script type="module">
+import { play, mix, clamp, ease, hue, rng, LIT, DARK, PINK, AMBER } from './stage.js';
+import { PENTA } from './sfx.js';
+const W = [1, 1, 1];
+// The solved picture swells and brightens once, centre outward; one
+// soft cyan ring leaves the board; 'Solved' settles below.
+play({ name: 'Picture bloom', dur: 2.2,
+  ball(k, b, t) {
+    const dl = b.d * .08;
+    if (b.lit) { const p = ease.bell((t - dl) / .75);
+      return { s: 1 + .32 * p, glow: 1 + 1.4 * p, col: mix(LIT, W, .55 * p) }; }
+    const p = ease.bell((t - .12 - dl) / .6);
+    return { s: 1 + .07 * p, glow: 1 + .6 * p };
+  },
+  under(k, g, t) {
+    const a = .28 * ease.bell(t / 1.7); if (a <= 0) return;
+    const gr = g.createRadialGradient(k.cx, k.cy, 0, k.cx, k.cy, k.size * .75);
+    gr.addColorStop(0, `rgba(40,200,255,${a})`);
+    gr.addColorStop(1, 'rgba(40,200,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, k.W, k.H);
+  },
+  draw(k, g, t) {
+    const u = t / 1.5;
+    if (u > 0 && u < 1) k.ring(k.cx, k.cy, k.size * (.15 + .85 * ease.out(u)),
+      LIT, .9 * (1 - u), 2.5);
+    k.text('Solved', ease.out((t - .55) / .7));
+  },
+  sound(s) {
+    [0, 2, 4, 5, 7].forEach((n, i) => s.glass(PENTA[n], i * .085, .9, .16));
+    s.pad(261.63, 0, 1.8, .09); s.pad(392, .05, 1.8, .06);
+  },
+  haptic: [12, 70, 16],
+});
+</script>
+</body></html>
