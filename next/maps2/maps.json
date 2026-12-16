@@ -71,72 +71,72 @@
  },
  {
   "n": 11,
-  "file": null,
-  "name": "",
-  "desc": "Zigzag based, coming",
-  "by": "card B"
+  "file": "11.html",
+  "name": "Zigzag cards",
+  "desc": "01's climb: every vault is a dark card with start -> target side by side, swinging left and right up a dotted rainbow trail.",
+  "by": "Euler"
  },
  {
   "n": 12,
-  "file": null,
-  "name": "",
-  "desc": "Zigzag based, coming",
-  "by": "card B"
+  "file": "12.html",
+  "name": "Tall cards",
+  "desc": "Start stacked over target in narrow cards that interlock across three lanes, so the zigzag keeps its swing.",
+  "by": "Euler"
  },
  {
   "n": 13,
-  "file": null,
-  "name": "",
-  "desc": "Zigzag based, coming",
-  "by": "card B"
+  "file": "13.html",
+  "name": "Big open vault",
+  "desc": "The vault(s) open now get a large card with big previews; cleared vaults zigzag below as compact stacked cards.",
+  "by": "Euler"
  },
  {
   "n": 14,
-  "file": null,
-  "name": "",
-  "desc": "Zigzag based, coming",
-  "by": "card B"
+  "file": "14.html",
+  "name": "Round doors",
+  "desc": "Each vault is a round door: a ring of neon balls around a dark disc with start -> target; the open door's ring turns slowly.",
+  "by": "Euler"
  },
  {
   "n": 15,
-  "file": null,
-  "name": "",
-  "desc": "Zigzag based, coming",
-  "by": "card B"
+  "file": "15.html",
+  "name": "Sideways trail",
+  "desc": "The zigzag on its side: stacked cards swing up and down while the map scrolls right to the frontier.",
+  "by": "Euler"
  },
  {
   "n": 16,
-  "file": null,
-  "name": "",
-  "desc": "Zigzag based, coming",
-  "by": "card B"
+  "file": "16.html",
+  "name": "Neon tube trail",
+  "desc": "11's zigzag drawn with a soft rainbow tube for the trail and a neon tube frame in each level's colour.",
+  "by": "Euler"
  },
  {
   "n": 17,
-  "file": null,
-  "name": "",
-  "desc": "Zigzag based, coming",
-  "by": "card B"
+  "file": "17.html",
+  "name": "Lens",
+  "desc": "Compact cards; the one nearest the middle of the screen swells under a lens as you scroll past it.",
+  "by": "Euler"
  },
  {
   "n": 18,
-  "file": null,
-  "name": "",
-  "desc": "Zigzag based, coming",
-  "by": "card B"
+  "file": "18.html",
+  "name": "Safe doors",
+  "desc": "Each card is a small safe door: preview left, lock right (turning dial, medal once cleared), corner bolts.",
+  "by": "Euler"
  },
  {
   "n": 19,
-  "file": null,
-  "name": "",
-  "desc": "Zigzag based, coming",
-  "by": "card B"
+  "file": "19.html",
+  "name": "Switchback",
+  "desc": "The trail climbs as a staircase of straight runs with rounded elbows; stacked cards hang off it left and right.",
+  "by": "Euler"
  },
  {
   "n": 20,
-  "file": null,
-  "name": "",
-  "desc": "Zigzag based, coming",
-  "by": "card B"
+  "file": "20.html",
+  "name": "Three trails",
+  "desc": "Learn zigzags up the middle, then the three Play chains climb side by side, each trail starting from the vault that opened it.",
+  "by": "Euler"
  }
 ]
