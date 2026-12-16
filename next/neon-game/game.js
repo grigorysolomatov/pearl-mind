@@ -1,17 +1,17 @@
 // Neon presentation of the existing 7x7 twist rules.
-import * as E from './engine.js?v=neon14';
-import { decodeTurn } from './vendor/board.js?v=neon14';
-import { el, pair, action, back, paintBall } from './visuals.js?v=neon14';
-import { sfx, settings } from './sfx.js?v=neon14';
+import * as E from './engine.js?v=neon15';
+import { decodeTurn } from './vendor/board.js?v=neon15';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon15';
+import { sfx, settings } from './sfx.js?v=neon15';
 // UNLOCK (12-16): Access granted 01 'Typed, four wedges' (unlock2/01).
 // An ENTER key under the board lights up when the picture is right;
 // pressing it runs trace -> dark balls first -> ACCESS GRANTED typed in
 // the lock -> four wedges part -> result. (12-15 celebrations3/04 ran on
 // its own at the solve, then Submit; the fireworks.js file is kept.)
 import { startCelebration, stopCelebration, mountDoor, armSound }
-  from './celebrate.js?v=neon14';
+  from './celebrate.js?v=neon15';
 
-import { paletteFor } from './palette.js?v=neon14';
+import { paletteFor } from './palette.js?v=neon15';
 
 const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;
 const ease = u => u < .5 ? 4*u*u*u : 1 - (-2*u+2)**3/2;
@@ -39,7 +39,8 @@ export function buildLevel(level, list, index) {
   const tip = el('p', 'guide', 'Tap a ball to choose a block');
   const actions = el('div', 'game-actions');
   const undo = action('Undo', 'undo'); undo.hidden = true;
-  // ENTER (12-16): always there, dim until the picture is right
+  // No ENTER key (12-16): the door opens by itself once the picture is
+  // right. The hidden key keeps the action layout and the enter() path.
   const submit = action('ENTER', 'submit', 'action enter');
   submit.setAttribute('aria-label', 'Enter: open the door');
   let opening = false;
@@ -83,7 +84,7 @@ export function buildLevel(level, list, index) {
     counter.textContent = run.moves.length ? `${run.moves.length} move`
       + (run.moves.length === 1 ? '' : 's') : '';
     undo.hidden = !run.moves.length || watching || opening;
-    submit.hidden = watching;
+    submit.hidden = true;
     submit.classList.toggle('lit', done);
     submit.setAttribute('aria-disabled', String(!done));
     restart.hidden = !run.moves.length || watching || opening;
@@ -95,11 +96,12 @@ export function buildLevel(level, list, index) {
     if (done) {
       if (!solveAt) {
         solveAt = performance.now();
-        // the key lights up (unlock2 'arm' chord); the door stays shut
+        // 'got it' chord, then the lock opens itself after a short beat
         if (settings.get('sound')) armSound(); else sfx.confirm();
+        if (!watching) setTimeout(autoOpen, 380);
       }
       pivot = null; // WHEEL_CLOSE_SOLVE: shrink into the solved picture.
-      tip.textContent = opening ? '' : 'Picture complete · press ENTER';
+      tip.textContent = opening ? '' : 'Picture complete';
     } else {
       solveAt = 0;
       const step = guided && level.solution[guideIndex];
@@ -158,6 +160,11 @@ export function buildLevel(level, list, index) {
   restart.addEventListener('click', () => {
     window.nav.replace('level', `${list}:${index}`);
   });
+  function autoOpen() {
+    if (opening || disposed || watching || !E.solved(run)) return;
+    if (anim || drag) { setTimeout(autoOpen, 120); return; }
+    enter();
+  }
   function enter() {
     if (anim || drag || !E.solved(run) || watching || opening || disposed) {
       if (!opening) sfx.deny();
