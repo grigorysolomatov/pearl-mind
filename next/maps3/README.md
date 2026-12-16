@@ -54,3 +54,20 @@ drag, reveal frozen 700 ms; shots in $SHOTS, default
 ~/.hermes/cache/scratch/maps3-qa). Poster:
 `magick $SHOTS/NN-late.jpg -resize 412x -quality 70 posters/NN.jpg`.
 One browser at a time, close after.
+
+## Second set (11–20)
+
+`second-set.js` supplies the ten room, shaft and cabin combinations;
+`11.js`–`20.js` select them. These all park at G initially. Versions
+14, 16 and 19 ascend; the other seven descend. Travel timing and sound
+remain the shared engine's calm ride; different floor pitches change
+spatial travel distance without changing the input contract.
+
+`qa-second.py` adds asserted real-pointer checks at 360x740 and 1280x800:
+exact visible/hotspot key equality, ground start, preset switches,
+shaft dragging, ride → level → Back, WebAudio oscillator activation,
+unlock reveal, DPR cap, and the complete gallery's one-live-tile rule.
+Use `SHOTS=<directory>` for evidence, `NUMS=11,12` to limit versions,
+and `URL=https://grigorysolomatov.github.io/pearl-mind/next/maps3` for
+published verification. Run with `nice -n 19` as above.
+The screenshots are synthetic pointer tests, not physical-phone tests.
