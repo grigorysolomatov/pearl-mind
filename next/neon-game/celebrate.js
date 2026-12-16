@@ -29,10 +29,15 @@
 // Test hooks: window.cel = { time, total, running, skip, hold(t),
 //   beats, pix, inspect }.
 
-import { disc } from './visuals.js?v=neon13';
-import { celebrationAudio } from './sfx.js?v=neon13';
+import { disc } from './visuals.js?v=neon14';
+import { celebrationAudio } from './sfx.js?v=neon14';
+import { heistCue, heistArm, variantFromURL } from './heist.js?v=neon14';
 
 const LINE_W = 1.4;
+// HEIST_SFX (12-16, his 'feel like Danny Ocean'): the win plays a
+// synthesized heist cue from heist.js (default variant there; hidden
+// ?sfx=N tries 1..6, ?sfx=0 restores the old glass notes below).
+const SFX = variantFromURL();
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 const ease = {
   out: (u) => 1 - (1 - clamp(u)) ** 3,
@@ -406,9 +411,16 @@ function buildLayers() {
 function beats() {
   const { P, C } = S, ev = [], snd = (t, f) => ev.push({ t, f }),
     hap = (t, ms) => ev.push({ t, h: ms });
-  snd(P.press, (s, a) => { s.tone(1500, a, .03, .06, 'triangle', .05);
+  if (SFX) snd(P.press, (s, a) => { s.heist = heistCue(s.ac, s.bus,
+    s.t0 + a, P, C.n, SFX); });
+  else snd(P.press, (s, a) => { s.tone(1500, a, .03, .06, 'triangle', .05);
     s.thump(a, .14); });
   hap(P.press, 12);
+  if (SFX) { // haptics only; the heist cue carries the sound
+    hap(P.acc, 16); hap(P.vanish.t0, 14); hap(P.readout.tt, 18);
+    hap(P.door.t0, 18); hap(P.door.t1 - .05, 10);
+    return ev.sort((a, b) => a.t - b.t);
+  }
   snd(P.acc, (s, a) => { s.glass(1046.5, a, 1.1, .05);
     s.glass(1567.98, a + .06, 1.2, .04); });
   hap(P.acc, 16);
@@ -688,6 +700,8 @@ export function mountDoor({ section, geo, header, palette }) {
 // the ENTER key lights up: two soft glass notes
 export function armSound() {
   const s = celebrationAudio(); if (!s) return;
+  window.sfxLog?.push('arm:' + SFX);
+  if (SFX) { heistArm(s.ac, s.bus, s.t0, SFX); return; }
   s.glass(659.25, 0, .5, .03); s.glass(987.77, .09, .6, .03);
 }
 
@@ -712,6 +726,7 @@ export function startCelebration({ geo, header, level, palette, lit,
   addEventListener('pointerdown', onDown, true);
   S.t0 = performance.now() / 1000;
   if (sound) { S.snd = celebrationAudio();
+    window.sfxLog?.push('win:' + SFX);
     if (S.snd) for (const e of S.EV) if (e.f) e.f(S.snd, e.t); }
   if (haptics) vibrate(hapticPattern(S.EV));
   frame();

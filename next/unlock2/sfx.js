@@ -69,6 +69,7 @@ function makeRun() {
     return e;
   };
   const s = {
+    ac, bus, t0,          // heist sounds (design/heist-sound) use the bus
     tone(f, at, dur, g, type = 'sine', echo = 0.25, glide = 0) {
       const o = ac.createOscillator(); o.type = type;
       o.frequency.setValueAtTime(f, t0 + at);

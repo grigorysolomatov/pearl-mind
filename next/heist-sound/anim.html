@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="../unlock2/stage.css">
+<title>Ball Twister heist sound with the unlock</title></head>
+<body><script type="module">
+// The game's unlock (Access granted 01: ENTER, trace, ACCESS GRANTED,
+// four wedges) with heist sound ?sfx=N (1..6) instead of the glass notes.
+import { play } from '../unlock2/stage.js?v=ag1';
+import { audio } from '../unlock2/sfx.js';
+import { heistCue, heistArm, DEFAULT_SFX } from '../neon-game/heist.js?v=neon14';
+const q = new URLSearchParams(location.search);
+const v = Math.min(6, Math.max(1, +(q.get('sfx') || DEFAULT_SFX)));
+play({ key: { label: 'ENTER', mode: 'arm', press: 0.55 },
+  seq: [['trace', { step: 0.043, hold: 0.09 }],
+    ['vanish', { order: 'dark-first', stagger: 0.03 }],
+    ['readout', { where: 'lock', reveal: 'typed', hold: 0.18 }],
+    ['door', {}]],
+  door: { kind: 'wedges', dur: 1.25, push: 0.06 },
+  heist: {
+    // stage beats count from the solve; the cue wants the press as 0
+    cue: (ac, dest, t0, P, n) => {
+      const Q = { ...P, press: 0 }, sh = P.press;
+      for (const k of ['trace', 'vanish', 'readout', 'door']) {
+        const p = P[k], o = { ...p };
+        for (const f of ['t0', 't1', 'te', 'tt']) if (f in p) o[f] = p[f] - sh;
+        Q[k] = o; }
+      Q.end = P.end - sh;
+      return heistCue(ac, dest, t0, Q, n, v); },
+    arm: (ac, dest, t0) => heistArm(ac, dest, t0, v) } });
+// the first run may start before audio is allowed: replay once it is
+// (on phones a tap on Replay unlocks it otherwise)
+let tries = 0;
+const iv = setInterval(() => {
+  if (audio.ready()) { clearInterval(iv); if (tries) window.cel.replay(); }
+  else if (++tries > 40) clearInterval(iv);
+}, 50);
+</script></body></html>

@@ -1,17 +1,17 @@
 // Neon presentation of the existing 7x7 twist rules.
-import * as E from './engine.js?v=neon13';
-import { decodeTurn } from './vendor/board.js?v=neon13';
-import { el, pair, action, back, paintBall } from './visuals.js?v=neon13';
-import { sfx, settings } from './sfx.js?v=neon13';
+import * as E from './engine.js?v=neon14';
+import { decodeTurn } from './vendor/board.js?v=neon14';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon14';
+import { sfx, settings } from './sfx.js?v=neon14';
 // UNLOCK (12-16): Access granted 01 'Typed, four wedges' (unlock2/01).
 // An ENTER key under the board lights up when the picture is right;
 // pressing it runs trace -> dark balls first -> ACCESS GRANTED typed in
 // the lock -> four wedges part -> result. (12-15 celebrations3/04 ran on
 // its own at the solve, then Submit; the fireworks.js file is kept.)
 import { startCelebration, stopCelebration, mountDoor, armSound }
-  from './celebrate.js?v=neon13';
+  from './celebrate.js?v=neon14';
 
-import { paletteFor } from './palette.js?v=neon13';
+import { paletteFor } from './palette.js?v=neon14';
 
 const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;
 const ease = u => u < .5 ? 4*u*u*u : 1 - (-2*u+2)**3/2;

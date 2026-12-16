@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ball Twister: heist win sounds</title>
+<style>
+  @font-face { font-family: 'Tilt Neon';
+    src: url('../unlock2/fonts/tilt-neon-400.woff2') format('woff2'); }
+  body { margin: 0; background: #000; color: #ddd;
+    font: 15px/1.4 system-ui, sans-serif; padding: 14px; }
+  h1 { font: 400 26px 'Tilt Neon', sans-serif; color: #ffe6fb; margin: 0 0 4px;
+    text-shadow: 0 0 6px #ff4fd8; }
+  p.lead { color: #999; margin: 0 0 14px; max-width: 40em; }
+  .wrap { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+  ol { list-style: none; padding: 0; margin: 0; flex: 1 1 340px;
+    max-width: 560px; }
+  li { display: grid; grid-template-columns: 76px 1fr; gap: 4px 12px;
+    padding: 10px 0; border-bottom: 1px solid #1c1c1c; }
+  li.on .play { border-color: #ff0088; color: #fff; }
+  .play { grid-row: span 2; width: 76px; height: 76px; border-radius: 50%;
+    font: 400 30px 'Tilt Neon', sans-serif; color: #ffd98a; background: #0d0d0d;
+    border: 2px solid #333; cursor: pointer; }
+  .name { font: 400 19px 'Tilt Neon', sans-serif; color: #fff; }
+  .name b { color: #ff0088; font-weight: 400; margin-right: 4px; }
+  .name i { font-style: normal; color: #7fe; font-size: 13px; margin-left: 6px; }
+  .desc { color: #aaa; font-size: 14px; }
+  .anim { color: #8fd; background: none; border: 0; padding: 0;
+    font: inherit; font-size: 14px; cursor: pointer; text-decoration: underline;
+    justify-self: start; grid-column: 2; }
+  .stage { position: relative; width: 300px; aspect-ratio: 412 / 860;
+    border-radius: 10px; overflow: hidden; outline: 1px solid #222;
+    flex: 0 0 auto; background: #000; }
+  .stage iframe { position: absolute; left: 0; top: 0; width: 412px;
+    height: 860px; border: 0; transform-origin: 0 0; }
+  .stage .hint { position: absolute; inset: 0; display: grid;
+    place-items: center; color: #555; text-align: center; padding: 20px; }
+  .note { color: #777; font-size: 13px; margin-top: 12px; max-width: 40em; }
+</style></head>
+<body>
+<h1>Heist win sounds</h1>
+<p class="lead">Six synthesized cues for the level win: ENTER press, the
+trace (tumbler ticks), ACCESS GRANTED (the sting), the wedges parting
+(bass and chord tail). Tap a big button to hear one; 'with the animation'
+plays it on the game's unlock. Phone sound on.</p>
+<div class="wrap">
+<ol id="list"></ol>
+<div class="stage" id="stage"><div class="hint">pick 'with the
+animation'</div></div>
+</div>
+<p class="note">All sounds are made live with WebAudio (no recordings).
+The game uses the default; try any other in the real game with
+<code>?sfx=N</code> on the neon game link (<code>?sfx=0</code> = the old
+glass notes).</p>
+<script type="module">
+import { VARIANTS, DEFAULT_SFX, heistCue, heistArm, gameBeats }
+  from '../neon-game/heist.js?v=neon14';
+const list = document.getElementById('list');
+let ac = null, cur = null;
+function ctx() {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function playV(v) {
+  const a = ctx(); if (cur) cur.stop();
+  const bus = a.createGain(); bus.gain.value = .2;  // the game's master bus.connect(a.destination);
+  const t0 = a.currentTime + .05;
+  heistArm(a, bus, t0, v);
+  const h = heistCue(a, bus, t0 + .9, gameBeats(13), 13, v);
+  cur = { stop() { h.stop(); bus.gain.setTargetAtTime(0, a.currentTime, .03); } };
+}
+for (const V of VARIANTS) {
+  const li = document.createElement('li');
+  li.innerHTML = `<button class="play" aria-label="Play ${V.name}">\u25B6</button>
+    <div class="name"><b>${V.n}</b>${V.name}${V.n === DEFAULT_SFX
+      ? '<i>in the game</i>' : ''}</div>
+    <div class="desc">${V.desc}</div>
+    <button class="anim">with the animation</button>`;
+  li.querySelector('.play').onclick = () => { mark(li); playV(V.n); };
+  li.querySelector('.anim').onclick = () => { mark(li); anim(V.n); };
+  list.append(li);
+}
+function mark(li) { list.querySelectorAll('li').forEach((x) =>
+  x.classList.toggle('on', x === li)); }
+const stage = document.getElementById('stage');
+function fit() { const f = stage.querySelector('iframe');
+  if (f) f.style.transform = `scale(${stage.clientWidth / 412})`; }
+addEventListener('resize', fit);
+function anim(v) {
+  if (cur) { cur.stop(); cur = null; }
+  stage.innerHTML = '';
+  const f = document.createElement('iframe');
+  f.src = 'anim.html?sfx=' + v; f.allow = 'autoplay';
+  stage.append(f); fit();
+  stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // the click on this page counts as the gesture; the iframe's context
+  // may still need a tap inside it on some phones
+  f.addEventListener('load', () => { try {
+    f.contentWindow.dispatchEvent(new Event('pointerdown')); } catch (_) {} });
+}
+// QA: render each variant offline -> {v, peakDb, len, rms, wav?}
+window.renderVariant = async (v, wantWav = false) => {
+  const sr = 44100, P = gameBeats(13), len = 4.6;
+  const oc = new OfflineAudioContext(2, Math.ceil(sr * len), sr);
+  heistArm(oc, oc.destination, 0, v);
+  heistCue(oc, oc.destination, .9, P, 13, v);
+  const buf = await oc.startRendering();
+  let pk = 0, ss = 0, last = 0;
+  const L = buf.getChannelData(0), R = buf.getChannelData(1);
+  for (let i = 0; i < L.length; i++) {
+    const m = Math.max(Math.abs(L[i]), Math.abs(R[i]));
+    if (m > pk) pk = m; ss += L[i] * L[i];
+    if (m > 1e-3) last = i; }
+  const res = { v, peakDb: 20 * Math.log10(pk), rmsDb: 10 * Math.log10(ss
+    / L.length), lastSound: last / sr - .9 };
+  if (wantWav) {
+    const n = L.length, b = new DataView(new ArrayBuffer(44 + n * 4));
+    const w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i,
+      c.charCodeAt(0)));
+    w(0, 'RIFF'); b.setUint32(4, 36 + n * 4, true); w(8, 'WAVEfmt ');
+    b.setUint32(16, 16, true); b.setUint16(20, 1, true);
+    b.setUint16(22, 2, true); b.setUint32(24, sr, true);
+    b.setUint32(28, sr * 4, true); b.setUint16(32, 4, true);
+    b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 4, true);
+    for (let i = 0; i < n; i++) for (const [c, x] of [[0, L], [1, R]])
+      b.setInt16(44 + i * 4 + c * 2, Math.max(-1, Math.min(1, x[i]))
+        * 32767, true);
+    let s = ''; const u = new Uint8Array(b.buffer);
+    for (let i = 0; i < u.length; i += 32768)
+      s += String.fromCharCode(...u.subarray(i, i + 32768));
+    res.wav = btoa(s);
+  }
+  return res;
+};
+</script>
+</body></html>

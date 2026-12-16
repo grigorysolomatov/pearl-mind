@@ -4,7 +4,7 @@
 // screen changes. One master volume (VOL); mute and haptics persist in
 // localStorage. The AudioContext starts on the first user gesture.
 //
-//   import { sfx, settings } from './sfx.js?v=neon13';
+//   import { sfx, settings } from './sfx.js?v=neon14';
 //   sfx.tap() sfx.confirm() sfx.back() sfx.toggle(on) sfx.whoosh(dir)
 //   sfx.deny() sfx.haptic()
 //   settings.get('sound'|'haptics'|'motion'|'god')  settings.set(k, v)
@@ -159,6 +159,7 @@ export function celebrationAudio() {
   const bus = ac.createGain(); bus.gain.value = 0.9; bus.connect(master);
   const send = ac.createGain(); send.connect(wet);
   const s = {
+    ac, bus, t0,          // heist.js schedules straight onto this bus
     tone(f, at, dur, g, type = 'sine', echo = 0.25, glide = 0) {
       const o = ac.createOscillator(); o.type = type;
       o.frequency.setValueAtTime(f, t0 + at);

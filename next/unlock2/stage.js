@@ -710,6 +710,15 @@ function beats() {
     'triangle', .1, 1.35); s.noise(a, dd * .7, 600, 900, .016, 3); });
   snd(dr.t1 - .05, (s, a) => s.thump(a, .12));
   hap(dr.t0, 18); hap(dr.t1 - .05, 10);
+  if (cfg.heist) {
+    // design/heist-sound: one synthesized heist cue replaces every sound
+    // from the key lighting up on (haptics stay)
+    const H = cfg.heist, kept = ev.filter((e) => !e.f || e.t < (P.arm
+      ?? P.acc) - .01);
+    ev.length = 0; ev.push(...kept);
+    if (P.arm != null) snd(P.arm, (s, a) => H.arm(s.ac, s.bus, s.t0 + a));
+    snd(P.press ?? P.acc, (s, a) => H.cue(s.ac, s.bus, s.t0 + a, P, C.n));
+  }
   return ev.sort((a, b) => a.t - b.t);
 }
 let EV = [];
@@ -1146,6 +1155,8 @@ export async function play(c0) {
 
 window.cel = {
   replay: () => startAt(P.idle0), skip, time,
+  // design/heist-sound: swap the sound (takes effect on the next start)
+  setHeist: (h) => { cfg.heist = h; EV = beats(); },
   hold: (t) => { hold = t; if (t != null) try { draw(t); } catch (e) {
     errs.push(String(e)); throw e; } },
   inspect: () => ({ errs, dpr: k.dpr,
