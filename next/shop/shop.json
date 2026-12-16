@@ -1,22 +1,142 @@
 [
-  {"n": 1, "file": "01.html", "by": "Euler", "name": "Surface kiosk", "desc": "Ride up the shaft to a pink kiosk on the surface; three solvers stacked as glass cards."},
-  {"n": 2, "file": "02.html", "by": "Euler", "name": "Gadget case", "desc": "An open spy case: gadgets sit in lit foam cut-outs, tap one to see it big and buy."},
-  {"n": 3, "file": "03.html", "by": "Euler", "name": "Tier dial", "desc": "One big safe dial: turn it to 1 move, 3 moves or the whole vault; price in the centre."},
-  {"n": 4, "file": "04.html", "by": "Euler", "name": "Top of the shaft", "desc": "The map's own shaft on the right with the car parked at the shop; shelves to its left."},
-  {"n": 5, "file": "05.html", "by": "Euler", "name": "Street booth", "desc": "A wide surface scene (sky, booth, ground line, depth below) over a calm counter list."},
-  {"n": 6, "file": "06.html", "by": "Euler", "name": "One gadget at a time", "desc": "Big swipeable cards, one solver per screen, with dots to page; very large buy button."},
-  {"n": 7, "file": "07.html", "by": "Euler", "name": "Ledger", "desc": "Wallet as a running ledger of vault payouts and purchases; the shop list underneath."},
-  {"n": 8, "file": "08.html", "by": "Euler", "name": "Neon shelf", "desc": "Gadgets as neon signs on a dark wall, each with a hanging price tag."},
-  {"n": 9, "file": "09.html", "by": "Euler", "name": "Drop-down from the map", "desc": "The map stays behind; the shop drops in from the surface as a frosted panel."},
-  {"n": 10, "file": "10.html", "by": "Euler", "name": "Tool belt", "desc": "Compact bento of gadgets with a tool belt along the bottom showing what you carry."},
-  {"n": 11, "file": null, "by": "Astra", "desc": "coming (Astra)"},
-  {"n": 12, "file": null, "by": "Astra", "desc": "coming (Astra)"},
-  {"n": 13, "file": null, "by": "Astra", "desc": "coming (Astra)"},
-  {"n": 14, "file": null, "by": "Astra", "desc": "coming (Astra)"},
-  {"n": 15, "file": null, "by": "Astra", "desc": "coming (Astra)"},
-  {"n": 16, "file": null, "by": "Astra", "desc": "coming (Astra)"},
-  {"n": 17, "file": null, "by": "Astra", "desc": "coming (Astra)"},
-  {"n": 18, "file": null, "by": "Astra", "desc": "coming (Astra)"},
-  {"n": 19, "file": null, "by": "Astra", "desc": "coming (Astra)"},
-  {"n": 20, "file": null, "by": "Astra", "desc": "coming (Astra)"}
+  {
+    "n": 1,
+    "file": "01.html",
+    "by": "Euler",
+    "name": "Surface kiosk",
+    "desc": "Ride up the shaft to a pink kiosk on the surface; three solvers stacked as glass cards."
+  },
+  {
+    "n": 2,
+    "file": "02.html",
+    "by": "Euler",
+    "name": "Gadget case",
+    "desc": "An open spy case: gadgets sit in lit foam cut-outs, tap one to see it big and buy."
+  },
+  {
+    "n": 3,
+    "file": "03.html",
+    "by": "Euler",
+    "name": "Tier dial",
+    "desc": "One big safe dial: turn it to 1 move, 3 moves or the whole vault; price in the centre."
+  },
+  {
+    "n": 4,
+    "file": "04.html",
+    "by": "Euler",
+    "name": "Top of the shaft",
+    "desc": "The map's own shaft on the right with the car parked at the shop; shelves to its left."
+  },
+  {
+    "n": 5,
+    "file": "05.html",
+    "by": "Euler",
+    "name": "Street booth",
+    "desc": "A wide surface scene (sky, booth, ground line, depth below) over a calm counter list."
+  },
+  {
+    "n": 6,
+    "file": "06.html",
+    "by": "Euler",
+    "name": "One gadget at a time",
+    "desc": "Big swipeable cards, one solver per screen, with dots to page; very large buy button."
+  },
+  {
+    "n": 7,
+    "file": "07.html",
+    "by": "Euler",
+    "name": "Ledger",
+    "desc": "Wallet as a running ledger of vault payouts and purchases; the shop list underneath."
+  },
+  {
+    "n": 8,
+    "file": "08.html",
+    "by": "Euler",
+    "name": "Neon shelf",
+    "desc": "Gadgets as neon signs on a dark wall, each with a hanging price tag."
+  },
+  {
+    "n": 9,
+    "file": "09.html",
+    "by": "Euler",
+    "name": "Drop-down from the map",
+    "desc": "The map stays behind; the shop drops in from the surface as a frosted panel."
+  },
+  {
+    "n": 10,
+    "file": "10.html",
+    "by": "Euler",
+    "name": "Tool belt",
+    "desc": "Compact bento of gadgets with a tool belt along the bottom showing what you carry."
+  },
+  {
+    "n": 11,
+    "file": "11.html",
+    "by": "Astra",
+    "name": "Pocket money",
+    "desc": "An amber coin purse above colorful quick-buy tickets."
+  },
+  {
+    "n": 12,
+    "file": "12.html",
+    "by": "Astra",
+    "name": "Signal studio",
+    "desc": "Three signal strengths illuminate one arched gadget display."
+  },
+  {
+    "n": 13,
+    "file": "13.html",
+    "by": "Astra",
+    "name": "Surface express",
+    "desc": "Bright cyan express stop with clean open purchase rows."
+  },
+  {
+    "n": 14,
+    "file": "14.html",
+    "by": "Astra",
+    "name": "The exchange",
+    "desc": "Three rich color bands turn vault earnings into useful tools."
+  },
+  {
+    "n": 15,
+    "file": "15.html",
+    "by": "Astra",
+    "name": "A little help",
+    "desc": "A generous soft bubble makes choosing just enough help feel easy."
+  },
+  {
+    "n": 16,
+    "file": "16.html",
+    "by": "Astra",
+    "name": "Glass cabinet",
+    "desc": "Three translucent neon panes display the tools side by side."
+  },
+  {
+    "n": 17,
+    "file": "17.html",
+    "by": "Astra",
+    "name": "Supply line",
+    "desc": "A compact supply station beside the glowing descending shaft."
+  },
+  {
+    "n": 18,
+    "file": "18.html",
+    "by": "Astra",
+    "name": "The workbench",
+    "desc": "Plug a solver module into a luminous decoder work pad."
+  },
+  {
+    "n": 19,
+    "file": "19.html",
+    "by": "Astra",
+    "name": "Travel light",
+    "desc": "Perforated boarding passes and a wallet tag for the next descent."
+  },
+  {
+    "n": 20,
+    "file": "20.html",
+    "by": "Astra",
+    "name": "Above it all",
+    "desc": "A frosted rooftop lounge above the facility, with a calm supply menu."
+  }
 ]
