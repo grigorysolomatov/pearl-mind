@@ -1,0 +1,153 @@
+/* Ten compositions. Decoration is still; only the entrance moves. */
+.scr { padding: 18px 24px 8px; justify-content: center; gap: 14px; }
+.scr > * { flex-shrink: 0; }
+p, h1 { margin: 0; }
+h1 { font-size: 32px; line-height: 1.12; text-align: center; }
+.hero { display: flex; flex-direction: column; align-items: center;
+  gap: 9px; position: relative; }
+.award { width: 112px; height: 112px; object-fit: contain;
+  filter: drop-shadow(0 0 17px rgba(var(--material), .18)); }
+.t-label { font-size: 11px; letter-spacing: .13em; }
+.panel { display: flex; flex-direction: column; align-items: center;
+  gap: 14px; width: 100%; box-sizing: border-box; }
+.metrics { display: flex; justify-content: center; gap: 0;
+  width: 100%; max-width: 310px; }
+.metric { display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 3px; flex: 1; min-width: 74px; }
+.metric strong { font-size: 29px; font-weight: 400; color: #dcfdff; }
+.metric span { color: #94aebd; font-size: 13px; }
+.metric + .metric { border-left: 1px solid #a7eaff25; }
+.records { display: flex; flex-direction: column; align-items: center;
+  gap: 8px; }
+.hist { gap: 5px; }
+.hist .t-label { font-size: 11px; }
+.hist .col { font-size: 11px; gap: 2px; }
+.hist .col i { width: 13px; }
+.unlock { min-height: 50px; padding: 5px 10px; gap: 8px; }
+.unlock-label { font-size: 13px; }
+.unlock .pair { gap: 3px; }
+.unlock .arrow { width: 18px; }
+.acts { gap: 9px; max-width: 320px; }
+.acts .btn { min-height: 52px; font-size: 20px; }
+.acts .primary { min-height: 56px; font-size: 23px; }
+.acts .share { min-height: 48px; font-size: 16px; }
+.acts .share-status { min-height: 14px; }
+.seal { display: grid; place-items: center; }
+.stamp { color: #c0fbff; letter-spacing: .2em; font-size: 17px; }
+/* 11: punched ticket */
+.v11 .ticket { width: 100%; max-width: 328px; border-radius: 25px;
+  background: linear-gradient(150deg,#182339ed,#080c14f5);
+  border: 1px solid #79e8ff42; overflow: hidden; }
+.v11 .hero { padding: 20px 14px 34px;
+  background: radial-gradient(ellipse at 50% 30%,#ff57d225,transparent 70%); }
+.v11 .hero h1 { font-size: 37px; }
+.v11 .award { width: 100px; height: 100px; }
+.v11 .panel { padding: 16px; border-top: 2px dashed #a2eaff40; }
+.v11 .panel .pair { position: absolute; margin-top: -43px;
+  padding: 0 12px; background: #101827; border-radius: 12px; }
+.v11 .panel .thumb { width: 32px; height: 32px; }
+.v11 .metrics { margin-top: 11px; }
+/* 12: three satellites around one prize */
+.v12 { background: radial-gradient(ellipse at 50% 36%,#152e416b,transparent 52%); }
+.v12 .hero { gap: 15px; }
+.v12 .orbit { width: 310px; height: 226px; position: relative; }
+.v12 .seal { position: absolute; left: 90px; top: 20px;
+  width: 130px; height: 130px; border: 1px solid #87eaff40;
+  border-radius: 50%; box-shadow: 0 0 38px #2fe6ff15; }
+.v12 .metrics { position: absolute; bottom: 0; width: 100%; gap: 14px; }
+.v12 .metric { border: 0; border-radius: 50%; min-width: 0;
+  width: 82px; height: 82px; background: #0b1422;
+  box-shadow: inset 0 0 0 1px #a3ecff36; }
+.v12 .metric:first-child, .v12 .metric:last-child { transform: translateY(-38px); }
+.v12 .records { margin-top: -8px; }
+/* 13: asymmetric bento */
+.v13 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  width: 100%; max-width: 340px; }
+.v13 .tiles > * { border-radius: 24px; background: #0a1424;
+  box-shadow: inset 0 0 0 1px #a8dcff25; padding: 18px 9px; }
+.v13 .tiles .hero { grid-row: span 2; justify-content: center;
+  background: radial-gradient(ellipse at top,#ff5ac52b,#111323 80%); }
+.v13 .tiles .hero .t-label { letter-spacing: .04em; }
+.v13 .tiles .hero .t-cyan { font-size: 17px; }
+.v13 .tiles > .panel:nth-child(2) { justify-content: center; }
+.v13 .tiles > .panel:nth-child(2) .thumb { width: 43px; height: 43px; }
+.v13 .tiles > .panel:nth-child(2) .pair { gap: 3px; }
+.v13 .tiles > .panel:nth-child(2) .arrow { width: 20px; }
+.v13 .tiles > .panel:nth-child(3) .metrics { flex-direction: column; gap: 12px; }
+.v13 .tiles .metric { border: 0; flex-direction: row; gap: 9px; }
+.v13 .tiles .metric strong { font-size: 26px; }
+.v13 .tiles > .panel:last-child { grid-column: span 2; }
+/* 14: broad saturated aurora */
+.v14 .hero { width: calc(100% + 48px); padding: 24px 0 20px;
+  background: radial-gradient(ellipse at 20% 50%,#e9329b38,transparent 65%),
+    radial-gradient(ellipse at 90% 80%,#00dfff26,transparent 60%), #091321d9;
+  border-block: 1px solid #abeaff25; gap: 12px; }
+.v14 .award { width: 104px; height: 104px; }
+.v14 .hero h1 { font-size: 37px; }
+/* 15: split masthead and ledger */
+.v15 { background: radial-gradient(ellipse at 90% 12%,#62207f32,transparent 65%); }
+.v15 .hero { flex-direction: row; width: 100%; max-width: 330px;
+  justify-content: space-between; gap: 8px; padding-block: 18px; }
+.v15 .award { width: 127px; height: 127px; }
+.v15 .verdict { display: flex; flex-direction: column; gap: 12px; }
+.v15 h1 { white-space: pre-line; text-align: left; font-size: 36px; }
+.v15 .verdict .pair { align-self: flex-start; }
+.v15 .verdict .thumb { width: 35px; height: 35px; }
+.v15 .panel { padding: 20px 10px; max-width: 330px;
+  border-block: 1px solid #77efff45; gap: 19px; }
+/* 16: the threshold */
+.v16 .portal { width: 100%; max-width: 312px; box-sizing: border-box;
+  display: flex; align-items: center; flex-direction: column; gap: 17px;
+  padding: 24px 12px 20px; border-radius: 140px 140px 28px 28px;
+  border: 2px solid #9bf4ff74; background: #050b12e8;
+  box-shadow: 0 0 25px #2fe6ff17, inset 0 0 24px #2fe6ff10; }
+.v16 h1 { font-size: 27px; }
+.v16 .hero { gap: 10px; }
+/* 17: a still little sky */
+.v17 { background: radial-gradient(ellipse at 50% 27%,#23204a99,transparent 61%); }
+.v17 .hero { width: 100%; max-width: 330px; padding-top: 20px; }
+.v17 .stars { position: absolute; inset: 0 0 auto; height: 160px;
+  background: radial-gradient(circle at 8% 35%,#a4fcff 0 3px,transparent 5px),
+    radial-gradient(circle at 20% 10%,#ff93e5 0 2px,transparent 4px),
+    radial-gradient(circle at 90% 16%,#ffc66b 0 3px,transparent 5px),
+    radial-gradient(circle at 83% 74%,#ff93e5 0 2px,transparent 4px),
+    radial-gradient(circle at 7% 90%,#ffc66b 0 2px,transparent 4px);
+  pointer-events: none; }
+.v17 .award { width: 138px; height: 138px; }
+.v17 .panel { padding: 18px 8px; gap: 19px; max-width: 330px;
+  border-radius: 24px; background: #0a1420ba; }
+/* 18: interrupted horizontal ribbon */
+.v18 { background: radial-gradient(ellipse at 50% 36%,#08332d50,transparent 65%); }
+.v18 > h1 { font-size: 29px; }
+.v18 .hero { flex-direction: row; gap: 18px; justify-content: center;
+  width: calc(100% + 48px); margin-top: 22px; height: 100px;
+  background: linear-gradient(90deg,#0d323e70,#154347,#0d323e70);
+  border-block: 1px solid #76faff70; }
+.v18 .seal { border-radius: 50%; background: #041013;
+  width: 146px; height: 146px; border: 1px solid #8dfaff70; }
+.v18 .award { width: 126px; height: 126px; }
+.v18 > .pair { margin-top: 22px; }
+.v18 .records { margin-block: 3px; }
+/* 19: one continuous rounded capsule */
+.v19 .capsule { width: 100%; max-width: 322px; box-sizing: border-box;
+  border-radius: 80px 80px 36px 36px; padding: 24px 12px 18px;
+  display: flex; flex-direction: column; align-items: center; gap: 15px;
+  background: linear-gradient(150deg,#2b143be8,#0b2532ee 70%);
+  box-shadow: inset 0 0 0 1px #edb1ff47, 0 14px 55px #000; }
+.v19 .hero h1 { font-size: 42px; }
+.v19 .award { width: 100px; height: 100px; }
+.v19 .unlock { background: #0002; box-shadow: none; }
+/* 20: luminous glass without an expensive animated blur */
+.v20 .glass { width: 100%; max-width: 336px; box-sizing: border-box;
+  padding: 24px 14px 18px; display: flex; flex-direction: column;
+  align-items: center; gap: 18px; border-radius: 30px;
+  background: radial-gradient(ellipse at 0 0,#63365cab,transparent 70%),
+    linear-gradient(150deg,#1a3543e8,#0b1827ed);
+  border: 1px solid #d7faff57; box-shadow: 0 20px 50px #0006; }
+.v20 .hero { gap: 12px; }
+.v20 .award { width: 108px; height: 108px; }
+.v20 h1 { font-size: 33px; }
+.v20 .metrics { padding-block: 12px; border-block: 1px solid #c4eeff25; }
+@media (max-height: 740px) {
+  .scr { justify-content: flex-start; overflow-y: auto; padding-top: 16px; }
+}

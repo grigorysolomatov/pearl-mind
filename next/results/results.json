@@ -61,62 +61,62 @@
  },
  {
   "n": 11,
-  "file": null,
-  "name": "",
-  "desc": "coming (Astra)"
+  "file": "11.html",
+  "name": "Neon ticket",
+  "desc": "A punched two-part ticket: the award above, picture and grouped run facts on the stub."
  },
  {
   "n": 12,
-  "file": null,
-  "name": "",
-  "desc": "coming (Astra)"
+  "file": "12.html",
+  "name": "Satellites",
+  "desc": "The medal at the center, with three round stat satellites and quiet records below."
  },
  {
   "n": 13,
-  "file": null,
-  "name": "",
-  "desc": "coming (Astra)"
+  "file": "13.html",
+  "name": "Reward tiles",
+  "desc": "An asymmetric tile composition: a large medal tile beside the picture and compact stats."
  },
  {
   "n": 14,
-  "file": null,
-  "name": "",
-  "desc": "coming (Astra)"
+  "file": "14.html",
+  "name": "Aurora banner",
+  "desc": "A broad pink-to-cyan colour field frames the reward, with open space below for the facts."
  },
  {
   "n": 15,
-  "file": null,
-  "name": "",
-  "desc": "coming (Astra)"
+  "file": "15.html",
+  "name": "The debrief",
+  "desc": "An oversized medal beside a two-line verdict, above a neatly ruled score ledger."
  },
  {
   "n": 16,
-  "file": null,
-  "name": "",
-  "desc": "coming (Astra)"
+  "file": "16.html",
+  "name": "The threshold",
+  "desc": "A cyan rounded doorway surrounds the medal and result, leaving the next action outside."
  },
  {
   "n": 17,
-  "file": null,
-  "name": "",
-  "desc": "coming (Astra)"
+  "file": "17.html",
+  "name": "A bright finish",
+  "desc": "A still scattering of neon lights surrounds the medal above a compact statistics panel."
  },
  {
   "n": 18,
-  "file": null,
-  "name": "",
-  "desc": "coming (Astra)"
+  "file": "18.html",
+  "name": "Victory ribbon",
+  "desc": "A medal bridges a wide cyan ribbon; the result sits below like a quiet inscription."
  },
  {
   "n": 19,
-  "file": null,
-  "name": "",
-  "desc": "coming (Astra)"
+  "file": "19.html",
+  "name": "Keepsake",
+  "desc": "A continuous softly coloured capsule holds the earned medal, picture and all run details."
  },
  {
   "n": 20,
-  "file": null,
-  "name": "",
-  "desc": "coming (Astra)"
+  "file": "20.html",
+  "name": "Luminous glass",
+  "desc": "A luminous translucent card with a gentle colour wash, grouped statistics and clear actions."
  }
 ]
