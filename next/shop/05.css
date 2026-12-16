@@ -1,0 +1,19 @@
+.v05 { display: flex; flex-direction: column; align-items: center; }
+.v05 canvas.scene { border-radius: 0; }
+.v05 .wl { position: absolute; left: 18px; top: 14px; display: flex;
+  flex-direction: column; gap: 2px; }
+.v05 .wallet.big { font-size: 30px; }
+.v05 .counter { width: 100%; max-width: 393px; box-sizing: border-box;
+  flex: 1; display: flex; flex-direction: column; gap: 10px;
+  padding: 16px 18px; background: linear-gradient(#0b0d16, #05060a);
+  border-top: 2px solid #ffbe3c55; }
+.v05 .rowi { display: flex; align-items: center; gap: 12px; padding: 8px 0;
+  border-bottom: 1px solid #c4eeff14; }
+.v05 .tx { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.v05 .a { display: flex; align-items: baseline; gap: 8px; }
+.v05 .nm { color: var(--c); font-size: 20px; text-shadow: 0 0 6px rgba(var(--rgb), .5); }
+.v05 .lab { color: #c6d6df; font-size: 15px; }
+.v05 .need:empty { display: none; }
+.v05 .rowi .btn { min-width: 104px; padding: 0 14px; font-size: 20px; }
+.v05 .rowi .btn .price { color: inherit; }
+.v05 .soon-slot { font-size: 15px; padding-top: 4px; }

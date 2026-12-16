@@ -1,0 +1,27 @@
+.v01 { display: flex; flex-direction: column; align-items: center;
+  padding: 14px 20px 18px; gap: 14px; }
+.v01 .top { width: 100%; max-width: 353px; display: flex;
+  flex-direction: column; gap: 12px; }
+.v01 .ride { width: 100%; }
+.v01 .head { display: flex; align-items: center; justify-content: space-between; }
+.v01 h1 { font-size: 30px; }
+.v01 .wallet.big { font-size: 30px; }
+.v01 .list { width: 100%; max-width: 353px; display: flex;
+  flex-direction: column; gap: 10px; }
+.v01 .card { display: flex; align-items: center; gap: 12px;
+  padding: 12px 12px 12px 14px; border-radius: 22px;
+  background: linear-gradient(150deg, rgba(var(--rgb), .1), transparent 60%),
+    linear-gradient(150deg, #142535e0, #0a121ce8);
+  border: 1px solid rgba(var(--rgb), .3); }
+.v01 .info { flex: 1; display: flex; flex-direction: column; gap: 2px;
+  min-width: 0; }
+.v01 .nm { display: flex; align-items: center; gap: 8px; font-size: 20px;
+  color: var(--c); text-shadow: 0 0 6px rgba(var(--rgb), .5); }
+.v01 .lab { color: #c6d6df; font-size: 15px; }
+.v01 .need:empty { display: none; }
+.v01 .side { display: flex; flex-direction: column; align-items: flex-end;
+  gap: 6px; font-size: 18px; }
+.v01 .side .btn { min-height: 48px; min-width: 76px; padding: 0 16px;
+  font-size: 19px; }
+.v01 .soon-slot { padding: 8px 14px; border-radius: 22px;
+  border: 1px dashed #6f859155; }

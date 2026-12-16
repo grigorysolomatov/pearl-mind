@@ -1,0 +1,34 @@
+.v10 { display: flex; flex-direction: column; align-items: center;
+  padding: 18px; gap: 14px; justify-content: center; }
+.v10 > * { width: 100%; max-width: 357px; box-sizing: border-box; }
+.v10 .head { display: flex; align-items: center; gap: 12px; }
+.v10 .head > div { flex: 1; }
+.v10 h1 { font-size: 30px; }
+.v10 .wallet.big { font-size: 28px; }
+.v10 .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.v10 .tile { display: flex; flex-direction: column; gap: 4px; padding: 14px;
+  border-radius: 22px; background: linear-gradient(160deg, rgba(var(--rgb), .14),
+  #0b111c 60%); box-shadow: inset 0 0 0 1px rgba(var(--rgb), .3); }
+.v10 .tile.t2 { grid-column: span 2; display: grid; grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto; column-gap: 12px; align-items: center; }
+.v10 .tile.t2 .tt { grid-row: span 2; flex-direction: column; }
+.v10 .tile.t2 .btn { grid-row: span 2; grid-column: 3; grid-row-start: 1; }
+.v10 .tile.t2 .need { grid-column: 2; }
+.v10 .tt { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.v10 .nm { color: var(--c); font-size: 19px; text-shadow: 0 0 6px rgba(var(--rgb), .5); }
+.v10 .lab { color: #c6d6df; font-size: 14px; }
+.v10 .need { font-size: 12px; }
+.v10 .need:empty { display: none; }
+.v10 .tile .btn { min-height: 48px; font-size: 19px; padding: 0 12px; margin-top: 6px; }
+.v10 .tile .btn .price { color: inherit; }
+.v10 .tile.soon { justify-content: center; align-items: center;
+  box-shadow: inset 0 0 0 1px #6f859133; background: #0a0d15; }
+.v10 .tile.soon .soon-slot { flex-direction: column; gap: 4px; }
+.v10 .tile.t2 { order: 3; }
+.v10 .tile.soon { order: 2; }
+.v10 .belt { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px;
+  border-radius: 20px; background: repeating-linear-gradient(90deg, #1a1208 0 14px,
+  #22180c 14px 16px); border: 1px solid #ffbe3c44; }
+.v10 .belt .inv { display: flex; justify-content: space-around; }
+.v10 .inv-i { display: flex; align-items: center; gap: 6px; }
+.v10 .inv-i .owned-count { font-size: 18px; color: var(--amber); }

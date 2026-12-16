@@ -1,0 +1,22 @@
+.v04 { display: flex; padding: 8px 8px 8px 16px; gap: 10px;
+  background: radial-gradient(ellipse at 20% 0, #2a0f3f 0, transparent 45%),
+    #04050a; }
+.v04 .col { flex: 1; display: flex; flex-direction: column; gap: 10px;
+  justify-content: center; min-width: 0; }
+.v04 .head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
+.v04 h1 { font-size: 30px; }
+.v04 .wallet.big { font-size: 28px; }
+.v04 .shelf { display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 12px 10px; border-radius: 18px;
+  background: linear-gradient(180deg, transparent 70%, rgba(var(--rgb), .1)),
+    #0b1019; border-bottom: 3px solid rgba(var(--rgb), .55);
+  box-shadow: 0 6px 14px -8px rgba(var(--rgb), .5); }
+.v04 .r1 { display: flex; gap: 10px; align-items: center; }
+.v04 .tx { display: flex; flex-direction: column; }
+.v04 .nm { color: var(--c); font-size: 20px; text-shadow: 0 0 6px rgba(var(--rgb), .5); }
+.v04 .lab { color: #c6d6df; font-size: 15px; }
+.v04 .r2 { display: flex; align-items: center; justify-content: space-between; }
+.v04 .r2 .btn { min-height: 48px; padding: 0 16px; font-size: 18px; gap: 10px; }
+.v04 .need:empty { display: none; }
+.v04 canvas.side { align-self: stretch; height: auto !important; }
+.v04 .soon-slot { padding: 4px 6px; font-size: 15px; }

@@ -1,0 +1,41 @@
+.v02 { display: flex; flex-direction: column; align-items: center;
+  padding: 18px 18px 20px; gap: 14px; justify-content: center; }
+.v02 > * { width: 100%; max-width: 357px; }
+.v02 .head { display: flex; align-items: center; gap: 12px; }
+.v02 .head > div { flex: 1; }
+.v02 h1 { font-size: 30px; }
+.v02 .wallet.big { font-size: 26px; }
+.v02 .lid { text-align: center; color: var(--mute); font-size: 14px;
+  padding: 10px; border-radius: 20px 20px 6px 6px;
+  background: linear-gradient(#1a1430, #0e0c1c); border: 1px solid #ff9ee833; }
+.v02 .case { display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  padding: 12px; border-radius: 6px 6px 24px 24px;
+  background: #0a0b12; border: 1px solid #ff9ee833; box-sizing: border-box; }
+.v02 .slot { position: relative; display: flex; flex-direction: column;
+  align-items: center; gap: 5px; padding: 14px 6px 12px; border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 35%, rgba(var(--rgb), .13), #06070c 75%);
+  box-shadow: inset 0 3px 10px #000, inset 0 0 0 1px rgba(var(--rgb), .18);
+  min-height: 132px; transition: box-shadow 220ms; }
+.v02 .slot.on { box-shadow: inset 0 3px 10px #000, inset 0 0 0 2px rgba(var(--rgb), .7),
+  0 0 14px rgba(var(--rgb), .25); }
+.v02 .slot .nm { color: var(--c); font-size: 17px; }
+.v02 .slot .price { font-size: 16px; }
+.v02 .slot .badge { position: absolute; top: 9px; right: 12px; font-size: 15px;
+  color: var(--cyan); }
+.v02 .slot.empty { justify-content: center; box-shadow: inset 0 0 0 1px #6f859133;
+  background: #06070c; }
+.v02 .slot.empty .soon-slot { flex-direction: column; gap: 6px; font-size: 15px; }
+.v02 .detail { display: flex; flex-direction: column; gap: 12px;
+  padding: 16px; border-radius: 24px; box-sizing: border-box;
+  background: linear-gradient(150deg, rgba(var(--rgb), .12), transparent 60%),
+    linear-gradient(150deg, #142535e8, #0a121cf0);
+  border: 1px solid rgba(var(--rgb), .35); }
+.v02 .dtop { display: flex; gap: 14px; align-items: center; }
+.v02 .dnm { display: flex; align-items: center; gap: 8px; font-size: 22px;
+  color: var(--c); text-shadow: 0 0 6px rgba(var(--rgb), .5); }
+.v02 .dl { color: #c6d6df; font-size: 15px; margin: 2px 0; }
+.v02 .drow { display: flex; align-items: center; justify-content: flex-end;
+  gap: 12px; }
+.v02 .drow .need { flex: 1; }
+.v02 .drow .btn { gap: 12px; padding: 0 22px; }
+.v02 .drow .btn .price { color: inherit; font-size: 19px; opacity: .85; }

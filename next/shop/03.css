@@ -1,0 +1,45 @@
+.v03 { display: flex; flex-direction: column; align-items: center;
+  padding: 16px 18px 18px; gap: 16px; justify-content: center; }
+.v03 .head { width: 100%; max-width: 357px; display: flex; align-items: center;
+  gap: 12px; }
+.v03 .ttl { flex: 1; }
+.v03 h1 { font-size: 28px; }
+.v03 .wallet.big { font-size: 26px; }
+.v03 .dial { position: relative; width: 300px; height: 300px; }
+.v03 .ring { position: absolute; inset: 40px; border-radius: 50%;
+  background: radial-gradient(circle, #0c1422 0 58%, #070a12 60%);
+  box-shadow: 0 0 0 2.5px rgba(var(--rgb), .55), 0 0 18px rgba(var(--rgb), .2),
+    inset 0 0 30px #000; transition: box-shadow 300ms; }
+.v03 .ring::before { content: ''; position: absolute; inset: 12px;
+  border-radius: 50%; background: repeating-conic-gradient(from -2deg,
+  rgba(220,253,255,.35) 0 1.2deg, transparent 1.2deg 10deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 86%, #000 87%);
+  mask: radial-gradient(circle, transparent 0 86%, #000 87%); }
+.v03 .ptr { position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+  z-index: 2; }
+.v03 .ptr::after { content: ''; position: absolute; left: 92px; top: -5px;
+  width: 10px; height: 10px; border-radius: 50%; background: var(--c);
+  box-shadow: 0 0 8px var(--c); }
+.v03 .mid { position: absolute; inset: 80px; display: flex;
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; z-index: 1; text-align: center; }
+.v03 .mid .nm { color: var(--c); font-size: 20px;
+  text-shadow: 0 0 6px rgba(var(--rgb), .5); }
+.v03 .mid .price { font-size: 22px; }
+.v03 .stop { position: absolute; left: 50%; top: 50%; width: 92px; height: 56px;
+  margin: -28px 0 0 -46px; z-index: 3;
+  transform: rotate(var(--a)) translateX(140px) rotate(calc(-1 * var(--a))); }
+.v03 .sl { display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-size: 15px; color: var(--mute); }
+.v03 .stop.on .sl { color: var(--c); }
+.v03 .foot { display: flex; flex-direction: column; align-items: center;
+  gap: 8px; width: 100%; max-width: 330px; margin-top: -60px; }
+.v03 .foot .line { color: #c6d6df; font-size: 16px; text-align: center; }
+.v03 .foot .btn { width: 100%; }
+.v03 .bottom { display: flex; align-items: center; justify-content: space-between;
+  width: 100%; max-width: 340px; padding-top: 12px;
+  border-top: 1px solid #c4eeff1c; }
+.v03 .inv { display: flex; gap: 12px; }
+.v03 .inv-i { display: flex; align-items: center; gap: 3px; }
+.v03 .inv-i .owned-count { font-size: 15px; }
+.v03 .soon-slot { font-size: 14px; gap: 6px; }
