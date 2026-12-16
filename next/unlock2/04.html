@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister access granted 4: Soft no, then yes</title></head>
+<body><script type="module">
+// Soft no, then yes: ENTER is always pressable: an early press gets a soft pink shake; the right one traces, balls pop, the key itself reads ACCESS GRANTED, four quarters part.
+import { play } from './stage.js?v=ag1';
+play({"key": {"label": "ENTER", "mode": "always", "press": 0.45}, "seq": [["trace", {"step": 0.038, "hold": 0.07}], ["vanish", {"style": "pop", "order": "outer", "dur": 0.36, "stagger": 0.03}], ["readout", {"where": "key", "reveal": "fade", "hold": 0.21}], ["door", {}]], "door": {"kind": "quarters", "dur": 1.2, "push": 0.05}, "hue": 0.3});
+</script></body></html>

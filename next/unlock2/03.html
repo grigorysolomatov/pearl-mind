@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister access granted 3: Auto accept</title></head>
+<body><script type="module">
+// Auto accept: No key, for comparison: the picture pulses, balls shrink in a spiral, ACCESS GRANTED types above the lock, wedges part with a slight turn.
+import { play } from './stage.js?v=ag1';
+play({"key": null, "seq": [["trace", {"mode": "pulse", "rise": 0.35, "hold": 0.12}], ["vanish", {"order": "spiral", "stagger": 0.02}], ["readout", {"where": "top", "reveal": "typed", "hold": 0.18}], ["door", {}]], "door": {"kind": "wedges", "dur": 1.25, "twist": 0.18, "push": 0.06}, "hue": 0.55});
+</script></body></html>

@@ -1,0 +1,122 @@
+[
+ {
+  "n": 1,
+  "file": "01.html",
+  "name": "Typed, four wedges",
+  "desc": "ENTER lights up when the picture is right; press: quick trace, dark balls go first, ACCESS GRANTED types in the empty lock, four wedges part (06 + 08)."
+ },
+ {
+  "n": 2,
+  "file": "02.html",
+  "name": "Glow pulse",
+  "desc": "ENTER arms; press: the whole picture glows up at once, the balls fade, ACCESS GRANTED fades in rainbow, the lattice lights and four wedges part."
+ },
+ {
+  "n": 3,
+  "file": "03.html",
+  "name": "Auto accept",
+  "desc": "No key, for comparison: the picture pulses, balls shrink in a spiral, ACCESS GRANTED types above the lock, wedges part with a slight turn."
+ },
+ {
+  "n": 4,
+  "file": "04.html",
+  "name": "Soft no, then yes",
+  "desc": "ENTER is always pressable: an early press gets a soft pink shake; the right one traces, balls pop, the key itself reads ACCESS GRANTED, four quarters part."
+ },
+ {
+  "n": 5,
+  "file": "05.html",
+  "name": "Split message",
+  "desc": "ENTER arms; trace, balls swirl into the centre, ACCESS GRANTED opens from the middle out in rainbow and is carried away in four pieces by the wedges."
+ },
+ {
+  "n": 6,
+  "file": "06.html",
+  "name": "Diamond granted",
+  "desc": "18's diamond opening with the readout: ENTER arms, quick trace, outer balls go first, ACCESS GRANTED types in the lock, the diamond frame parts in four."
+ },
+ {
+  "n": 7,
+  "file": "07.html",
+  "name": "Hold to open",
+  "desc": "Hold ENTER: it fills like a charge, the picture pulses, balls float up and fade, ACCESS GRANTED opens from the centre above, wedges part one after another."
+ },
+ {
+  "n": 8,
+  "file": "08.html",
+  "name": "Quiet glow, typed",
+  "desc": "No key and the calmest: quick trace, the balls fade from the dark ones out, ACCESS GRANTED types in the lock and the four wedges carry the words away."
+ },
+ {
+  "n": 9,
+  "file": "09.html",
+  "name": "Rainbow key",
+  "desc": "ENTER arms in rainbow; press: picture pulse, balls drop away, the key reads ACCESS GRANTED and the door lattice lights before the quarters slide apart."
+ },
+ {
+  "n": 10,
+  "file": "10.html",
+  "name": "Diamond, words ride",
+  "desc": "ENTER always pressable with a soft no; then the picture pulses, balls shrink, ACCESS GRANTED fades in on the diamond and splits with it as it opens."
+ },
+ {
+  "n": 11,
+  "file": null,
+  "name": "",
+  "desc": "Coming: versions 11-20 by Astra."
+ },
+ {
+  "n": 12,
+  "file": null,
+  "name": "",
+  "desc": "Coming: versions 11-20 by Astra."
+ },
+ {
+  "n": 13,
+  "file": null,
+  "name": "",
+  "desc": "Coming: versions 11-20 by Astra."
+ },
+ {
+  "n": 14,
+  "file": null,
+  "name": "",
+  "desc": "Coming: versions 11-20 by Astra."
+ },
+ {
+  "n": 15,
+  "file": null,
+  "name": "",
+  "desc": "Coming: versions 11-20 by Astra."
+ },
+ {
+  "n": 16,
+  "file": null,
+  "name": "",
+  "desc": "Coming: versions 11-20 by Astra."
+ },
+ {
+  "n": 17,
+  "file": null,
+  "name": "",
+  "desc": "Coming: versions 11-20 by Astra."
+ },
+ {
+  "n": 18,
+  "file": null,
+  "name": "",
+  "desc": "Coming: versions 11-20 by Astra."
+ },
+ {
+  "n": 19,
+  "file": null,
+  "name": "",
+  "desc": "Coming: versions 11-20 by Astra."
+ },
+ {
+  "n": 20,
+  "file": null,
+  "name": "",
+  "desc": "Coming: versions 11-20 by Astra."
+ }
+]

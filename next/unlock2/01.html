@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister access granted 1: Typed, four wedges</title></head>
+<body><script type="module">
+// Typed, four wedges: ENTER lights up when the picture is right; press: quick trace, dark balls go first, ACCESS GRANTED types in the empty lock, four wedges part (06 + 08).
+import { play } from './stage.js?v=ag1';
+play({"key": {"label": "ENTER", "mode": "arm", "press": 0.55}, "seq": [["trace", {"step": 0.043, "hold": 0.09}], ["vanish", {"order": "dark-first", "stagger": 0.03}], ["readout", {"where": "lock", "reveal": "typed", "hold": 0.18}], ["door", {}]], "door": {"kind": "wedges", "dur": 1.25, "push": 0.06}});
+</script></body></html>

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister access granted 7: Hold to open</title></head>
+<body><script type="module">
+// Hold to open: Hold ENTER: it fills like a charge, the picture pulses, balls float up and fade, ACCESS GRANTED opens from the centre above, wedges part one after another.
+import { play } from './stage.js?v=ag1';
+play({"key": {"label": "HOLD", "mode": "hold", "press": 0.4}, "seq": [["trace", {"mode": "pulse", "rise": 0.35, "hold": 0.09}], ["vanish", {"style": "rise", "order": "rows", "dur": 0.36, "stagger": 0.03}], ["readout", {"where": "top", "reveal": "centre", "col": "cyan", "hold": 0.18}], ["door", {}]], "door": {"kind": "wedges", "dur": 1.35, "lag": 0.08, "order": [0, 1, 2, 3]}, "hue": 0.45});
+</script></body></html>
