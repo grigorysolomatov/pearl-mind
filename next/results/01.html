@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Result 01 · Medal on stage</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+/* 01 Medal on stage: the medal is the one focal point, in the menu's
+   soft dark oval over the dimmed Turning wheel. One quiet stat line,
+   then three stacked phone buttons. */
+.scr { justify-content: center; padding: 0 28px 28px; gap: 0; }
+.kicker { font-size: 20px; margin: 0 0 6px; }
+.medal { width: 168px; height: 168px; object-fit: contain;
+  filter: drop-shadow(0 0 18px rgba(var(--m), .35)); }
+.tier { font-size: 46px; margin: 4px 0 0; }
+.sub { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; }
+.sub .pair .thumb { width: 34px; height: 34px; }
+.stats { margin: 6px 0 0; font-size: 17px;
+  display: flex; gap: 10px; align-items: baseline; }
+.stats .dot { color: var(--dim); }
+.mid { display: flex; flex-direction: column; align-items: center; gap: 12px;
+  margin: 18px 0 22px; }
+</style></head>
+<body><main id="app"></main>
+<script type="module">
+import { boot } from './kit.js';
+boot({ bg: 'oval', bgDim: .5, build(d, k) {
+  const { el } = k, s = el('section');
+  s.style.setProperty('--m', k.MEDAL_RGB[d.medal]);
+  s.append(k.at(el('h1', 'kicker t-title', 'Beautifully done'), 0));
+  const m = k.medal(d.medal); m.dataset.i = 1; s.append(m);
+  s.append(k.at(el('p', 'tier t-cyan', k.plural(d.n, 'move')), 1));
+  const st = el('p', 'stats t-small'); st.dataset.i = 2;
+  st.append(el('span', '', k.time(d.seconds)), el('span', 'dot', '·'),
+    el('span', '', k.plural(d.undos, 'undo')));
+  s.append(st);
+  const mid = el('div', 'mid'); mid.dataset.i = 3;
+  const sub = el('div', 'sub'); sub.append(k.pair(d.level, 34)); mid.append(sub);
+  const best = k.bestEl(d); if (best) mid.append(best);
+  mid.append(k.histEl(d, 30));
+  const u = k.unlockEl(d, 34); if (u) mid.append(u);
+  s.append(mid);
+  s.append(k.at(k.actionsEl(d), 4));
+  return s;
+} });
+</script></body></html>

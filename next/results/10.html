@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Result 10 · Quiet column</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+/* 10 Quiet column: an editorial, left-aligned layout on one strong
+   axis. Title and medal share the top line, thin rules separate the
+   groups (result, records, next), full-width actions at the bottom.
+   The wheel glows faintly at the very top and fades into black. */
+html::after { content: ''; position: fixed; inset: 0; z-index: 0;
+  pointer-events: none; background: linear-gradient(rgba(0,0,0,.2) 0%,
+  rgba(0,0,0,.92) 26%, #000 40%); }
+.scr { align-items: stretch; padding: 92px 30px 22px; }
+.top { display: flex; align-items: center; justify-content: space-between; }
+.top h1 { font-size: 40px; line-height: 1; }
+.top .medal { width: 78px; height: 78px; object-fit: contain; }
+.top .pair { margin-top: 10px; }
+.top .pair .thumb { width: 30px; height: 30px; border-radius: 7px; }
+.top .pair .arrow { width: 20px; }
+hr { border: 0; height: 1px; background: rgba(160,200,215,.16);
+  margin: 20px 0; }
+.res { display: flex; align-items: baseline; gap: 14px; }
+.res b { font-weight: 400; font-size: 54px; line-height: 1; }
+.res span { font-size: 17px; color: var(--mute); }
+.grp { display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 12px; }
+.grp .best { justify-content: flex-start; }
+.grp .hist { align-items: flex-end; }
+.scr .unlock { align-self: flex-start; }
+.scr .acts { margin-top: auto; max-width: none; }
+</style></head>
+<body><main id="app"></main>
+<script type="module">
+import { boot } from './kit.js';
+boot({ bg: 'wheel', bgDim: .6, build(d, k) {
+  const { el, at } = k, s = el('section');
+  const top = at(el('div', 'top'), 0), tl = el('div');
+  tl.append(el('h1', 't-title', 'Vault\nopened'), k.pair(d.level, 30));
+  tl.firstChild.style.whiteSpace = 'pre-line';
+  top.append(tl, k.medal(d.medal)); s.append(top);
+  s.append(at(el('hr'), 1));
+  const res = at(el('div', 'res'), 1);
+  res.append(el('b', 't-cyan', String(d.n)), el('span', '',
+    `${d.n === 1 ? 'move' : 'moves'} · ${k.time(d.seconds)} · `
+    + k.plural(d.undos, 'undo')));
+  s.append(res, at(el('hr'), 2));
+  const g = at(el('div', 'grp'), 2), left = el('div');
+  const best = k.bestEl(d);
+  left.append(best || el('p', 't-small', d.firstClear ? 'First clear'
+    : 'Replay'));
+  g.append(left, k.histEl(d, 26));
+  s.append(g);
+  const u = k.unlockEl(d, 30);
+  if (u) s.append(at(el('hr'), 3), at(u, 3));
+  s.append(at(k.actionsEl(d), 4));
+  return s;
+} });
+</script></body></html>

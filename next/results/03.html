@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Result 03 · Neon receipt</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+/* 03 Neon receipt: one rounded neon-tube slip on a dark region over the
+   dimmed wheel. Medal at the top of the slip, then the run as receipt
+   lines with dotted leaders, a torn (disc) edge, actions under it. */
+.scr { justify-content: center; padding: 0 24px 22px; }
+.slip { position: relative; width: 100%; max-width: 310px;
+  box-sizing: border-box; padding: 22px 24px 20px; border-radius: 26px;
+  background: rgba(4,2,12,.88);
+  box-shadow: inset 0 0 0 2.4px rgba(255,158,232,.55),
+    0 0 18px rgba(255,79,216,.18); }
+.slip .head { display: flex; align-items: center; gap: 14px; }
+.slip .medal { width: 72px; height: 72px; object-fit: contain; }
+.slip h1 { font-size: 27px; line-height: 1.05; }
+.slip .lvl { margin-top: 6px; }
+.slip .lvl .thumb { width: 26px; height: 26px; border-radius: 6px; }
+.slip .lvl .arrow { width: 18px; }
+.lines { margin: 16px 0 0; padding: 0; list-style: none; }
+.lines li { display: flex; align-items: baseline; gap: 8px; font-size: 19px;
+  color: var(--cyan); padding: 4px 0; }
+.lines li .k { color: var(--mute); font-size: 16px; }
+.lines li .lead { flex: 1; border-bottom: 2px dotted rgba(160,200,215,.25);
+  transform: translateY(-5px); }
+.tear { display: flex; justify-content: space-between; margin: 14px -8px 12px; }
+.tear i { width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(255,158,232,.4); }
+.foot { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.foot .best { font-size: 15px; }
+.after { display: flex; flex-direction: column; align-items: center; gap: 14px;
+  margin-top: 18px; width: 100%; }
+</style></head>
+<body><main id="app"></main>
+<script type="module">
+import { boot } from './kit.js';
+boot({ bg: 'oval', bgDim: .45, build(d, k) {
+  const { el, at } = k, s = el('section');
+  const slip = at(el('div', 'slip'), 0);
+  const head = el('div', 'head'), ht = el('div');
+  ht.append(el('h1', 't-title', 'Vault opened'), k.pair(d.level, 26));
+  ht.lastChild.classList.add('lvl');
+  head.append(k.medal(d.medal), ht);
+  slip.append(head);
+  const lines = at(el('ul', 'lines'), 1);
+  for (const c of k.STATS(d)) {
+    const li = el('li');
+    li.append(el('span', 'k', c.l[0].toUpperCase() + c.l.slice(1)),
+      el('span', 'lead'), el('span', '', c.v));
+    lines.append(li);
+  }
+  slip.append(lines);
+  const tear = el('div', 'tear');
+  for (let i = 0; i < 22; i++) tear.append(el('i'));
+  slip.append(tear);
+  const foot = at(el('div', 'foot'), 2);
+  const best = k.bestEl(d); if (best) foot.append(best);
+  foot.append(k.histEl(d, 24));
+  slip.append(foot);
+  s.append(slip);
+  const after = at(el('div', 'after'), 3);
+  const u = k.unlockEl(d, 30); if (u) after.append(u);
+  after.append(k.actionsEl(d));
+  s.append(after);
+  return s;
+} });
+</script></body></html>

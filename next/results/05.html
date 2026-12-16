@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Result 05 · Medal ladder</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+/* 05 Medal ladder: the earned medal large in the middle of a row of the
+   four tiers (the others as dim neon discs), so the player sees where
+   this run sits without seeing the optimum. Stats grouped in one soft
+   dark panel; a dock of actions at the bottom. Dimmed wheel. */
+.scr { padding: 46px 22px 20px; }
+.ttl { font-size: 38px; margin: 0 0 22px; }
+.ladder { display: flex; align-items: center; gap: 18px; height: 132px; }
+.rung { width: 18px; height: 18px; border-radius: 50%;
+  background: rgba(var(--c), .2); box-shadow: 0 0 8px rgba(var(--c), .3); }
+.rung.hit { width: auto; height: auto; background: none; box-shadow: none; }
+.rung.hit .medal { width: 124px; height: 124px; object-fit: contain; }
+.rung.below { background: rgba(var(--c), .55); }
+.panel { width: 100%; max-width: 320px; box-sizing: border-box;
+  margin: 22px 0 0; padding: 16px 18px; border-radius: 22px;
+  background: rgba(0,0,0,.78); box-shadow: inset 0 0 0 1px rgba(120,230,255,.14);
+  display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.panel .pair .thumb { width: 36px; height: 36px; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+.trio div { display: flex; flex-direction: column; align-items: center; }
+.trio b { font-weight: 400; font-size: 27px; }
+.trio span { font-size: 13px; color: var(--dim); }
+.unl { margin-top: 14px; }
+.dock { margin-top: auto; width: 100%; display: flex; justify-content: center; }
+.dock .acts { max-width: 320px; }
+</style></head>
+<body><main id="app"></main>
+<script type="module">
+import { boot } from './kit.js';
+const TIERS = ['bronze', 'silver', 'gold', 'diamond'];
+boot({ bg: 'oval', bgDim: .4, build(d, k) {
+  const { el, at } = k, s = el('section');
+  s.append(at(el('h1', 'ttl t-title', 'Unlocked'), 0));
+  const lad = at(el('div', 'ladder'), 1), hit = TIERS.indexOf(d.medal);
+  TIERS.forEach((t, i) => {
+    const r = el('div', 'rung' + (i === hit ? ' hit' : i < hit ? ' below' : ''));
+    r.style.setProperty('--c', k.MEDAL_RGB[t]);
+    if (i === hit) r.append(k.medal(t));
+    lad.append(r);
+  });
+  s.append(lad);
+  const p = at(el('div', 'panel'), 2);
+  p.append(k.pair(d.level, 36));
+  const trio = el('div', 'trio');
+  for (const c of k.STATS(d)) {
+    const x = el('div'); x.append(el('b', 't-cyan', c.v), el('span', '', c.l));
+    trio.append(x);
+  }
+  p.append(trio);
+  const best = k.bestEl(d); if (best) p.append(best);
+  p.append(k.histEl(d, 24));
+  s.append(p);
+  const u = k.unlockEl(d, 30); if (u) { u.classList.add('unl'); s.append(at(u, 3)); }
+  const dock = at(el('div', 'dock'), 4); dock.append(k.actionsEl(d));
+  s.append(dock);
+  return s;
+} });
+</script></body></html>

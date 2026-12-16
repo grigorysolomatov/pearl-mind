@@ -1,0 +1,122 @@
+[
+ {
+  "n": 1,
+  "file": "01.html",
+  "name": "Medal on stage",
+  "desc": "The medal alone in the menu's dark oval over the dimmed wheel, the move count under it, Next big and Retry/Levels side by side."
+ },
+ {
+  "n": 2,
+  "file": "02.html",
+  "name": "The loot",
+  "desc": "The solved picture drawn big in its own glowing discs with the medal as its seal; 'Vault opened' and three aligned stat cells. Plain black."
+ },
+ {
+  "n": 3,
+  "file": "03.html",
+  "name": "Neon receipt",
+  "desc": "One pink neon-tube slip: medal + 'Vault opened', the run as receipt lines with dotted leaders, a torn disc edge, histogram at the foot."
+ },
+ {
+  "n": 4,
+  "file": "04.html",
+  "name": "The number",
+  "desc": "The move count as a huge pink neon numeral with the medal on its shoulder; time and undos small and quiet underneath."
+ },
+ {
+  "n": 5,
+  "file": "05.html",
+  "name": "Medal ladder",
+  "desc": "The earned medal large in a row of four tier discs (lower tiers lit, higher dim), stats grouped in one dark panel, actions docked at the bottom."
+ },
+ {
+  "n": 6,
+  "file": "06.html",
+  "name": "Bottom sheet",
+  "desc": "The Turning wheel stays visible on top; the result rises as a dark sheet with a cyan neon edge, the medal sitting on the edge."
+ },
+ {
+  "n": 7,
+  "file": "07.html",
+  "name": "Case file",
+  "desc": "A dark folder with an amber 'CASE CLOSED' tab: medal + verdict, then left-aligned facts (job, time, undos, best, crew)."
+ },
+ {
+  "n": 8,
+  "file": "08.html",
+  "name": "Before and after",
+  "desc": "The start and target pictures side by side in their discs, the medal on the arrow between them; one line of stats."
+ },
+ {
+  "n": 9,
+  "file": "09.html",
+  "name": "Dial",
+  "desc": "The medal inside a safe dial: four neon arcs (bronze to diamond) drawn in up to the tier earned; stats as three chips."
+ },
+ {
+  "n": 10,
+  "file": "10.html",
+  "name": "Quiet column",
+  "desc": "Editorial, left-aligned on one axis: title + medal on top, thin rules between result / records / new level, full-width actions."
+ },
+ {
+  "n": 11,
+  "file": null,
+  "name": "",
+  "desc": "coming (Astra)"
+ },
+ {
+  "n": 12,
+  "file": null,
+  "name": "",
+  "desc": "coming (Astra)"
+ },
+ {
+  "n": 13,
+  "file": null,
+  "name": "",
+  "desc": "coming (Astra)"
+ },
+ {
+  "n": 14,
+  "file": null,
+  "name": "",
+  "desc": "coming (Astra)"
+ },
+ {
+  "n": 15,
+  "file": null,
+  "name": "",
+  "desc": "coming (Astra)"
+ },
+ {
+  "n": 16,
+  "file": null,
+  "name": "",
+  "desc": "coming (Astra)"
+ },
+ {
+  "n": 17,
+  "file": null,
+  "name": "",
+  "desc": "coming (Astra)"
+ },
+ {
+  "n": 18,
+  "file": null,
+  "name": "",
+  "desc": "coming (Astra)"
+ },
+ {
+  "n": 19,
+  "file": null,
+  "name": "",
+  "desc": "coming (Astra)"
+ },
+ {
+  "n": 20,
+  "file": null,
+  "name": "",
+  "desc": "coming (Astra)"
+ }
+]

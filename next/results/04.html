@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Result 04 · The number</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+/* 04 The number: the move count as a huge neon-tube numeral is the
+   focal point, with its medal as a small badge on the numeral's
+   shoulder. Everything else is small and quiet. Plain black. */
+.scr { justify-content: center; padding: 0 28px 24px; }
+.pairtop { margin: 0 0 8px; }
+.pairtop .thumb { width: 40px; height: 40px; }
+.big { position: relative; display: flex; flex-direction: column;
+  align-items: center; margin: 0; }
+.big b { font-weight: 400; font-size: 168px; line-height: .9;
+  color: var(--pink); text-shadow: 0 0 3px #fff, 0 0 12px var(--pink-glow),
+  0 0 34px rgba(255,40,200,.45); }
+.big span { font-size: 22px; color: var(--mute); margin-top: 2px; }
+.big .medal { position: absolute; right: -54px; top: 6px; width: 60px;
+  height: 60px; object-fit: contain; }
+.line { display: flex; gap: 18px; margin: 18px 0 0; font-size: 17px; }
+.line span b { font-weight: 400; color: var(--cyan); margin-right: 4px; }
+.mid { display: flex; flex-direction: column; align-items: center; gap: 12px;
+  margin: 22px 0 26px; }
+</style></head>
+<body><main id="app"></main>
+<script type="module">
+import { boot } from './kit.js';
+boot({ bg: 'none', build(d, k) {
+  const { el, at } = k, s = el('section');
+  s.append(at(Object.assign(k.pair(d.level, 40), {}), 0));
+  s.lastChild.classList.add('pairtop');
+  const big = at(el('div', 'big'), 1);
+  big.append(el('b', '', String(d.n)), el('span', '', d.n === 1 ? 'move'
+    : 'moves'), k.medal(d.medal));
+  s.append(big);
+  const line = at(el('p', 'line t-small'), 2);
+  for (const c of k.STATS(d).slice(1)) {
+    const x = el('span'); x.append(el('b', '', c.v), c.l); line.append(x);
+  }
+  s.append(line);
+  const mid = at(el('div', 'mid'), 3);
+  for (const n of [k.bestEl(d), k.histEl(d, 28), k.unlockEl(d, 32)]) {
+    if (n) mid.append(n);
+  }
+  s.append(mid, at(k.actionsEl(d), 4));
+  return s;
+} });
+</script></body></html>

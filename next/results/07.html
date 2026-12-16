@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Result 07 · Case file</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+/* 07 Case file: a dark folder with an amber neon tab 'CASE CLOSED'.
+   Left-aligned rows like a dossier: medal + verdict at the top, the
+   level pair as 'the job', then the facts. Light heist, no props. */
+.scr { justify-content: center; padding: 0 22px 22px; }
+.folder { position: relative; width: 100%; max-width: 330px;
+  box-sizing: border-box; padding: 24px 22px 18px; margin-top: 22px;
+  border-radius: 6px 22px 22px 22px; background: #07050d;
+  box-shadow: inset 0 0 0 1.5px rgba(255,200,110,.32); }
+.tab { position: absolute; left: 0; top: -30px; height: 30px;
+  padding: 0 16px; display: flex; align-items: center;
+  border-radius: 12px 12px 0 0; background: #07050d; font-size: 14px;
+  letter-spacing: .2em; box-shadow: inset 1.5px 1.5px 0 rgba(255,200,110,.32),
+  inset -1.5px 0 0 rgba(255,200,110,.32); }
+.verdict { display: flex; align-items: center; gap: 16px; }
+.verdict .medal { width: 88px; height: 88px; object-fit: contain; }
+.verdict h1 { font-size: 30px; line-height: 1.05; }
+.verdict p { margin: 4px 0 0; font-size: 20px; }
+.rows { margin: 18px 0 0; display: grid; grid-template-columns: auto 1fr;
+  gap: 12px 16px; align-items: center; }
+.rows dt { color: var(--dim); font-size: 13px; letter-spacing: .14em;
+  text-transform: uppercase; }
+.rows dd { margin: 0; color: var(--cyan); font-size: 18px; }
+.rows dd .pair .thumb { width: 30px; height: 30px; border-radius: 7px; }
+.rows dd .pair .arrow { width: 20px; }
+.rows dd .hist { align-items: flex-start; }
+.rows dd .best { justify-content: flex-start; }
+.after { display: flex; flex-direction: column; align-items: center;
+  gap: 14px; margin-top: 18px; width: 100%; }
+</style></head>
+<body><main id="app"></main>
+<script type="module">
+import { boot } from './kit.js';
+boot({ bg: 'none', build(d, k) {
+  const { el, at } = k, s = el('section');
+  const f = at(el('div', 'folder'), 0);
+  f.append(el('div', 'tab t-amber', 'CASE CLOSED'));
+  const v = at(el('div', 'verdict'), 1), vt = el('div');
+  vt.append(el('h1', 't-title', 'Vault opened'),
+    el('p', 't-cyan', k.plural(d.n, 'move')));
+  v.append(k.medal(d.medal), vt); f.append(v);
+  const rows = at(el('dl', 'rows'), 2);
+  const row = (t, n) => { const dd = el('dd'); dd.append(n);
+    rows.append(el('dt', '', t), dd); };
+  row('Job', k.pair(d.level, 30));
+  row('Time', k.time(d.seconds));
+  row('Undos', String(d.undos));
+  const best = k.bestEl(d, ''); if (best) row('Best', best);
+  const c = k.chart(d);
+  row(c.label.startsWith('Players') ? 'Crew' : 'Runs', k.histEl(d, 22, false));
+  f.append(rows); s.append(f);
+  const after = at(el('div', 'after'), 3);
+  const u = k.unlockEl(d, 30, 'Next job awaits'); if (u) after.append(u);
+  after.append(k.actionsEl(d));
+  s.append(after);
+  return s;
+} });
+</script></body></html>

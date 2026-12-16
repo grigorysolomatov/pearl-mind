@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Result 08 · Before and after</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+/* 08 Before and after: what the player did, shown as the two pictures
+   in their own discs with the medal riding the arrow between them.
+   The pictures are the story; the stats are one aligned line. */
+.scr { justify-content: center; padding: 0 18px 22px; }
+.ttl { font-size: 36px; margin: 0 0 24px; }
+.ba { display: flex; align-items: center; gap: 6px; }
+.ba .picture { border-radius: 16px; }
+.ba .start { opacity: .55; }
+.mid { position: relative; display: flex; flex-direction: column;
+  align-items: center; width: 70px; }
+.mid .medal { width: 64px; height: 64px; object-fit: contain; }
+.mid svg { width: 44px; height: 16px; color: #bff6ff; opacity: .8; }
+.caps { display: flex; justify-content: space-between; width: 100%;
+  max-width: 340px; margin: 8px 0 0; font-size: 13px; color: var(--dim);
+  letter-spacing: .14em; }
+.caps span { width: 135px; text-align: center; }
+.stat { display: flex; gap: 22px; margin: 22px 0 0; align-items: baseline; }
+.stat b { font-weight: 400; font-size: 28px; margin-right: 5px; }
+.stat span { color: var(--mute); font-size: 15px; }
+.mid2 { display: flex; flex-direction: column; align-items: center; gap: 12px;
+  margin: 18px 0 24px; }
+</style></head>
+<body><main id="app"></main>
+<script type="module">
+import { boot } from './kit.js';
+boot({ bg: 'oval', bgDim: .35, build(d, k) {
+  const { el, at } = k, s = el('section');
+  s.append(at(el('h1', 'ttl t-title', 'Beautifully done'), 0));
+  const ba = at(el('div', 'ba'), 1);
+  const a = k.picture(d.level.start, 135); a.classList.add('start');
+  const m = el('div', 'mid');
+  m.innerHTML = '<svg viewBox="0 0 40 16" aria-hidden="true"><path '
+    + 'd="M2 8H35M28 2L36 8L28 14" fill="none" stroke="currentColor" '
+    + 'stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  m.prepend(k.medal(d.medal));
+  ba.append(a, m, k.picture(d.level.target, 135));
+  s.append(ba);
+  const caps = at(el('div', 'caps'), 1);
+  caps.append(el('span', '', 'BEFORE'), el('span', '', 'AFTER'));
+  s.append(caps);
+  const st = at(el('div', 'stat'), 2);
+  for (const c of k.STATS(d)) {
+    const x = el('div'); x.append(el('b', 't-cyan', c.v), el('span', '', c.l));
+    st.append(x);
+  }
+  s.append(st);
+  const mid = at(el('div', 'mid2'), 3);
+  for (const n of [k.bestEl(d), k.histEl(d, 24), k.unlockEl(d, 30)]) {
+    if (n) mid.append(n);
+  }
+  s.append(mid, at(k.actionsEl(d), 4));
+  return s;
+} });
+</script></body></html>

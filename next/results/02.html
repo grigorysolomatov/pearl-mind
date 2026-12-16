@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Result 02 · The loot</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+/* 02 The loot: the solved picture itself, drawn big in its own glowing
+   discs, is the focal point; the medal sits on its lower edge like a
+   seal. Stats in three aligned cells, actions below. Plain black. */
+.scr { justify-content: center; padding: 0 26px 24px; }
+.kicker { font-size: 15px; letter-spacing: .24em; margin: 0 0 14px; }
+.loot { position: relative; padding: 0 0 30px; }
+.loot .picture { border-radius: 22px; background: #000;
+  box-shadow: 0 0 0 1.5px rgba(255,255,255,.07); }
+.loot .medal { position: absolute; left: 50%; bottom: 0; width: 76px;
+  height: 76px; transform: translateX(-50%); object-fit: contain;
+  filter: drop-shadow(0 4px 10px #000); }
+.from { display: flex; align-items: center; gap: 8px; margin: 2px 0 0;
+  font-size: 14px; color: var(--dim); }
+.from .thumb { width: 26px; height: 26px; border-radius: 6px; }
+.cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+  width: 100%; max-width: 300px; margin: 18px 0 8px; }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cell + .cell { box-shadow: -1px 0 0 rgba(255,255,255,.09); }
+.cell b { font-weight: 400; font-size: 30px; }
+.cell span { font-size: 13px; color: var(--dim); }
+.extra { display: flex; flex-direction: column; align-items: center;
+  gap: 10px; margin: 4px 0 20px; }
+</style></head>
+<body><main id="app"></main>
+<script type="module">
+import { boot } from './kit.js';
+boot({ bg: 'none', build(d, k) {
+  const { el, at } = k, s = el('section');
+  s.append(at(el('p', 'kicker t-amber', 'VAULT OPENED'), 0));
+  const loot = at(el('div', 'loot'), 1);
+  loot.append(k.picture(d.level.target, 196), k.medal(d.medal));
+  s.append(loot);
+  const from = at(el('p', 'from'), 2);
+  from.append(el('span', '', 'from'), k.thumb(d.level.start, 26,
+    k.palette(d.level.id)));
+  s.append(from);
+  const cells = at(el('div', 'cells'), 2);
+  for (const c of k.STATS(d)) {
+    const x = el('div', 'cell'); x.append(el('b', 't-cyan', c.v),
+      el('span', '', c.l)); cells.append(x);
+  }
+  s.append(cells);
+  const extra = at(el('div', 'extra'), 3);
+  for (const n of [k.bestEl(d), k.histEl(d, 26), k.unlockEl(d, 32)]) {
+    if (n) extra.append(n);
+  }
+  s.append(extra, at(k.actionsEl(d), 4));
+  return s;
+} });
+</script></body></html>

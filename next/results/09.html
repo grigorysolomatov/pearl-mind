@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Result 09 · Dial</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+/* 09 Dial: the medal sits in a safe dial, a rounded neon ring in four
+   arcs (bronze, silver, gold, diamond) lit up to the tier earned; the
+   ring draws itself once on entry (calm, no flash). Stats as three
+   chips, actions below. Dimmed wheel behind a dark oval. */
+.scr { justify-content: center; padding: 0 24px 22px; }
+.ttl { font-size: 34px; margin: 0 0 14px; }
+.dial { position: relative; width: 210px; height: 210px; }
+.dial svg { position: absolute; inset: 0; width: 100%; height: 100%;
+  transform: rotate(-90deg); overflow: visible; }
+.dial circle { fill: none; stroke-width: 7; stroke-linecap: round; }
+.dial .medal { position: absolute; left: 50%; top: 50%; width: 120px;
+  height: 120px; transform: translate(-50%, -50%); object-fit: contain; }
+.chips { display: flex; gap: 10px; margin: 18px 0 0; }
+.chip { display: flex; flex-direction: column; align-items: center;
+  min-width: 84px; padding: 8px 0 7px; border-radius: 18px;
+  background: rgba(0,0,0,.6); box-shadow: inset 0 0 0 1.5px rgba(120,230,255,.2); }
+.chip b { font-weight: 400; font-size: 24px; }
+.chip span { font-size: 12px; color: var(--dim); }
+.mid { display: flex; flex-direction: column; align-items: center; gap: 12px;
+  margin: 16px 0 22px; }
+.mid .pair .thumb { width: 32px; height: 32px; }
+</style></head>
+<body><main id="app"></main>
+<script type="module">
+import { boot } from './kit.js';
+const TIERS = ['bronze', 'silver', 'gold', 'diamond'];
+boot({ bg: 'oval', bgDim: .45, build(d, k) {
+  const { el, at } = k, s = el('section');
+  s.append(at(el('h1', 'ttl t-title', 'Vault opened'), 0));
+  const dial = at(el('div', 'dial'), 1), hit = TIERS.indexOf(d.medal);
+  const R = 96, C = 2 * Math.PI * R, seg = C / 4, gap = 14;
+  let svg = '<svg viewBox="0 0 210 210" aria-hidden="true">';
+  TIERS.forEach((t, i) => {
+    const lit = i <= hit, c = k.MEDAL_RGB[t];
+    svg += `<circle cx="105" cy="105" r="${R}" stroke="rgba(${c},${lit ? .9
+      : .14})" style="filter:${lit ? `drop-shadow(0 0 4px rgba(${c},.6))`
+      : 'none'}" stroke-dasharray="${seg - gap} ${C}" stroke-dashoffset="${
+      -i * seg - gap / 2}" class="${lit ? 'lit' : ''}"/>`;
+  });
+  dial.innerHTML = svg + '</svg>';
+  dial.append(k.medal(d.medal));
+  s.append(dial);
+  const chips = at(el('div', 'chips'), 2);
+  for (const c of k.STATS(d)) {
+    const x = el('div', 'chip'); x.append(el('b', 't-cyan', c.v),
+      el('span', '', c.l)); chips.append(x);
+  }
+  s.append(chips);
+  const mid = at(el('div', 'mid'), 3);
+  mid.append(k.pair(d.level, 32));
+  for (const n of [k.bestEl(d), k.histEl(d, 22), k.unlockEl(d, 30)]) {
+    if (n) mid.append(n);
+  }
+  s.append(mid, at(k.actionsEl(d), 4));
+  // the lit arcs draw in once, in order (<= 0.8 s, no flash)
+  if (new URLSearchParams(location.search).get('clean') !== '1') {
+    dial.querySelectorAll('circle.lit').forEach((c, i) => {
+      const len = seg - gap;
+      c.animate([{ strokeDasharray: `0 ${C}` },
+        { strokeDasharray: `${len} ${C}` }], { duration: 260,
+        delay: 150 + i * 120, easing: 'cubic-bezier(.22,.8,.24,1)',
+        fill: 'backwards' });
+    });
+  }
+  return s;
+} });
+</script></body></html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Result 06 · Bottom sheet</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+/* 06 Bottom sheet: the Turning wheel shows at the top (calm, dimmed)
+   with the medal floating over it; the result rises as one dark sheet
+   with a rounded neon top edge. The medal overlaps the sheet's edge so
+   the two read as one. */
+.scr { justify-content: flex-end; padding: 0; }
+.float { display: flex; flex-direction: column; align-items: center;
+  margin-bottom: -58px; position: relative; z-index: 2; }
+.float .medal { width: 132px; height: 132px; object-fit: contain;
+  filter: drop-shadow(0 6px 14px #000); }
+.sheet { width: 100%; box-sizing: border-box; padding: 70px 26px 22px;
+  border-radius: 34px 34px 0 0; background: #030208;
+  box-shadow: 0 -2.4px 0 rgba(47,230,255,.5), 0 -10px 30px rgba(47,230,255,.14);
+  display: flex; flex-direction: column; align-items: center; }
+.sheet h1 { font-size: 34px; margin: 0 0 4px; }
+.sheet .moves { font-size: 20px; margin: 0 0 4px; }
+.sheet .sub { margin: 0 0 14px; }
+.row2 { display: flex; align-items: center; gap: 18px; margin: 0 0 14px; }
+.row2 .pair .thumb { width: 34px; height: 34px; }
+.sheet .best { margin: -4px 0 12px; }
+.sheet .unlock { margin: 0 0 16px; }
+.sheet .acts { max-width: 330px; }
+</style></head>
+<body><main id="app"></main>
+<script type="module">
+import { boot } from './kit.js';
+boot({ bg: 'wheel', bgDim: .5, build(d, k) {
+  const { el, at } = k, s = el('section');
+  const f = at(el('div', 'float'), 1); f.append(k.medal(d.medal));
+  const sh = at(el('div', 'sheet'), 0);
+  sh.append(el('h1', 't-title', 'Beautifully done'));
+  sh.append(at(el('p', 'moves t-cyan', `${k.plural(d.n, 'move')}`), 2));
+  sh.append(at(el('p', 'sub t-small', `${k.time(d.seconds)} · `
+    + k.plural(d.undos, 'undo')), 2));
+  const r = at(el('div', 'row2'), 3);
+  r.append(k.pair(d.level, 34), k.histEl(d, 22));
+  sh.append(r);
+  const best = k.bestEl(d); if (best) sh.append(at(best, 3));
+  const u = k.unlockEl(d, 30); if (u) sh.append(at(u, 3));
+  sh.append(at(k.actionsEl(d), 4));
+  s.append(f, sh);
+  return s;
+} });
+</script></body></html>
