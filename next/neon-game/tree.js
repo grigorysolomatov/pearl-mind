@@ -1,13 +1,18 @@
 // Vertical-passage screen tree. Lists contain only playable picture pairs.
-import { LEARN, PLAY, DAILY } from './levels.js?v=neon19';
-import { settings } from './sfx.js?v=neon19';
-import { available, dailyIndex } from './engine.js?v=neon19';
-import { isSolved, bestOf, medalFor } from './scores.js?v=neon19';
-import { el, pair, back, action, thumb, medal } from './visuals.js?v=neon19';
-import { buildLevel, currentGame } from './game.js?v=neon19';
-import { buildResult } from './receipt.js?v=neon19';
+import { LEARN, PLAY, DAILY } from './levels.js?v=neon20';
+import { settings } from './sfx.js?v=neon20';
+import { available, dailyIndex } from './engine.js?v=neon20';
+import { isSolved, bestOf, medalFor } from './scores.js?v=neon20';
+import { el, pair, back, action, thumb, medal } from './visuals.js?v=neon20';
+import { buildLevel, currentGame } from './game.js?v=neon20';
+import { buildResult } from './receipt.js?v=neon20';
+// LIFT (12-16): Play is the service lift (lift.js, maps3/01 flipped);
+// false restores the old two-column Play list.
+import { buildLift, pairImage, pairPx } from './lift.js?v=neon20';
+const LIFT_PLAY = true;
+let lastPlay = null;      // floor the car waits at after a Play level
 
-import { paletteFor } from './palette.js?v=neon19';
+import { paletteFor } from './palette.js?v=neon20';
 
 export const LISTS = { learn: LEARN, play: PLAY, daily: DAILY };
 export const PARENT = { learn:'main',play:'main',daily:'main',settings:'main',
@@ -36,7 +41,8 @@ export function warm() {
   const jobs = Object.entries(LISTS).flatMap(([list,levels]) =>
     levels.map(l => () => { levelButton(list,l);
       const palette = paletteFor(l.id);
-      thumb(l.start,64,palette); thumb(l.target,64,palette); }));
+      thumb(l.start,64,palette); thumb(l.target,64,palette);
+      if (list==='play' && LIFT_PLAY) pairImage(l, pairPx(innerWidth)); }));
   const tick = deadline => {
     do { jobs.shift()?.(); } while(jobs.length && deadline.timeRemaining()>4);
     if(jobs.length) requestIdleCallback(tick,{timeout:500});
@@ -49,6 +55,7 @@ export function build(id,arg) {
     const [list,n] = String(arg).split(':');
     const lv = LISTS[list]?.[+n];
     if (!lv || !openLevels(list).includes(lv)) return build(list || 'main');
+    if (list === 'play') lastPlay = `play:${+n}`;
     return buildLevel(lv,list,+n);
   }
   currentGame()?.dispose();
@@ -64,6 +71,16 @@ export function build(id,arg) {
     s.append(menu);
     const b=el('button','item setbtn','Settings'); b.dataset.go='settings';
     s.append(b); return s;
+  }
+  if(id==='play' && LIFT_PLAY) {
+    s.classList.add('liftscreen');
+    s.append(el('h2','title',TITLES[id]));
+    buildLift(s, { levels: openLevels('play'), list: 'play',
+      index: lv => PLAY.indexOf(lv), solved: lv => isSolved(lv.id),
+      best: lv => bestOf(lv.id),
+      medal: lv => isSolved(lv.id) ? medalFor(bestOf(lv.id),lv.optimal) : null,
+      park: lastPlay });
+    s.append(back()); return s;
   }
   s.append(el('h2','title',TITLES[id]));
   let body;

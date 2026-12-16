@@ -202,3 +202,18 @@ html[data-screen="result"] #shade { opacity:.45; }
 .door-still { position:absolute;left:0;right:0;top:-120px;bottom:-120px;
   width:100%;height:calc(100% + 240px);display:block;z-index:-1;
   pointer-events:none; }
+
+/* LIFT (12-16): Play level select = service lift, shaft on the LEFT
+   (lift.js). The canvas fills the screen; the title floats over it. */
+.screen.liftscreen { justify-content: flex-start; padding: 0; }
+.liftscreen h2.title { position: relative; z-index: 2; margin: 4.2vh 0 0;
+  pointer-events: none; }
+.lifthost { position: absolute; inset: 0; z-index: 1; overflow: hidden;
+  touch-action: none; }
+.liftcanvas { position: absolute; left: 0; top: 0; display: block; }
+.liftlayer { position: absolute; left: 0; top: 0; right: 0; height: 0;
+  will-change: transform; }
+.vault { position: absolute; border-radius: 14px; }
+.screen .vault:focus-visible { outline-offset: -3px; }
+.screen .vault.pressed, .screen .vault:active { opacity: 1; }
+.liftscreen .back { z-index: 3; }

@@ -100,3 +100,14 @@ Screenshots and measurements use real input in Chromium, not a physical
 phone. The original persistent offset was not reproduced on a stable old
 build: another session committed Vertical passage during the first probe.
 Cache graph is now neon5; this preview has no service worker.
+
+## Play = service lift (neon20)
+`lift.js` (from maps3/01 'Service lift', flipped): shaft + car on the LEFT
+is the scroll bar (drag the car, or the map), vault rooms B1, B2 ... show
+start -> target, floor number + medal + best on the right. Tap a room: eased
+ride (hum + chime, `liftsound.js`), doors, then the level. Back from a Play
+level parks the car at that floor. Only open levels are drawn or in the DOM;
+the shaft fades to black below the last open floor; a newly opened room
+reveals once (`bt-neon.liftseen`). `LIFT_PLAY` in tree.js (false = old list).
+QA: `uv run --no-project --with playwright python design/neon-game/qa-lift.py`
+(fresh progress, real-input win, reveal, car floor, no-leak, console errors).
