@@ -1,6 +1,6 @@
 // Shared disc recipe for board, header, thumbnails and celebrations.
 // Same radius, exponential skirt and tone mapping as bg.js look().
-import { paletteFor } from './palette.js?v=neon16';
+import { paletteFor } from './palette.js?v=neon17';
 export const el = (tag, cls, text) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;

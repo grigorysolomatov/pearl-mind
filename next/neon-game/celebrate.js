@@ -29,9 +29,9 @@
 // Test hooks: window.cel = { time, total, running, skip, hold(t),
 //   beats, pix, inspect }.
 
-import { disc } from './visuals.js?v=neon16';
-import { celebrationAudio } from './sfx.js?v=neon16';
-import { heistCue, heistArm, variantFromURL } from './heist.js?v=neon16';
+import { disc } from './visuals.js?v=neon17';
+import { celebrationAudio } from './sfx.js?v=neon17';
+import { heistCue, heistArm, variantFromURL } from './heist.js?v=neon17';
 
 const LINE_W = 1.4;
 // HEIST_SFX (12-16, his 'feel like Danny Ocean'): the win plays a
@@ -174,33 +174,53 @@ function neonText(text, size, col, dpr) {
 }
 
 // ---- the picture: connected components, pen order per component
-function components(lit) {
+// Lines follow the shape: every orthogonal neighbour pair is joined; a
+// diagonal pair is joined only when no lit ball fills the corner between
+// them (otherwise the two orthogonal sides already draw a right angle).
+// Each component grows outward from its most central ball (breadth
+// first), so symmetric pictures trace symmetrically.
+export function components(lit) {
   const pic = [...lit].map((i) => ({ i, r: Math.floor(i / 7), c: i % 7 }));
-  const adj = (a, b) => Math.max(Math.abs(a.r - b.r), Math.abs(a.c - b.c))
-    === 1;
+  const has = new Set(pic.map((p) => p.i));
+  const cheb = (a, b) => Math.max(Math.abs(a.r - b.r), Math.abs(a.c - b.c));
+  const link = (a, b) => {
+    if (cheb(a, b) !== 1) return false;
+    if (a.r === b.r || a.c === b.c) return true;
+    return !has.has(a.r * 7 + b.c) && !has.has(b.r * 7 + a.c);
+  };
   const seen = new Set(), comps = [];
-  for (const s of pic.sort((a, b) => a.i - b.i)) {
+  for (const s of [...pic].sort((a, b) => a.i - b.i)) {
     if (seen.has(s.i)) continue;
     const comp = [], st = [s]; seen.add(s.i);
     while (st.length) { const a = st.pop(); comp.push(a);
-      for (const b of pic) if (!seen.has(b.i) && adj(a, b)) {
+      for (const b of pic) if (!seen.has(b.i) && cheb(a, b) === 1) {
         seen.add(b.i); st.push(b); } }
     comps.push(comp);
   }
   const at = new Map(), edges = [], lone = [];
   let n = 0;
   for (const comp of comps) {
-    const start = comp.reduce((a, b) => (b.i < a.i ? b : a));
-    at.set(start.i, n);
-    if (comp.length === 1) { lone.push([start, n]); n++; continue; }
-    const visit = (a) => {
-      const nb = comp.filter((b) => !at.has(b.i) && adj(a, b)).sort(
-        (p, q) => (Math.abs(p.r - a.r) + Math.abs(p.c - a.c))
-          - (Math.abs(q.r - a.r) + Math.abs(q.c - a.c)));
-      for (const b of nb) { if (at.has(b.i)) continue;
-        n++; at.set(b.i, n); edges.push([a, b, n]); visit(b); }
-    };
-    visit(start); n++;
+    const mr = comp.reduce((s, p) => s + p.r, 0) / comp.length;
+    const mc = comp.reduce((s, p) => s + p.c, 0) / comp.length;
+    const d2 = (p) => (p.r - mr) ** 2 + (p.c - mc) ** 2;
+    const start = comp.reduce((a, b) =>
+      (d2(b) < d2(a) - 1e-9 || (Math.abs(d2(b) - d2(a)) < 1e-9 && b.i < a.i)
+        ? b : a));
+    if (comp.length === 1) { at.set(start.i, n); lone.push([start, n]);
+      n++; continue; }
+    const depth = new Map([[start.i, 0]]), q = [start];
+    while (q.length) { const a = q.shift();
+      for (const b of comp) if (!depth.has(b.i) && link(a, b)) {
+        depth.set(b.i, depth.get(a.i) + 1); q.push(b); } }
+    let far = 0;
+    for (const p of comp) { const d = depth.get(p.i) ?? 0;
+      at.set(p.i, n + d); far = Math.max(far, d); }
+    for (const a of comp) for (const b of comp) {
+      if (a.i >= b.i || !link(a, b)) continue;
+      const [u, v] = depth.get(a.i) <= depth.get(b.i) ? [a, b] : [b, a];
+      edges.push([u, v, n + depth.get(u.i) + 1]);
+    }
+    n += far + 1;
   }
   return { at, edges, lone, n };
 }

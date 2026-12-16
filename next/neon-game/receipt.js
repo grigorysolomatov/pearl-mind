@@ -1,8 +1,8 @@
 // Result screen: layout 20 'Luminous glass' (design/results) as a
 // frosted card over the dimmed background. Counts come from this device
 // or the real score service.
-import { el, pair, medal } from './visuals.js?v=neon16';
-import { localCounts, submitSolve, medalFor } from './scores.js?v=neon16';
+import { el, pair, medal } from './visuals.js?v=neon17';
+import { localCounts, submitSolve, medalFor } from './scores.js?v=neon17';
 const submissions = new Map();
 const time = s => {
   s = Math.round(s);
