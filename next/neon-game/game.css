@@ -50,6 +50,17 @@ html[data-screen="result"] #shade { opacity:.45; }
 .game [data-action="restart"],.game [data-action="watch"] {
   font-size:16px;min-height:34px;color:#9dabb9;text-shadow:none; }
 .game.solved .guide { color:var(--cyan); }
+/* REDO (12-16): Undo | Redo, equal halves so the pair is centred; the
+   arrows mirror each other; a side with nothing to do dims. */
+.history { display:flex;justify-content:center;gap:10px; }
+.history[hidden] { display:none; }
+.history .action { display:flex;align-items:center;justify-content:center;
+  gap:7px;width:132px;min-height:48px;padding:4px 10px; }
+.history svg { width:24px;height:24px;flex-shrink:0;fill:none;
+  stroke:currentColor;stroke-width:2.4;stroke-linecap:round;
+  stroke-linejoin:round;filter:drop-shadow(0 0 4px #2fe6ff44); }
+.history [data-action="redo"] svg { transform:scaleX(-1); }
+.history .action.off { opacity:.3;text-shadow:none;pointer-events:none; }
 /* ENTER key (12-16, unlock2/01): a neon pill under the board, dim
    until the picture is right, then lit in pink-white. Outline 1.4x the
    gallery's tube (his 'lines a bit thicker'); tap target >= 48 px. */
@@ -157,6 +168,7 @@ html[data-screen="result"] #shade { opacity:.45; }
   .action,.game .back { font-size:21px;min-height:36px;padding:5px 18px; }
   .game .action.enter { min-height:48px;margin:2px 0 3px;font-size:20px; }
   .game [data-action="restart"],.game [data-action="watch"] { min-height:28px; }
+  .history .action { min-height:48px;padding:2px 10px; }
   .medal { width:65px;height:65px; }
   .receipt .award { width:84px;height:84px; }
   .glass { gap:10px;padding:14px 12px 12px; }

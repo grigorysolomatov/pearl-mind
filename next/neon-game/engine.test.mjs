@@ -53,3 +53,42 @@ test('Daily uses the same UTC epoch cycle as the current game', () => {
   assert.equal(engine.dailyIndex(new Date('2026-12-15T23:59:00Z'), 7),
     Math.floor(Date.parse('2026-12-15T00:00:00Z') / 864e5) % 7);
 });
+
+test('redo replays undone moves and counts them like turns', () => {
+  const run = engine.createRun(line);
+  const start = [...run.board];
+  engine.turn(run, 3, 3, 1); engine.turn(run, 2, 2, -1);
+  const after = [...run.board], moves = [...run.moves];
+  assert.equal(run.moves.length, 2);
+  assert.equal(engine.redo(run), null);          // nothing undone yet
+  engine.undo(run); engine.undo(run);
+  assert.deepEqual([...run.board], start);
+  assert.equal(run.redo.length, 2);
+  assert.deepEqual(engine.redo(run), { r: 3, c: 3, q: 1 });
+  assert.equal(run.moves.length, 1);
+  assert.deepEqual(engine.redo(run), { r: 2, c: 2, q: 3 });
+  assert.deepEqual([...run.board], after);
+  assert.deepEqual(run.moves, moves);
+  assert.equal(run.undos, 2);                    // undos are not refunded
+  assert.equal(run.redo.length, 0);
+});
+test('a new turn clears redo; a free no-op turn keeps it', () => {
+  const run = engine.createRun(line);
+  engine.turn(run, 3, 3, 1); engine.turn(run, 3, 4, 1);
+  engine.undo(run);
+  assert.equal(run.redo.length, 1);
+  engine.turn(run, 1, 1, 1);                     // all-dark block: free
+  assert.equal(run.redo.length, 1);
+  engine.turn(run, 2, 3, 1);
+  assert.equal(run.redo.length, 0);
+  assert.equal(engine.redo(run), null);
+});
+test('undo/redo of a half turn and a merged move round-trip', () => {
+  const run = engine.createRun(line);
+  engine.turn(run, 3, 3, 1); engine.turn(run, 3, 3, 1);   // one half-turn move
+  const half = [...run.board];
+  assert.equal(run.moves.length, 1);
+  engine.undo(run); engine.redo(run);
+  assert.deepEqual([...run.board], half);
+  assert.equal(run.moves.length, 1);
+});

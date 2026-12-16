@@ -1,17 +1,17 @@
 // Neon presentation of the existing 7x7 twist rules.
-import * as E from './engine.js?v=neon18';
-import { decodeTurn } from './vendor/board.js?v=neon18';
-import { el, pair, action, back, paintBall } from './visuals.js?v=neon18';
-import { sfx, settings } from './sfx.js?v=neon18';
+import * as E from './engine.js?v=neon19';
+import { decodeTurn } from './vendor/board.js?v=neon19';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon19';
+import { sfx, settings } from './sfx.js?v=neon19';
 // UNLOCK (12-16): Access granted 01 'Typed, four wedges' (unlock2/01).
 // An ENTER key under the board lights up when the picture is right;
 // pressing it runs trace -> dark balls first -> ACCESS GRANTED typed in
 // the lock -> four wedges part -> result. (12-15 celebrations3/04 ran on
 // its own at the solve, then Submit; the fireworks.js file is kept.)
 import { startCelebration, stopCelebration, mountDoor, armSound }
-  from './celebrate.js?v=neon18';
+  from './celebrate.js?v=neon19';
 
-import { paletteFor } from './palette.js?v=neon18';
+import { paletteFor } from './palette.js?v=neon19';
 
 const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;
 const ease = u => u < .5 ? 4*u*u*u : 1 - (-2*u+2)**3/2;
@@ -38,7 +38,16 @@ export function buildLevel(level, list, index) {
     + '<circle class="rim" r="30"/></svg>';
   const tip = el('p', 'guide', 'Tap a ball to choose a block');
   const actions = el('div', 'game-actions');
-  const undo = action('Undo', 'undo'); undo.hidden = true;
+  // REDO (12-16): Undo and Redo side by side, mirrored arrows, equal
+  // widths so the pair stays centred; a side with nothing to do is dim.
+  const ARC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 '
+    + '14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+  const undo = action('', 'undo'), redo = action('', 'redo');
+  undo.innerHTML = ARC + '<span>Undo</span>';
+  redo.innerHTML = '<span>Redo</span>' + ARC;
+  undo.setAttribute('aria-label', 'Undo'); redo.setAttribute('aria-label', 'Redo');
+  const history = el('div', 'history'); history.append(undo, redo);
+  history.hidden = true;
   // No ENTER key (12-16): the door opens by itself once the picture is
   // right. The hidden key keeps the action layout and the enter() path.
   const submit = action('ENTER', 'submit', 'action enter');
@@ -46,7 +55,7 @@ export function buildLevel(level, list, index) {
   let opening = false;
   const watch = action('Watch solution', 'watch'); watch.hidden = !settings.get('god');
   const restart = action('Restart', 'restart'); restart.hidden = true;
-  actions.append(submit, undo, watch, restart, back()); // ENTER first: fixed spot
+  actions.append(submit, history, watch, restart, back()); // ENTER first: fixed spot
   wrap.append(cv, wheel);
   section.append(header, wrap, tip, actions);
   const g = cv.getContext('2d');
@@ -83,14 +92,18 @@ export function buildLevel(level, list, index) {
     const done = !anim && E.solved(run);
     counter.textContent = run.moves.length ? `${run.moves.length} move`
       + (run.moves.length === 1 ? '' : 's') : '';
-    undo.hidden = !run.moves.length || watching || opening;
+    history.hidden = !(run.moves.length || run.redo.length) || watching
+      || opening;
+    for (const [b, on] of [[undo, run.moves.length], [redo, run.redo.length]]) {
+      b.classList.toggle('off', !on); b.setAttribute('aria-disabled', String(!on));
+    }
     submit.hidden = true;
     submit.classList.toggle('lit', done);
     submit.setAttribute('aria-disabled', String(!done));
     restart.hidden = !run.moves.length || watching || opening;
     watch.hidden = !settings.get('god') || watching;
     // the door's text shade follows the actions shown under the board
-    const shown = [undo, submit, watch, restart].map(n => n.hidden).join();
+    const shown = [history, submit, watch, restart].map(n => n.hidden).join();
     if (shown !== shadeKey) { shadeKey = shown; door.paint(); }
     section.classList.toggle('solved', done);
     if (done) {
@@ -137,11 +150,13 @@ export function buildLevel(level, list, index) {
       && s[2]===Math.sign(q))) guideIndex += Math.abs(q);
     else guided = false;
   }
-  function beginTurn(r, c, q, from = 0, duration = PLAY_MS, undoing = false) {
+  function beginTurn(r, c, q, from = 0, duration = PLAY_MS, mode = '') {
     if (disposed) return;
     anim = null; drag = null;
     const before = run.board.slice();
-    if (undoing) E.undo(run); else {
+    if (mode === 'undo') E.undo(run);
+    else if (mode === 'redo') E.redo(run);
+    else {
       if (!started) started = performance.now();
       const changed = E.turn(run, r, c, q);
       if (q % 4) { if (changed) sfx.tap(); else sfx.deny(); }
@@ -152,10 +167,16 @@ export function buildLevel(level, list, index) {
     update();
   }
   undo.addEventListener('click', () => {
-    if (!run.moves.length || watching) return;
+    if (!run.moves.length || watching || opening) return;
     const t = decodeTurn(run.moves.at(-1));
     guided = false; pivot = null; sfx.back();
-    beginTurn(t.r,t.c,t.q === 3 ? 1 : -t.q,0,PLAY_MS,true);
+    beginTurn(t.r,t.c,t.q === 3 ? 1 : -t.q,0,PLAY_MS,'undo');
+  });
+  redo.addEventListener('click', () => {
+    if (!run.redo.length || watching || opening) return;
+    const t = decodeTurn(run.redo.at(-1));
+    guided = false; pivot = null; sfx.tap();
+    beginTurn(t.r,t.c,t.q === 3 ? -1 : t.q,0,PLAY_MS,'redo');
   });
   restart.addEventListener('click', () => {
     window.nav.replace('level', `${list}:${index}`);
@@ -186,7 +207,8 @@ export function buildLevel(level, list, index) {
   }
   submit.addEventListener('click', enter);
   watch.addEventListener('click', () => {
-    run.board = E.picture(level.start); run.moves = []; pivot = null;
+    run.board = E.picture(level.start); run.moves = []; run.redo = [];
+    pivot = null;
     guided = false; watching = true; let i = 0;
     function next() {
       if (disposed) return;

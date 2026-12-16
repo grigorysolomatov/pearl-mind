@@ -29,9 +29,9 @@
 // Test hooks: window.cel = { time, total, running, skip, hold(t),
 //   beats, pix, inspect }.
 
-import { disc } from './visuals.js?v=neon18';
-import { celebrationAudio } from './sfx.js?v=neon18';
-import { heistCue, heistArm, variantFromURL } from './heist.js?v=neon18';
+import { disc } from './visuals.js?v=neon19';
+import { celebrationAudio } from './sfx.js?v=neon19';
+import { heistCue, heistArm, variantFromURL } from './heist.js?v=neon19';
 
 const LINE_W = 1.4;
 // HEIST_SFX (12-16, his 'feel like Danny Ocean'): the win plays a

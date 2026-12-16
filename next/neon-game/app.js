@@ -1,8 +1,8 @@
-import { createRouter, anim, easeOut, easeIn } from './router.js?v=neon18';
-import { warm, LISTS, openLevels } from './tree.js?v=neon18';
-import { record, medalFor } from './scores.js?v=neon18';
-import { stepsOf } from './engine.js?v=neon18';
-import { settings } from './sfx.js?v=neon18';
+import { createRouter, anim, easeOut, easeIn } from './router.js?v=neon19';
+import { warm, LISTS, openLevels } from './tree.js?v=neon19';
+import { record, medalFor } from './scores.js?v=neon19';
+import { stepsOf } from './engine.js?v=neon19';
+import { settings } from './sfx.js?v=neon19';
 
 // Vertical passage: content shares one motion; backdrop and Back stay put.
 const content = s => [...s.children].filter(
