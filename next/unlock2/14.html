@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister access granted 14: Signed in light</title></head>
+<body><script type="module">
+import { play } from './stage.js?v=ag1';
+play({
+  "key": {
+    "mode": "arm",
+    "press": 0.4,
+    "label": "ENTER"
+  },
+  "seq": [
+    [
+      "trace",
+      {
+        "step": 0.035,
+        "hold": 0.1
+      }
+    ],
+    [
+      "readout",
+      {
+        "where": "top",
+        "reveal": "typed",
+        "col": "pink",
+        "hold": 0.18,
+        "at": -0.28
+      }
+    ],
+    [
+      "vanish",
+      {
+        "style": "fade",
+        "dur": 0.42,
+        "stagger": 0
+      }
+    ],
+    [
+      "door",
+      {}
+    ]
+  ],
+  "door": {
+    "kind": "wedges",
+    "dur": 1.35,
+    "spread": 0.5,
+    "lag": 0.14,
+    "order": [
+      0,
+      1,
+      0,
+      1
+    ]
+  },
+  "wave": "accept",
+  "hue": 0.92,
+  "tone": 7
+});
+</script></body></html>

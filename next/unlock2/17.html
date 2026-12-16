@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister access granted 17: Ribbon of permission</title></head>
+<body><script type="module">
+import { play } from './stage.js?v=ag1';
+play({
+  "key": {
+    "mode": "always",
+    "press": 0.38,
+    "lit": "rainbow",
+    "label": "ENTER"
+  },
+  "seq": [
+    [
+      "trace",
+      {
+        "mode": "pulse",
+        "rise": 0.3,
+        "hold": 0.08
+      }
+    ],
+    [
+      "readout",
+      {
+        "where": "key",
+        "reveal": "centre",
+        "col": "rainbow",
+        "hold": 0.16
+      }
+    ],
+    [
+      "vanish",
+      {
+        "order": "cols",
+        "dur": 0.3,
+        "stagger": 0.025
+      }
+    ],
+    [
+      "door",
+      {}
+    ]
+  ],
+  "door": {
+    "kind": "quarters",
+    "dur": 1.25,
+    "spread": 0.7
+  },
+  "wave": "accept",
+  "hue": 0.38,
+  "tone": 5
+});
+</script></body></html>

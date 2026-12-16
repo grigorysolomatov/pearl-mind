@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister access granted 15: Weightless</title></head>
+<body><script type="module">
+import { play } from './stage.js?v=ag1';
+play({
+  "key": {
+    "mode": "hold",
+    "press": 0.18,
+    "label": "ENTER"
+  },
+  "seq": [
+    [
+      "trace",
+      {
+        "mode": "pulse",
+        "rise": 0.24,
+        "hold": 0.06
+      }
+    ],
+    [
+      "readout",
+      {
+        "where": "top",
+        "reveal": "fade",
+        "col": "cyan",
+        "hold": 0.1
+      }
+    ],
+    [
+      "vanish",
+      {
+        "style": "rise",
+        "order": "rows",
+        "dur": 0.3,
+        "stagger": 0.016
+      }
+    ],
+    [
+      "door",
+      {}
+    ]
+  ],
+  "door": {
+    "kind": "wedges",
+    "dur": 1.4,
+    "spread": 0.32
+  },
+  "hue": 0.63,
+  "tone": 9
+});
+</script></body></html>

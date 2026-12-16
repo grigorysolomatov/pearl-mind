@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister access granted 11: First light</title></head>
+<body><script type="module">
+import { play } from './stage.js?v=ag1';
+play({
+  "key": {
+    "mode": "arm",
+    "press": 0.35,
+    "label": "ENTER"
+  },
+  "seq": [
+    [
+      "trace",
+      {
+        "mode": "pulse",
+        "rise": 0.3,
+        "hold": 0.08
+      }
+    ],
+    [
+      "readout",
+      {
+        "where": "top",
+        "reveal": "fade",
+        "col": "cyan",
+        "hold": 0.18
+      }
+    ],
+    [
+      "vanish",
+      {
+        "style": "fade",
+        "dur": 0.4,
+        "stagger": 0
+      }
+    ],
+    [
+      "door",
+      {}
+    ]
+  ],
+  "door": {
+    "kind": "wedges",
+    "dur": 1.35,
+    "spread": 0.25
+  },
+  "wave": "accept",
+  "hue": 0.48,
+  "tone": 2
+});
+</script></body></html>

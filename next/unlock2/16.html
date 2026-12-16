@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1,
+  viewport-fit=cover">
+<link rel="stylesheet" href="stage.css">
+<title>Ball Twister access granted 16: Quiet signature</title></head>
+<body><script type="module">
+import { play } from './stage.js?v=ag1';
+play({
+  "key": {
+    "mode": "arm",
+    "press": 0.3,
+    "label": "ENTER"
+  },
+  "seq": [
+    [
+      "trace",
+      {
+        "step": 0.03,
+        "hold": 0.1
+      }
+    ],
+    [
+      "vanish",
+      {
+        "order": "outer",
+        "dur": 0.32,
+        "stagger": 0.025
+      }
+    ],
+    [
+      "readout",
+      {
+        "where": "lock",
+        "reveal": "typed",
+        "col": "pink",
+        "hold": 0.16
+      }
+    ],
+    [
+      "door",
+      {}
+    ]
+  ],
+  "door": {
+    "kind": "wedges",
+    "dur": 1.4,
+    "spread": 0.16
+  },
+  "hue": 0.12,
+  "tone": -5
+});
+</script></body></html>
