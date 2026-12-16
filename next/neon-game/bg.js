@@ -226,7 +226,8 @@ function render(T) {
 
 // Level timer only: the canvas fades out in levels (game.css) and stops
 // rendering once hidden; it resumes when a menu returns.
-const PLAY = new Set(['level', 'result']);
+// The result screen shows the background again, dimmed (game.css).
+const PLAY = new Set(['level']);
 const SHRINK_MS = 650;
 let sz = { from: 1, to: 1, t0: 0 };
 const cubic = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
