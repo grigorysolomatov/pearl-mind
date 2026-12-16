@@ -1,0 +1,142 @@
+[
+ {
+  "n": 1,
+  "file": "01.html",
+  "name": "Side hall",
+  "desc": "07's floor plan widened: a double-line hallway runs up the left edge, every vault is a full-width room off it showing start -> target; the open room's walls breathe.",
+  "by": "Euler"
+ },
+ {
+  "n": 2,
+  "file": "02.html",
+  "name": "Two wings",
+  "desc": "Closest to 07: a centre hallway with rooms on both sides; each room stacks start over target with a down arrow, seal on the top wall.",
+  "by": "Euler"
+ },
+ {
+  "n": 3,
+  "file": "03.html",
+  "name": "Big open door",
+  "desc": "Side-hall plan where the open vault(s) get a big room with large previews; cleared rooms shrink to compact cards with their medal.",
+  "by": "Euler"
+ },
+ {
+  "n": 4,
+  "file": "04.html",
+  "name": "Blueprint",
+  "desc": "A cyan-on-black architect's blueprint (no background): grid paper, single-line walls, hallway on the right; the previews are the only colour.",
+  "by": "Euler"
+ },
+ {
+  "n": 5,
+  "file": "05.html",
+  "name": "Long corridor",
+  "desc": "Sideways scroll: one horizontal hallway, rooms above and below it, each with start over target; the corridor ends at the frontier on the right.",
+  "by": "Euler"
+ },
+ {
+  "n": 6,
+  "file": "06.html",
+  "name": "Neon tubes",
+  "desc": "Side-hall plan drawn as soft neon tubes: each room glows in its level's colour, the hallway is a rainbow tube; previews sit in dark rooms.",
+  "by": "Euler"
+ },
+ {
+  "n": 7,
+  "file": "07.html",
+  "name": "Magnifier",
+  "desc": "Scroll and the room nearest the middle of the screen swells to 1.2x like under a lens; the others stay compact but legible.",
+  "by": "Euler"
+ },
+ {
+  "n": 8,
+  "file": "08.html",
+  "name": "Staggered plan",
+  "desc": "07's plan with rooms staggered left and right off a winding hallway, so the plan reads as a building, not a list.",
+  "by": "Euler"
+ },
+ {
+  "n": 9,
+  "file": "09.html",
+  "name": "Deposit boxes",
+  "desc": "Every room is a deposit box: the preview pair on the left, the lock on the right (turning dial while open, medal once cleared), heavy corner bolts.",
+  "by": "Euler"
+ },
+ {
+  "n": 10,
+  "file": "10.html",
+  "name": "Three wings",
+  "desc": "The floor plan follows the real structure: a Learn hall at the bottom, then three wings side by side (the three Play chains), each a column of rooms with start over target.",
+  "by": "Euler"
+ },
+ {
+  "n": 11,
+  "file": null,
+  "name": "",
+  "desc": "Zigzag based, coming",
+  "by": "card B"
+ },
+ {
+  "n": 12,
+  "file": null,
+  "name": "",
+  "desc": "Zigzag based, coming",
+  "by": "card B"
+ },
+ {
+  "n": 13,
+  "file": null,
+  "name": "",
+  "desc": "Zigzag based, coming",
+  "by": "card B"
+ },
+ {
+  "n": 14,
+  "file": null,
+  "name": "",
+  "desc": "Zigzag based, coming",
+  "by": "card B"
+ },
+ {
+  "n": 15,
+  "file": null,
+  "name": "",
+  "desc": "Zigzag based, coming",
+  "by": "card B"
+ },
+ {
+  "n": 16,
+  "file": null,
+  "name": "",
+  "desc": "Zigzag based, coming",
+  "by": "card B"
+ },
+ {
+  "n": 17,
+  "file": null,
+  "name": "",
+  "desc": "Zigzag based, coming",
+  "by": "card B"
+ },
+ {
+  "n": 18,
+  "file": null,
+  "name": "",
+  "desc": "Zigzag based, coming",
+  "by": "card B"
+ },
+ {
+  "n": 19,
+  "file": null,
+  "name": "",
+  "desc": "Zigzag based, coming",
+  "by": "card B"
+ },
+ {
+  "n": 20,
+  "file": null,
+  "name": "",
+  "desc": "Zigzag based, coming",
+  "by": "card B"
+ }
+]
