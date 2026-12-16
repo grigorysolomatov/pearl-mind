@@ -1,8 +1,10 @@
 // Result screen: layout 20 'Luminous glass' (design/results) as a
 // frosted card over the dimmed background. Counts come from this device
 // or the real score service.
-import { el, pair, medal } from './visuals.js?v=neon20';
-import { localCounts, submitSolve, medalFor } from './scores.js?v=neon20';
+import { walletEl, tickTo, fmt } from './shop.js?v=neon21';
+import { csfx } from './coinsfx.js?v=neon21';
+import { el, pair, medal } from './visuals.js?v=neon21';
+import { localCounts, submitSolve, medalFor } from './scores.js?v=neon21';
 const submissions = new Map();
 const time = s => {
   s = Math.round(s);
@@ -89,7 +91,26 @@ export function buildResult(data) {
     unlock.append(el('span', 'unlock-label', 'A new picture awaits'),
       pair(data.unlocked[0].level, 30));
   }
-  const glass = add(el('div', 'glass'), hero, metrics, records, unlock);
+  // SHOP (12-16): what this clear paid, and the balance ticking up
+  let earnRow = null;
+  if (data.earn) {
+    const { amount, before, after } = data.earn;
+    earnRow = el('div', 'earn'); earnRow.dataset.earn = String(amount);
+    const w = walletEl(before), wb = w.querySelector('b');
+    if (amount) earnRow.append(el('span', 'plus', `+${fmt(amount)}`));
+    earnRow.append(w);
+    if (amount) {
+      setTimeout(() => {
+        if (!earnRow.isConnected) return;
+        tickTo(wb, before, after, 900);
+        const k = Math.min(6, Math.max(2, Math.round(amount / 25)));
+        for (let i = 0; i < k; i++) setTimeout(() => csfx.coin(i), i * 120);
+        setTimeout(() => csfx.total(), k * 120 + 140);
+      }, 900);
+    }
+  }
+  const glass = add(el('div', 'glass'), hero, metrics, earnRow, records,
+    unlock);
   // actions: Next (primary), Retry + Levels, Share
   const acts = el('div', 'acts');
   if (data.next) {
@@ -105,7 +126,8 @@ export function buildResult(data) {
   acts.append(add(el('div', 'row'), retry, levels), share, status);
   wrap.append(glass, acts); s.append(wrap);
   // calm staggered entrance inside the card, after the passage brings it
-  const parts = [...hero.children, metrics, records, unlock].filter(Boolean);
+  const parts = [...hero.children, metrics, earnRow, records, unlock]
+    .filter(Boolean);
   parts.forEach((p, i) => p.animate(
     [{ opacity: 0, transform: 'translateY(10px)' },
       { opacity: 1, transform: 'none' }],

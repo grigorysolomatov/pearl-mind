@@ -1,22 +1,23 @@
 // Vertical-passage screen tree. Lists contain only playable picture pairs.
-import { LEARN, PLAY, DAILY } from './levels.js?v=neon20';
-import { settings } from './sfx.js?v=neon20';
-import { available, dailyIndex } from './engine.js?v=neon20';
-import { isSolved, bestOf, medalFor } from './scores.js?v=neon20';
-import { el, pair, back, action, thumb, medal } from './visuals.js?v=neon20';
-import { buildLevel, currentGame } from './game.js?v=neon20';
-import { buildResult } from './receipt.js?v=neon20';
+import { LEARN, PLAY, DAILY } from './levels.js?v=neon21';
+import { settings } from './sfx.js?v=neon21';
+import { available, dailyIndex } from './engine.js?v=neon21';
+import { isSolved, bestOf, medalFor } from './scores.js?v=neon21';
+import { el, pair, back, action, thumb, medal } from './visuals.js?v=neon21';
+import { buildLevel, currentGame } from './game.js?v=neon21';
+import { buildResult } from './receipt.js?v=neon21';
+import { buildShop } from './shop.js?v=neon21';
 // LIFT (12-16): Play is the service lift (lift.js, maps3/01 flipped);
 // false restores the old two-column Play list.
-import { buildLift, pairImage, pairPx } from './lift.js?v=neon20';
+import { buildLift, pairImage, pairPx } from './lift.js?v=neon21';
 const LIFT_PLAY = true;
 let lastPlay = null;      // floor the car waits at after a Play level
 
-import { paletteFor } from './palette.js?v=neon20';
+import { paletteFor } from './palette.js?v=neon21';
 
 export const LISTS = { learn: LEARN, play: PLAY, daily: DAILY };
 export const PARENT = { learn:'main',play:'main',daily:'main',settings:'main',
-  about:'settings' };
+  about:'settings', shop:'play' };
 const TITLES = { learn:'Learn',play:'Play',daily:'Daily',settings:'Settings',
   about:'About' };
 export const openLevels = list => available(list, LISTS[list], isSolved,
@@ -60,6 +61,7 @@ export function build(id,arg) {
   }
   currentGame()?.dispose();
   if (id==='result') return buildResult(arg);
+  if (id==='shop') { lastPlay = 'shop'; return buildShop(); }
   const s=el('section','screen'); s.dataset.screen=id;
   if(id==='main') {
     s.append(el('h1','title','Ball\nTwister'));

@@ -217,3 +217,5 @@ html[data-screen="result"] #shade { opacity:.45; }
 .screen .vault:focus-visible { outline-offset: -3px; }
 .screen .vault.pressed, .screen .vault:active { opacity: 1; }
 .liftscreen .back { z-index: 3; }
+.shopdoor { position: absolute; border-radius: 14px; }
+.screen .shopdoor.pressed, .screen .shopdoor:active { opacity: 1; }

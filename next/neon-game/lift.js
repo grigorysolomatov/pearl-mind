@@ -14,10 +14,14 @@
 //
 //   buildLift(section, { levels, list, solved, best, medal, park })
 //   window.lift = { state(), pos(), carAt(), floorY(k), keys(), goTo(k) }
-import { paletteFor } from './palette.js?v=neon20';
-import { disc } from './visuals.js?v=neon20';
-import { hum, chime, hiss } from './liftsound.js?v=neon20';
-import { reducedMotion } from './router.js?v=neon20';
+import { paletteFor } from './palette.js?v=neon21';
+import { disc } from './visuals.js?v=neon21';
+import { hum, chime, hiss } from './liftsound.js?v=neon21';
+import { reducedMotion } from './router.js?v=neon21';
+import { SHOP_NAME, coins as walletCoins } from './economy.js?v=neon21';
+
+export const SHOP_FLOOR = '$';
+const LO = -1;                      // the shop stop, above the lobby
 
 const PINK = [1, .3, .85], CYAN = [.35, .9, 1], AMBER = [1, .72, .25];
 const FH = 150, SW = 52, SX = 8;          // floor pitch, shaft width / left
@@ -27,7 +31,9 @@ const css = (rgb, a = 1) => `rgba(${rgb.map((v) =>
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smoother = (u) => u * u * u * (u * (u * 6 - 15) + 10);
 const easeOut = (u) => 1 - (1 - u) ** 3;
-export const floorName = (k) => (k === 0 ? 'G' : 'B' + k);
+// The shop is floor -1 (LO), one stop above the lobby and the surface.
+export const floorName = (k) => (k < 0 ? SHOP_FLOOR : k === 0 ? 'G'
+  : 'B' + k);
 
 function rr(g, x, y, w, h, r) {
   g.beginPath();
@@ -177,8 +183,8 @@ export function buildLift(section, o) {
 
   // ---- geometry: car screen y = how far down the known floors you are
   const top = () => Math.min(176, h * .2), bot = () => h - 200;
-  const step = () => Math.min(FH, (bot() - top()) / Math.max(M, 1));
-  const carScreen = (p) => top() + p * step();
+  const step = () => Math.min(FH, (bot() - top()) / Math.max(M - LO, 1));
+  const carScreen = (p) => top() + (p - LO) * step();
   const yOf = (k) => k * FH;
   const camY = (p) => yOf(p) - carScreen(p);
   const sx0 = SX, sx1 = SX + SW;
@@ -197,7 +203,19 @@ export function buildLift(section, o) {
     });
     layer.append(b); return b;
   });
+  // the shop door: its own button, not a vault (vault audits skip it)
+  const shopBtn = document.createElement('button');
+  shopBtn.className = 'item shopdoor'; shopBtn.dataset.shop = '1';
+  shopBtn.setAttribute('aria-label', SHOP_NAME);
+  shopBtn.addEventListener('click', (e) => {
+    if (dragged()) { e.preventDefault(); return; }
+    goTo(LO, shopBtn);
+  });
+  layer.append(shopBtn);
   function layoutButtons() {
+    { const [x0, y0, x1, y1] = roomRect(LO);
+      Object.assign(shopBtn.style, { left: x0 + 'px', top: y0 + 'px',
+        width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' }); }
     buttons.forEach((b, i) => {
       const [x0, y0, x1, y1] = roomRect(i + 1);
       Object.assign(b.style, { left: x0 + 'px', top: y0 + 'px',
@@ -206,17 +224,18 @@ export function buildLift(section, o) {
   }
 
   // ---- state ----------------------------------------------------------
-  const parkK = o.park ? V.findIndex((n) => n.key === o.park) + 1 : 0;
-  let pos = parkK > 0 ? parkK : (cur >= 0 ? cur + 1 : M);
+  const parkK = o.park === 'shop' ? LO
+    : o.park ? V.findIndex((n) => n.key === o.park) + 1 : 0;
+  let pos = parkK !== 0 ? parkK : (cur >= 0 ? cur + 1 : M);
   let phase = 'idle', anim = null, doorU = 0, doorT0 = 0, dirty = true;
   let lastDrag = -1e9;
-  if (parkK > 0) {                 // back from that level: doors close
+  if (parkK !== 0) {                 // back from that level: doors close
     phase = 'close'; doorU = 1; doorT0 = performance.now() + 380;
   }
   const dragged = () => performance.now() - lastDrag < 180;
 
   function ride(k, then) {
-    k = clamp(k, 0, M);
+    k = clamp(k, LO, M);
     const d = Math.abs(k - pos);
     const ms = d < .02 ? 0 : Math.min(2600, 650 + 480 * Math.sqrt(d));
     if (ms) hum(ms);
@@ -224,7 +243,7 @@ export function buildLift(section, o) {
     anim = { from: pos, to: k, t0: performance.now(), ms, then, chime: d > .3 };
   }
   function snap() {
-    const k = clamp(Math.round(pos), 0, M);
+    const k = clamp(Math.round(pos), LO, M);
     phase = 'snap';
     anim = { from: pos, to: k, t0: performance.now(),
       ms: 260 + 200 * Math.abs(k - pos), then: null, chime: false };
@@ -232,12 +251,14 @@ export function buildLift(section, o) {
   function goTo(k, origin) {
     if (phase === 'ride' || phase === 'open' || !section.isConnected
       || window.nav?.state().busy) return;
-    const n = V[k - 1]; if (!n) return;
+    const n = k === LO ? { key: 'shop' } : V[k - 1]; if (!n) return;
     o.onride?.(n.key);
     ride(k, () => {
       phase = 'open'; doorT0 = performance.now(); hiss();
       setTimeout(() => {
-        if (section.isConnected) window.nav.go('level', n.key, origin);
+        if (!section.isConnected) return;
+        if (k === LO) window.nav.go('shop', '', origin);
+        else window.nav.go('level', n.key, origin);
       }, 560);
     });
   }
@@ -279,8 +300,8 @@ export function buildLift(section, o) {
     if (!down.moved) return;
     phase = 'drag';
     const d = e.clientY - down.y;
-    if (down.onShaft) pos = clamp(down.p + d / step(), 0, M);
-    else { const k = FH - step(); if (k > 1) pos = clamp(down.p - d / k, 0, M); }
+    if (down.onShaft) pos = clamp(down.p + d / step(), LO, M);
+    else { const k = FH - step(); if (k > 1) pos = clamp(down.p - d / k, LO, M); }
     lastDrag = performance.now(); dirty = true;
   };
   const up = (e) => {
@@ -289,7 +310,7 @@ export function buildLift(section, o) {
     if (d.moved) { lastDrag = performance.now(); snap(); }
     else if (d.onShaft) {
       const y = d.y - host.getBoundingClientRect().top;
-      ride(Math.round(clamp((y - top()) / step(), 0, M)), null);
+      ride(Math.round(clamp((y - top()) / step() + LO, LO, M)), null);
     }
     dirty = true;
   };
@@ -306,15 +327,16 @@ export function buildLift(section, o) {
   host.addEventListener('wheel', (e) => {
     e.preventDefault();
     if (phase === 'ride' || phase === 'open') return;
-    pos = clamp(pos + e.deltaY / FH, 0, M); phase = 'drag';
+    pos = clamp(pos + e.deltaY / FH, LO, M); phase = 'drag';
     lastDrag = performance.now();
     clearTimeout(host._w); host._w = setTimeout(snap, 140); dirty = true;
   }, { passive: false });
   host.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       requestAnimationFrame(() => {   // router moved focus: follow it
-        const b = document.activeElement?.closest?.('.vault');
-        const k = buttons.indexOf(b) + 1;
+        const a = document.activeElement;
+        if (a === shopBtn) { ride(LO, null); return; }
+        const k = buttons.indexOf(a?.closest?.('.vault')) + 1;
         if (k > 0) ride(k, null);
       });
     }
@@ -387,10 +409,34 @@ export function buildLift(section, o) {
     neonText(g, 'G', x1 - 34, y, 28, AMBER, .9);
     neonText(g, 'LOBBY', (x0 + x1 - 64) / 2, y, 19, CYAN, .7);
   }
+  // the shop: one stop ABOVE the lobby; amber, a roofline instead of a
+  // vault frame, the wallet on the right where vaults keep their medal
+  function drawShop() {
+    const [x0, y0, x1, y1] = roomRect(LO), my = (y0 + y1) / 2;
+    const here = Math.abs(pos - LO) < .5;
+    g.save(); g.fillStyle = 'rgba(0,0,0,.84)';
+    rr(g, x0, y0, x1 - x0, y1 - y0, 14); g.fill(); g.restore();
+    const gap = 34, mid = (x0 + x1 - 64) / 2, pk = y0 - 16;
+    const pts = [[x0, my - gap / 2], [x0, y0 + 12], [x0 + 12, y0],
+      [mid - 40, y0], [mid, pk], [mid + 40, y0],
+      [x1 - 12, y0], [x1, y0 + 12], [x1, y1 - 12], [x1 - 12, y1],
+      [x0 + 12, y1], [x0, y1 - 12], [x0, my + gap / 2]];
+    tube(g, pts, AMBER, here ? .9 : .7, 1, 2.2);
+    tube(g, [[sx0, y1 + 10], [x1 + 4, y1 + 10]], AMBER, .3, 1, 1.5);
+    const tx = (x0 + 8 + x1 - 64) / 2;
+    neonText(g, SHOP_NAME.toUpperCase(), tx, my - 10, 30, PINK, 1);
+    neonText(g, 'gadgets for the next vault', tx, my + 24, 14,
+      [.86, .95, 1], .75);
+    const rx = x1 - 34, im = coins.gold;
+    if (im?.complete && im.naturalWidth) {
+      g.drawImage(im, rx - 15, my - 34, 30, 30);
+    }
+    neonText(g, String(walletCoins()), rx, my + 18, 18, AMBER, .95);
+  }
   function drawShaft(fr) {
-    const y0 = yOf(0) - FH * .5;
+    const y0 = yOf(LO) - FH * .5;
     for (const xx of [sx0, sx1]) tube(g, [[xx, y0], [xx, fr]], CYAN, .45, 1, 1.8);
-    for (let k = 0; k <= M; k++) {
+    for (let k = LO; k <= M; k++) {
       const y = yOf(k); if (y > fr) continue;
       dot(g, sx0, y, 3, .8); dot(g, sx1, y, 3, .8);
     }
@@ -398,7 +444,7 @@ export function buildLift(section, o) {
   function drawCar() {
     const cx = (sx0 + sx1) / 2, cy = yOf(pos), cw = SW - 14, ch = 62;
     // cable from the lobby
-    for (let y = yOf(0) - FH * .6; y < cy - ch / 2; y += 8) {
+    for (let y = yOf(LO) - FH * .6; y < cy - ch / 2; y += 8) {
       dot(g, cx, y, 1.5, .45);
     }
     g.save(); g.fillStyle = 'rgba(0,0,0,.92)';
@@ -439,7 +485,7 @@ export function buildLift(section, o) {
     g.clearRect(0, 0, w, h);
     g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, 0, w, h);   // dim bg
     g.translate(ox, -cam);
-    drawGround();
+    drawShop(); drawGround();
     for (let k = 1; k <= M; k++) {
       const y = yOf(k);
       if (y < cam - FH || y > cam + h + FH) continue;
@@ -500,7 +546,8 @@ export function buildLift(section, o) {
     pos: () => pos, floorY: yOf, keys: () => V.map((n) => n.key),
     carAt: () => { const r = host.getBoundingClientRect();
       return { x: r.left + ox + (sx0 + sx1) / 2, y: r.top + carScreen(pos) }; },
-    goTo: (k) => goTo(k, buttons[k - 1]), ride: (k) => ride(k, null),
+    goTo: (k) => goTo(k, k === LO ? shopBtn : buttons[k - 1]),
+    ride: (k) => ride(k, null), shop: () => goTo(LO, shopBtn), LO,
   };
   return host;
 }

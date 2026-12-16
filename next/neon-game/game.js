@@ -1,17 +1,21 @@
 // Neon presentation of the existing 7x7 twist rules.
-import * as E from './engine.js?v=neon20';
-import { decodeTurn } from './vendor/board.js?v=neon20';
-import { el, pair, action, back, paintBall } from './visuals.js?v=neon20';
-import { sfx, settings } from './sfx.js?v=neon20';
+import * as E from './engine.js?v=neon21';
+import { decodeTurn } from './vendor/board.js?v=neon21';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon21';
+import { sfx, settings } from './sfx.js?v=neon21';
 // UNLOCK (12-16): Access granted 01 'Typed, four wedges' (unlock2/01).
 // An ENTER key under the board lights up when the picture is right;
 // pressing it runs trace -> dark balls first -> ACCESS GRANTED typed in
 // the lock -> four wedges part -> result. (12-15 celebrations3/04 ran on
 // its own at the solve, then Submit; the fireworks.js file is kept.)
 import { startCelebration, stopCelebration, mountDoor, armSound }
-  from './celebrate.js?v=neon20';
+  from './celebrate.js?v=neon21';
 
-import { paletteFor } from './palette.js?v=neon20';
+import { paletteFor } from './palette.js?v=neon21';
+// SHOP (12-16): gadgets bought in the shop play stored optimal moves.
+import { ITEMS, owned, use } from './economy.js?v=neon21';
+import { plan, movesFor } from './hints.js?v=neon21';
+import { icon } from './shop.js?v=neon21';
 
 const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;
 const ease = u => u < .5 ? 4*u*u*u : 1 - (-2*u+2)**3/2;
@@ -55,7 +59,9 @@ export function buildLevel(level, list, index) {
   let opening = false;
   const watch = action('Watch solution', 'watch'); watch.hidden = !settings.get('god');
   const restart = action('Restart', 'restart'); restart.hidden = true;
-  actions.append(submit, history, watch, restart, back()); // ENTER first: fixed spot
+  const gadgets = el('div', 'gadgets'); gadgets.hidden = true;
+  let gadgetKey = '', hinting = false, ask = null;
+  actions.append(submit, history, gadgets, watch, restart, back()); // ENTER first: fixed spot
   wrap.append(cv, wheel);
   section.append(header, wrap, tip, actions);
   const g = cv.getContext('2d');
@@ -74,7 +80,9 @@ export function buildLevel(level, list, index) {
       count: run.moves.length, solved: !anim && E.solved(run),
       pivot, animation: anim && { held: anim.held, t0: anim.t0,
         duration: anim.duration, now: performance.now() },
-      disposed, angle: anim?.angle || 0, geometry: globalGeometry() }),
+      disposed, hinting, asking: !!ask,
+      angle: anim?.angle || 0, geometry: globalGeometry() }),
+    hintPlan: () => plan(run),
     dispose() { disposed = true; cancelAnimationFrame(raf);
       clearTimeout(watchTimer); resize.disconnect(); stopCelebration(); showBoard(true);
       if (activeGame === game) activeGame = null; },
@@ -103,7 +111,9 @@ export function buildLevel(level, list, index) {
     restart.hidden = !run.moves.length || watching || opening;
     watch.hidden = !settings.get('god') || watching;
     // the door's text shade follows the actions shown under the board
-    const shown = [history, submit, watch, restart].map(n => n.hidden).join();
+    syncGadgets(done);
+    const shown = [history, submit, gadgets, watch, restart]
+      .map(n => n.hidden).join();
     if (shown !== shadeKey) { shadeKey = shown; door.paint(); }
     section.classList.toggle('solved', done);
     if (done) {
@@ -125,6 +135,83 @@ export function buildLevel(level, list, index) {
     }
     wheel.classList.toggle('on', !!pivot);
   }
+  // one button per gadget the player owns; hidden when none or solved
+  function syncGadgets(done) {
+    const have = ITEMS.filter(it => owned(it.id) > 0);
+    const key = have.map(it => it.id + owned(it.id)).join();
+    if (key !== gadgetKey) {
+      gadgetKey = key;
+      gadgets.replaceChildren(...have.map(it => {
+        const b = el('button', 'item gadget');
+        b.dataset.gadget = it.id;
+        b.style.setProperty('--c', it.color);
+        b.style.setProperty('--rgb', it.rgb);
+        b.setAttribute('aria-label', `Use ${it.name} (${owned(it.id)} left)`);
+        b.append(icon(it.id, 30), el('span', 'nm', it.name),
+          el('span', 'n', '\u00d7' + owned(it.id)));
+        return b;
+      }));
+    }
+    gadgets.hidden = !have.length || done || watching || opening || hinting;
+  }
+  // play a list of encoded turns (or 'undo' markers) one after another
+  function playQueue(queue, onDone) {
+    hinting = true; guided = false; pivot = null; update();
+    const nextStep = () => {
+      if (disposed) return;
+      if (anim || drag) { setTimeout(nextStep, 60); return; }
+      const t = queue.shift();
+      if (t === undefined) { hinting = false; update(); onDone?.(); return; }
+      if (t === 'undo') {
+        const u = decodeTurn(run.moves.at(-1));
+        beginTurn(u.r, u.c, u.q === 3 ? 1 : -u.q, 0, PLAY_MS, 'undo');
+      } else {
+        const m = decodeTurn(t);
+        beginTurn(m.r, m.c, m.q === 3 ? -1 : m.q);
+      }
+      setTimeout(nextStep, PLAY_MS + 90);
+    };
+    nextStep();
+  }
+  function closeAsk() { ask?.remove(); ask = null; }
+  function useGadget(id) {
+    const it = ITEMS.find(i => i.id === id);
+    if (!it || hinting || anim || drag || watching || opening || ask) return;
+    const p = plan(run);
+    if (p.kind === 'done' || !owned(id)) return;
+    const moves = movesFor(it, p.next);
+    if (p.kind === 'on') {
+      if (!use(id)) return;
+      sfx.confirm(); playQueue([...moves]);
+      return;
+    }
+    // off the stored path: offer the rewind first, then the move(s)
+    ask = el('div', 'hintask');
+    ask.style.setProperty('--rgb', it.rgb);
+    const n = p.rewind;
+    ask.append(el('p', '', `This picture is off the known route. Rewind `
+      + `${n} move${n === 1 ? '' : 's'} to the last sure spot, then use `
+      + `the ${it.name}?`));
+    const acts = el('div', 'acts');
+    const yes = el('button', 'btn primary', 'Rewind + use');
+    yes.dataset.rewind = '';
+    const no = el('button', 'btn plain', 'Not now'); no.dataset.cancel = '';
+    acts.append(yes, no); ask.append(acts); section.append(ask);
+    ask.animate([{ opacity: 0, transform: 'translate(-50%, 16px)' },
+      { opacity: 1, transform: 'translate(-50%, 0)' }],
+    { duration: 240, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'both' });
+    yes.addEventListener('click', () => {
+      closeAsk();
+      if (!use(id)) return;
+      sfx.back();
+      playQueue([...Array(n).fill('undo'), ...moves]);
+    });
+    no.addEventListener('click', () => { closeAsk(); sfx.back(); });
+  }
+  gadgets.addEventListener('click', e => {
+    const b = e.target.closest('[data-gadget]');
+    if (b) useGadget(b.dataset.gadget);
+  });
   function select(r, c) {
     if (r < 1 || c < 1 || r > 5 || c > 5) { pivot = null; update(); return; }
     const step = guided && level.solution[guideIndex];
@@ -167,13 +254,13 @@ export function buildLevel(level, list, index) {
     update();
   }
   undo.addEventListener('click', () => {
-    if (!run.moves.length || watching || opening) return;
+    if (!run.moves.length || watching || opening || hinting) return;
     const t = decodeTurn(run.moves.at(-1));
     guided = false; pivot = null; sfx.back();
     beginTurn(t.r,t.c,t.q === 3 ? 1 : -t.q,0,PLAY_MS,'undo');
   });
   redo.addEventListener('click', () => {
-    if (!run.redo.length || watching || opening) return;
+    if (!run.redo.length || watching || opening || hinting) return;
     const t = decodeTurn(run.redo.at(-1));
     guided = false; pivot = null; sfx.tap();
     beginTurn(t.r,t.c,t.q === 3 ? -1 : t.q,0,PLAY_MS,'redo');
@@ -225,7 +312,8 @@ export function buildLevel(level, list, index) {
     return [e.clientX-b.x, e.clientY-b.y];
   };
   cv.addEventListener('pointerdown', e => {
-    if (watching || section.inert || opening) return;
+    if (watching || section.inert || opening || hinting) return;
+    closeAsk();
     if (!started) started = performance.now();
     anim = null; update();
     const [x,y] = xy(e), p = pivot;

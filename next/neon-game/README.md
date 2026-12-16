@@ -111,3 +111,17 @@ the shaft fades to black below the last open floor; a newly opened room
 reveals once (`bt-neon.liftseen`). `LIFT_PLAY` in tree.js (false = old list).
 QA: `uv run --no-project --with playwright python design/neon-game/qa-lift.py`
 (fresh progress, real-input win, reveal, car floor, no-leak, console errors).
+
+## Safehouse shop + hints (12-16, neon21)
+- `economy.js`: wallet in localStorage `bt-neon.wallet`; `SHOP_NAME`
+  (working title Safehouse, one constant); first clear pays by medal
+  (bronze 30, silver 50, gold 100, diamond 150), replays pay only the
+  upgrade; items pick 10 / decoder 30 / ghost 80.
+- `lift.js`: the shop is the stop above G (`LO = -1`, label `$`), a
+  `button.shopdoor[data-shop]` (not a vault); riding there opens `shop`.
+- `shop.js` + `shop.css`: design/shop/01 without its header picture.
+- `hints.js`: gadgets play stored `levels.js` solution moves only when
+  the board is on that path; otherwise the player is offered a rewind
+  (undo) to the last on-path position first. No live solving.
+- `game.js`: gadget buttons under the board only for owned items.
+- Tests: `node --test` (shop.test.mjs) and `qa-shop.py` (real taps).

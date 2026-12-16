@@ -1,8 +1,9 @@
-import { createRouter, anim, easeOut, easeIn } from './router.js?v=neon20';
-import { warm, LISTS, openLevels } from './tree.js?v=neon20';
-import { record, medalFor } from './scores.js?v=neon20';
-import { stepsOf } from './engine.js?v=neon20';
-import { settings } from './sfx.js?v=neon20';
+import { createRouter, anim, easeOut, easeIn } from './router.js?v=neon21';
+import { warm, LISTS, openLevels } from './tree.js?v=neon21';
+import { record, medalFor } from './scores.js?v=neon21';
+import { stepsOf } from './engine.js?v=neon21';
+import { settings } from './sfx.js?v=neon21';
+import { payClear } from './economy.js?v=neon21';
 
 // Vertical passage: content shares one motion; backdrop and Back stay put.
 const content = s => [...s.children].filter(
@@ -47,6 +48,7 @@ root.addEventListener('neon-submit',e=>{
   const game=e.detail, {run,level,list,index}=game;
   const before=new Set(openLevels(list).map(l=>l.id));
   const n=run.moves.length, stats=record(level.id,n);
+  const earn=payClear(level.id,medalFor(n,level.optimal));
   const opened=openLevels(list);
   const unlocked=opened.filter(l=>!before.has(l.id)).map(l=>({level:l,
     arg:`${list}:${LISTS[list].indexOf(l)}`}));
@@ -55,7 +57,7 @@ root.addEventListener('neon-submit',e=>{
   window.nav.replace('result',{receiptId:crypto.randomUUID(),
     level,list,n,best:stats.best,
     steps:stepsOf(run.moves),undos:run.undos,seconds:game.elapsed(),
-    medal:medalFor(n,level.optimal),arg:`${list}:${index}`,unlocked,
+    medal:medalFor(n,level.optimal),arg:`${list}:${index}`,unlocked,earn,
     next:next?`${list}:${LISTS[list].indexOf(next)}`:null});
 });
 root.addEventListener('click',e=>{

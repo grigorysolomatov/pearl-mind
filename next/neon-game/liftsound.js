@@ -2,7 +2,7 @@
 // design/maps3/lib/sound.js: a low servo hum for the ride, a soft
 // two-note chime on arrival, a short air hiss for the doors. Silent
 // until a user gesture and while the Sound setting is off.
-import { settings } from './sfx.js?v=neon20';
+import { settings } from './sfx.js?v=neon21';
 
 let ac = null, bus = null;
 function ctx() {
