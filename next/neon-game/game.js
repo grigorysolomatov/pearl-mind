@@ -1,15 +1,17 @@
 // Neon presentation of the existing 7x7 twist rules.
-import * as E from './engine.js?v=neon12';
-import { decodeTurn } from './vendor/board.js?v=neon12';
-import { el, pair, action, back, paintBall } from './visuals.js?v=neon12';
-import { sfx, settings } from './sfx.js?v=neon12';
-// CELEBRATION (12-15): celebrations3/04 'Slow trace, airlock' replaces
-// the picture-burst fireworks (fireworks.js, kept; restore by
-// importing startFireworks again).
-import { startCelebration, stopCelebration, mountDoor }
-  from './celebrate.js?v=neon12';
+import * as E from './engine.js?v=neon13';
+import { decodeTurn } from './vendor/board.js?v=neon13';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon13';
+import { sfx, settings } from './sfx.js?v=neon13';
+// UNLOCK (12-16): Access granted 01 'Typed, four wedges' (unlock2/01).
+// An ENTER key under the board lights up when the picture is right;
+// pressing it runs trace -> dark balls first -> ACCESS GRANTED typed in
+// the lock -> four wedges part -> result. (12-15 celebrations3/04 ran on
+// its own at the solve, then Submit; the fireworks.js file is kept.)
+import { startCelebration, stopCelebration, mountDoor, armSound }
+  from './celebrate.js?v=neon13';
 
-import { paletteFor } from './palette.js?v=neon12';
+import { paletteFor } from './palette.js?v=neon13';
 
 const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;
 const ease = u => u < .5 ? 4*u*u*u : 1 - (-2*u+2)**3/2;
@@ -37,10 +39,13 @@ export function buildLevel(level, list, index) {
   const tip = el('p', 'guide', 'Tap a ball to choose a block');
   const actions = el('div', 'game-actions');
   const undo = action('Undo', 'undo'); undo.hidden = true;
-  const submit = action('Submit', 'submit'); submit.hidden = true;
+  // ENTER (12-16): always there, dim until the picture is right
+  const submit = action('ENTER', 'submit', 'action enter');
+  submit.setAttribute('aria-label', 'Enter: open the door');
+  let opening = false;
   const watch = action('Watch solution', 'watch'); watch.hidden = !settings.get('god');
   const restart = action('Restart', 'restart'); restart.hidden = true;
-  actions.append(undo, submit, watch, restart, back());
+  actions.append(submit, undo, watch, restart, back()); // ENTER first: fixed spot
   wrap.append(cv, wheel);
   section.append(header, wrap, tip, actions);
   const g = cv.getContext('2d');
@@ -77,9 +82,11 @@ export function buildLevel(level, list, index) {
     const done = !anim && E.solved(run);
     counter.textContent = run.moves.length ? `${run.moves.length} move`
       + (run.moves.length === 1 ? '' : 's') : '';
-    undo.hidden = !run.moves.length || watching;
-    submit.hidden = !done || watching;
-    restart.hidden = !run.moves.length || watching;
+    undo.hidden = !run.moves.length || watching || opening;
+    submit.hidden = watching;
+    submit.classList.toggle('lit', done);
+    submit.setAttribute('aria-disabled', String(!done));
+    restart.hidden = !run.moves.length || watching || opening;
     watch.hidden = !settings.get('god') || watching;
     // the door's text shade follows the actions shown under the board
     const shown = [undo, submit, watch, restart].map(n => n.hidden).join();
@@ -87,21 +94,13 @@ export function buildLevel(level, list, index) {
     section.classList.toggle('solved', done);
     if (done) {
       if (!solveAt) {
-        solveAt = performance.now(); sfx.confirm();
-        if (!watching && settings.get('motion')
-          && new URLSearchParams(location.search).get('cel') !== 'off') {
-          // the overlay draws the board itself while it runs
-          if (startCelebration({ geo: globalGeometry, header, level,
-            palette, sound: settings.get('sound'),
-            haptics: settings.get('haptics'),
-            onEnd: () => showBoard(true) })) showBoard(false);
-        }
-        door.show(false);       // solved: the door is open (or opening)
+        solveAt = performance.now();
+        // the key lights up (unlock2 'arm' chord); the door stays shut
+        if (settings.get('sound')) armSound(); else sfx.confirm();
       }
       pivot = null; // WHEEL_CLOSE_SOLVE: shrink into the solved picture.
-      tip.textContent = 'Picture complete';
+      tip.textContent = opening ? '' : 'Picture complete · press ENTER';
     } else {
-      if (solveAt) { stopCelebration(); showBoard(true); door.show(true); }
       solveAt = 0;
       const step = guided && level.solution[guideIndex];
       tip.textContent = watching ? 'Watching · tap Back to leave'
@@ -159,12 +158,26 @@ export function buildLevel(level, list, index) {
   restart.addEventListener('click', () => {
     window.nav.replace('level', `${list}:${index}`);
   });
-  submit.addEventListener('click', () => {
-    if (!anim && E.solved(run) && !watching) {
-      section.dispatchEvent(new CustomEvent('neon-submit',
-        { bubbles: true, detail: game }));
+  function enter() {
+    if (anim || drag || !E.solved(run) || watching || opening || disposed) {
+      if (!opening) sfx.deny();
+      return;
     }
-  });
+    opening = true; pivot = null; update();
+    const send = () => { if (disposed) return;
+      section.dispatchEvent(new CustomEvent('neon-submit',
+        { bubbles: true, detail: game })); };
+    const lit = new Set(); run.board.forEach((v, i) => v && lit.add(i));
+    if (settings.get('motion')
+      && new URLSearchParams(location.search).get('cel') !== 'off'
+      && startCelebration({ geo: globalGeometry, header, level, palette, lit,
+        sound: settings.get('sound'), haptics: settings.get('haptics'),
+        fade: [tip, actions, counter], onEnd: send })) {
+      // the show draws the door and the lock's balls itself
+      showBoard(false); door.show(false);
+    } else send();
+  }
+  submit.addEventListener('click', enter);
   watch.addEventListener('click', () => {
     run.board = E.picture(level.start); run.moves = []; pivot = null;
     guided = false; watching = true; let i = 0;
@@ -183,7 +196,7 @@ export function buildLevel(level, list, index) {
     return [e.clientX-b.x, e.clientY-b.y];
   };
   cv.addEventListener('pointerdown', e => {
-    if (watching || section.inert) return;
+    if (watching || section.inert || opening) return;
     if (!started) started = performance.now();
     anim = null; update();
     const [x,y] = xy(e), p = pivot;

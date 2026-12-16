@@ -38,14 +38,24 @@ html[data-screen="level"] #bg, html[data-screen="result"] #bg { opacity:0; }
 .guide { height:24px;margin:2px 0 10px;text-align:center;
   font-size:17px;color:#a9c0cb;text-shadow:none; }
 .game-actions { display:flex;flex-direction:column;align-items:center;
-  height:178px;flex-shrink:0; }
+  height:188px;flex-shrink:0; }
 .action { color:var(--cyan);font-size:24px;min-height:44px;
   padding:6px 20px;text-shadow:0 0 7px #2fe6ff33; }
 .game .back { position:static;transform:none;font-size:23px; }
 .game [data-action="restart"],.game [data-action="watch"] {
   font-size:16px;min-height:34px;color:#9dabb9;text-shadow:none; }
 .game.solved .guide { color:var(--cyan); }
-.game.solved [data-action="submit"] { color:var(--pink); }
+/* ENTER key (12-16, unlock2/01): a neon pill under the board, dim
+   until the picture is right, then lit in pink-white. Outline 1.4x the
+   gallery's tube (his 'lines a bit thicker'); tap target >= 48 px. */
+.game .action.enter { min-height:50px;min-width:156px;margin:4px 0 6px;
+  padding:4px 26px;border-radius:25px;letter-spacing:.08em;
+  font-size:22px;color:#5f8b96;text-shadow:none;
+  border:2.8px solid rgba(110,200,225,.38);
+  transition:color 300ms ease,border-color 300ms ease,box-shadow 300ms ease; }
+.game.solved .action.enter { color:#fff4fd;border-color:#ff9ee8;
+  text-shadow:0 0 6px #ff4fd899;
+  box-shadow:0 0 10px #ff4fd855,inset 0 0 8px #ff4fd833; }
 .receipt { padding:20px 0 90px; }
 .receipt h2.title { font-size:clamp(30px,8.4vw,48px);margin-bottom:12px; }
 .receipt-body { display:flex;flex-direction:column;align-items:center;
@@ -76,6 +86,7 @@ html[data-screen="level"] #bg, html[data-screen="result"] #bg { opacity:0; }
   .moves { margin-top:3px; }
   .game-actions { min-height:100px; }
   .action,.game .back { font-size:21px;min-height:36px;padding:5px 18px; }
+  .game .action.enter { min-height:48px;margin:2px 0 3px;font-size:20px; }
   .game [data-action="restart"],.game [data-action="watch"] { min-height:28px; }
   .medal { width:65px;height:65px; }
   .receipt-body { gap:5px; }
