@@ -61,7 +61,7 @@ with sync_playwright() as pw:
             }''')
 
         def open_count():
-            return page.evaluate('''import('./tree.js?v=neon21')
+            return page.evaluate('''import('./tree.js?v=neon22')
               .then(m => m.openLevels('play').length)''')
 
         def check_no_leak(a, n):
@@ -78,7 +78,8 @@ with sync_playwright() as pw:
         check_no_leak(a, n0)
         report['fresh'] = {'open': n0, 'keys': a['keys'],
             'car': a['lift']['pos'], 'current': a['lift']['current']}
-        assert a['lift']['pos'] == 1, a['lift']   # car at first (current)
+        assert a['lift']['pos'] == 0, a['lift']   # car at G (level zero)
+        assert n0 == 1 and a['keys'] == ['play:0'], a
         shot('01-fresh')
 
         # shaft drag: real pointer on the car moves it, release snaps
@@ -103,6 +104,12 @@ with sync_playwright() as pw:
             timeout=8000)
         wait()
         report['opened'] = page.evaluate('neon.state().id')
+        assert report['opened'] == 'line', report
+        page.wait_for_timeout(300)
+        report['tip0'] = page.evaluate("document.querySelector('.guide')"
+            ".innerText")
+        assert 'marked' in report['tip0'], report['tip0']
+        shot('02b-line-tip')
 
         # win play:0 with real pivot taps + wheel drags (shipped solution)
         def state(): return page.evaluate('neon.state()')
@@ -123,8 +130,8 @@ with sync_playwright() as pw:
             page.wait_for_timeout(160); page.mouse.up()
             page.wait_for_function('!neon.state().animation')
 
-        sol = page.evaluate("import('./levels.js?v=neon21')"
-            ".then(m=>m.PLAY[0].solution)")
+        sol = page.evaluate("import('./tree.js?v=neon22')"
+            ".then(m=>m.CAMPAIGN[0].solution)")
         for r, c, d in sol:
             pivot(r, c); drag(d * math.pi / 2)
         assert state()['solved']
@@ -139,21 +146,21 @@ with sync_playwright() as pw:
         report['after_win'] = {'open': n1, 'keys': a['keys'], 'car': st['pos'],
             'revealing': st['revealing'], 'phase': st['phase']}
         assert n1 == n0 + 1, (n0, n1)
-        assert st['pos'] == 1, st              # car waits at the played floor
+        assert st['pos'] == 0, st              # car waits at the played floor
         shot('04-back-doors')
         page.wait_for_timeout(700)
         # new vault reveals when it comes on screen: ride down to it
-        page.evaluate(f'lift.ride({n1})')
+        page.evaluate(f'lift.ride({n1 - 1})')
         page.wait_for_timeout(900)
         shot('05-reveal-mid')
         page.wait_for_timeout(2600)
         st = page.evaluate('lift.state()')
         report['reveal_keys'] = st['revealing']
-        assert f'play:{3}' in st['revealing'] or st['revealing'], st
+        assert 'play:1' in st['revealing'], st
         shot('06-revealed')
 
         # medal visible on floor 1 (canvas): check pixels near reward column
-        page.evaluate('lift.ride(1)'); page.wait_for_timeout(2600)
+        page.evaluate('lift.ride(0)'); page.wait_for_timeout(2600)
         shot('07-medal')
 
         # second visit: no reveal replays
@@ -164,14 +171,19 @@ with sync_playwright() as pw:
         assert report['second_visit_revealing'] == []
 
         # tap a different vault: ride + level opens
-        b = page.locator(f'[data-vault="play:{3}"]').bounding_box()
+        b = page.locator('[data-vault="play:1"]').bounding_box()
         if b['y'] > 700 or b['y'] < 150:
-            page.evaluate(f'lift.ride({n1})'); page.wait_for_timeout(2500)
-            b = page.locator('[data-vault="play:3"]').bounding_box()
+            page.evaluate('lift.ride(1)'); page.wait_for_timeout(2500)
+            b = page.locator('[data-vault="play:1"]').bounding_box()
         tap_xy(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
         page.wait_for_function("window.neon && neon.state().level",
             timeout=8000)
         report['opened2'] = page.evaluate('neon.state().id')
+        assert report['opened2'] == 'sleepy-awake-3'
+        page.wait_for_timeout(300)
+        report['tip2'] = page.evaluate("document.querySelector('.guide')"
+            ".innerText")
+        assert 'marked' not in report['tip2'], report['tip2']
         page.wait_for_timeout(600)
         shot('08-level2')
         report['errors'] = errors

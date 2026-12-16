@@ -8,19 +8,23 @@ replace the existing root or next game. No files in `design/nav/` were edited.
 ## Included
 
 - Turning-wheel backdrop, Tilt Neon type and stationary soft dark oval.
-- Current Learn, Play and UTC Daily start→target levels and solution data.
+- One campaign (Play) and UTC Daily start→target levels and solution data.
+  No Learn menu (12-16): the campaign starts with level zero 'Line' on
+  floor G, the only level with tap/drag tips (`TIPS` in game.js), then the
+  two old Learn levels as ordinary vaults B1, B2, then the Play list
+  (`CAMPAIGN`/`LEAD` and `migrateSeen()` in tree.js; `qa-campaign.py`).
 - Tap a pivot, drag continuously, snap/flick, with the original wooden wheel geometry and timing.
   Quick turns retain the existing 450 ms pace. Circular rigid-block motion.
 - Net-block move counting, free no-ops, manual cancellation, unlimited Undo,
-  Restart, guided Learn, optional developer solution playback.
+  Restart, guided level zero, optional developer solution playback.
 - Solve glow, then the unlock celebration; Motion
   off or `?cel=off` suppresses the unlock celebration (celebrate.js,
   port of celebrations3/04: trace, ring lock, neon airlock; tap skips). No ambient in-level animation.
 - Submit, medal receipt, Retry, Next, Share, own-run histogram and real shared
   score-service integration. No fabricated player distributions. Local runs
   stay available when the score service is offline.
-- Available-only lists: Learn opens sequentially, Play uses the existing
-  three-branch progression. No locks, hidden totals or level numbering.
+- Available-only lists: the campaign's first three levels open one by
+  one, then the existing three-branch progression. No locks, hidden totals or level numbering.
 - Sound, vibration, motion and Open all levels settings; Escape, browser
   back/forward, menu swipe-back, focus restoration and persistent progress.
 
@@ -112,7 +116,7 @@ reveals once (`bt-neon.liftseen`). `LIFT_PLAY` in tree.js (false = old list).
 QA: `uv run --no-project --with playwright python design/neon-game/qa-lift.py`
 (fresh progress, real-input win, reveal, car floor, no-leak, console errors).
 
-## Safehouse shop + hints (12-16, neon21)
+## Safehouse shop + hints (12-16, neon22)
 - `economy.js`: wallet in localStorage `bt-neon.wallet`; `SHOP_NAME`
   (working title Safehouse, one constant); first clear pays by medal
   (bronze 30, silver 50, gold 100, diamond 150), replays pay only the

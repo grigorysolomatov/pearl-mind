@@ -14,11 +14,11 @@
 //
 //   buildLift(section, { levels, list, solved, best, medal, park })
 //   window.lift = { state(), pos(), carAt(), floorY(k), keys(), goTo(k) }
-import { paletteFor } from './palette.js?v=neon21';
-import { disc } from './visuals.js?v=neon21';
-import { hum, chime, hiss } from './liftsound.js?v=neon21';
-import { reducedMotion } from './router.js?v=neon21';
-import { SHOP_NAME, coins as walletCoins } from './economy.js?v=neon21';
+import { paletteFor } from './palette.js?v=neon22';
+import { disc } from './visuals.js?v=neon22';
+import { hum, chime, hiss } from './liftsound.js?v=neon22';
+import { reducedMotion } from './router.js?v=neon22';
+import { SHOP_NAME, coins as walletCoins } from './economy.js?v=neon22';
 
 export const SHOP_FLOOR = '$';
 const LO = -1;                      // the shop stop, above the lobby
@@ -149,6 +149,11 @@ export function buildLift(section, o) {
   const V = levels.map((lv) => ({ lv, key: keyOf(lv), solved: o.solved(lv),
     best: o.best(lv), medal: o.medal(lv), pal: paletteFor(lv.id) }));
   const M = V.length;
+  // LEVEL_ZERO (12-16): with o.ground the first vault (level zero) IS
+  // floor G instead of an empty lobby; the rest go B1, B2 ... F0 is the
+  // floor of vault 0, TOP the deepest floor.
+  const F0 = o.ground ? 0 : 1, TOP = M - 1 + F0;
+  const fl = (i) => i + F0, vAt = (k) => V[k - F0];
   const cur = V.findIndex((n) => !n.solved);   // 'you are here' vault
   if (cur >= 0) V[cur].current = true;
 
@@ -183,23 +188,23 @@ export function buildLift(section, o) {
 
   // ---- geometry: car screen y = how far down the known floors you are
   const top = () => Math.min(176, h * .2), bot = () => h - 200;
-  const step = () => Math.min(FH, (bot() - top()) / Math.max(M - LO, 1));
+  const step = () => Math.min(FH, (bot() - top()) / Math.max(TOP - LO, 1));
   const carScreen = (p) => top() + (p - LO) * step();
   const yOf = (k) => k * FH;
   const camY = (p) => yOf(p) - carScreen(p);
   const sx0 = SX, sx1 = SX + SW;
   const roomRect = (k) => { const y = yOf(k);
     return [sx1 + 12, y - FH / 2 + 14, cw - 12, y + FH / 2 - 14]; };
-  const front = () => yOf(M) + FH * .55;
+  const front = () => yOf(TOP) + FH * .55;
 
   // ---- tap targets: one button per open vault, nothing else ----------
   const buttons = V.map((n, i) => {
     const b = document.createElement('button');
     b.className = 'item vault'; b.dataset.key = n.key; b.dataset.vault = n.key;
-    b.setAttribute('aria-label', `${floorName(i + 1)}: ${n.lv.name}`);
+    b.setAttribute('aria-label', `${floorName(fl(i))}: ${n.lv.name}`);
     b.addEventListener('click', (e) => {
       if (dragged()) { e.preventDefault(); return; }
-      goTo(i + 1, b);
+      goTo(fl(i), b);
     });
     layer.append(b); return b;
   });
@@ -217,25 +222,25 @@ export function buildLift(section, o) {
       Object.assign(shopBtn.style, { left: x0 + 'px', top: y0 + 'px',
         width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' }); }
     buttons.forEach((b, i) => {
-      const [x0, y0, x1, y1] = roomRect(i + 1);
+      const [x0, y0, x1, y1] = roomRect(fl(i));
       Object.assign(b.style, { left: x0 + 'px', top: y0 + 'px',
         width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' });
     });
   }
 
   // ---- state ----------------------------------------------------------
-  const parkK = o.park === 'shop' ? LO
-    : o.park ? V.findIndex((n) => n.key === o.park) + 1 : 0;
-  let pos = parkK !== 0 ? parkK : (cur >= 0 ? cur + 1 : M);
+  const pi = o.park ? V.findIndex((n) => n.key === o.park) : -1;
+  const parkK = o.park === 'shop' ? LO : pi >= 0 ? fl(pi) : null;
+  let pos = parkK !== null ? parkK : (cur >= 0 ? fl(cur) : TOP);
   let phase = 'idle', anim = null, doorU = 0, doorT0 = 0, dirty = true;
   let lastDrag = -1e9;
-  if (parkK !== 0) {                 // back from that level: doors close
+  if (parkK !== null) {                 // back from that level: doors close
     phase = 'close'; doorU = 1; doorT0 = performance.now() + 380;
   }
   const dragged = () => performance.now() - lastDrag < 180;
 
   function ride(k, then) {
-    k = clamp(k, LO, M);
+    k = clamp(k, LO, TOP);
     const d = Math.abs(k - pos);
     const ms = d < .02 ? 0 : Math.min(2600, 650 + 480 * Math.sqrt(d));
     if (ms) hum(ms);
@@ -243,7 +248,7 @@ export function buildLift(section, o) {
     anim = { from: pos, to: k, t0: performance.now(), ms, then, chime: d > .3 };
   }
   function snap() {
-    const k = clamp(Math.round(pos), LO, M);
+    const k = clamp(Math.round(pos), LO, TOP);
     phase = 'snap';
     anim = { from: pos, to: k, t0: performance.now(),
       ms: 260 + 200 * Math.abs(k - pos), then: null, chime: false };
@@ -251,7 +256,7 @@ export function buildLift(section, o) {
   function goTo(k, origin) {
     if (phase === 'ride' || phase === 'open' || !section.isConnected
       || window.nav?.state().busy) return;
-    const n = k === LO ? { key: 'shop' } : V[k - 1]; if (!n) return;
+    const n = k === LO ? { key: 'shop' } : vAt(k); if (!n) return;
     o.onride?.(n.key);
     ride(k, () => {
       phase = 'open'; doorT0 = performance.now(); hiss();
@@ -300,8 +305,8 @@ export function buildLift(section, o) {
     if (!down.moved) return;
     phase = 'drag';
     const d = e.clientY - down.y;
-    if (down.onShaft) pos = clamp(down.p + d / step(), LO, M);
-    else { const k = FH - step(); if (k > 1) pos = clamp(down.p - d / k, LO, M); }
+    if (down.onShaft) pos = clamp(down.p + d / step(), LO, TOP);
+    else { const k = FH - step(); if (k > 1) pos = clamp(down.p - d / k, LO, TOP); }
     lastDrag = performance.now(); dirty = true;
   };
   const up = (e) => {
@@ -310,7 +315,7 @@ export function buildLift(section, o) {
     if (d.moved) { lastDrag = performance.now(); snap(); }
     else if (d.onShaft) {
       const y = d.y - host.getBoundingClientRect().top;
-      ride(Math.round(clamp((y - top()) / step() + LO, LO, M)), null);
+      ride(Math.round(clamp((y - top()) / step() + LO, LO, TOP)), null);
     }
     dirty = true;
   };
@@ -327,7 +332,7 @@ export function buildLift(section, o) {
   host.addEventListener('wheel', (e) => {
     e.preventDefault();
     if (phase === 'ride' || phase === 'open') return;
-    pos = clamp(pos + e.deltaY / FH, LO, M); phase = 'drag';
+    pos = clamp(pos + e.deltaY / FH, LO, TOP); phase = 'drag';
     lastDrag = performance.now();
     clearTimeout(host._w); host._w = setTimeout(snap, 140); dirty = true;
   }, { passive: false });
@@ -336,8 +341,8 @@ export function buildLift(section, o) {
       requestAnimationFrame(() => {   // router moved focus: follow it
         const a = document.activeElement;
         if (a === shopBtn) { ride(LO, null); return; }
-        const k = buttons.indexOf(a?.closest?.('.vault')) + 1;
-        if (k > 0) ride(k, null);
+        const i = buttons.indexOf(a?.closest?.('.vault'));
+        if (i >= 0) ride(fl(i), null);
       });
     }
   });
@@ -436,7 +441,7 @@ export function buildLift(section, o) {
   function drawShaft(fr) {
     const y0 = yOf(LO) - FH * .5;
     for (const xx of [sx0, sx1]) tube(g, [[xx, y0], [xx, fr]], CYAN, .45, 1, 1.8);
-    for (let k = LO; k <= M; k++) {
+    for (let k = LO; k <= TOP; k++) {
       const y = yOf(k); if (y > fr) continue;
       dot(g, sx0, y, 3, .8); dot(g, sx1, y, 3, .8);
     }
@@ -485,18 +490,18 @@ export function buildLift(section, o) {
     g.clearRect(0, 0, w, h);
     g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, 0, w, h);   // dim bg
     g.translate(ox, -cam);
-    drawShop(); drawGround();
-    for (let k = 1; k <= M; k++) {
+    drawShop(); if (F0) drawGround();
+    for (let k = F0; k <= TOP; k++) {
       const y = yOf(k);
       if (y < cam - FH || y > cam + h + FH) continue;
-      drawRoom(V[k - 1], k, now, cam);
+      drawRoom(vAt(k), k, now, cam);
     }
     // the shaft and frontier grow with the newest room's reveal
     let fr = front();
     const last = V[M - 1];
     if (last && born.has(last.key)) {
-      const p = rv(last, yOf(M), cam, now).p;
-      fr = yOf(M - 1) + FH * .55 + (fr - yOf(M - 1) - FH * .55) * p;
+      const p = rv(last, yOf(TOP), cam, now).p;
+      fr = yOf(TOP - 1) + FH * .55 + (fr - yOf(TOP - 1) - FH * .55) * p;
     }
     drawShaft(fr); drawCar();
     // darkness past the frontier: nothing is said about deeper floors
@@ -542,11 +547,11 @@ export function buildLift(section, o) {
 
   window.lift = {
     state: () => ({ phase, pos, M, doors: doorU, cam: camY(pos),
-      current: cur + 1, revealing: [...born.keys()] }),
+      current: cur >= 0 ? fl(cur) : -1, F0, TOP, revealing: [...born.keys()] }),
     pos: () => pos, floorY: yOf, keys: () => V.map((n) => n.key),
     carAt: () => { const r = host.getBoundingClientRect();
       return { x: r.left + ox + (sx0 + sx1) / 2, y: r.top + carScreen(pos) }; },
-    goTo: (k) => goTo(k, k === LO ? shopBtn : buttons[k - 1]),
+    goTo: (k) => goTo(k, k === LO ? shopBtn : buttons[k - F0]),
     ride: (k) => ride(k, null), shop: () => goTo(LO, shopBtn), LO,
   };
   return host;

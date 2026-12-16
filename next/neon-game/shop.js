@@ -1,10 +1,10 @@
 // The shop screen (design/shop/01 without its header picture): wallet at
 // the top, three solver cards, one vague slot. Reached from the top stop
 // of the lift; buying goes through a confirm sheet.
-import { el, back } from './visuals.js?v=neon21';
+import { el, back } from './visuals.js?v=neon22';
 import { ITEMS, SHOP_NAME, SHOP_LINE, load, buy, item } from
-  './economy.js?v=neon21';
-import { csfx } from './coinsfx.js?v=neon21';
+  './economy.js?v=neon22';
+import { csfx } from './coinsfx.js?v=neon22';
 
 export const fmt = (n) => Math.round(n).toLocaleString('en-US');
 

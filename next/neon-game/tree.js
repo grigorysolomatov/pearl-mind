@@ -1,27 +1,56 @@
 // Vertical-passage screen tree. Lists contain only playable picture pairs.
-import { LEARN, PLAY, DAILY } from './levels.js?v=neon21';
-import { settings } from './sfx.js?v=neon21';
-import { available, dailyIndex } from './engine.js?v=neon21';
-import { isSolved, bestOf, medalFor } from './scores.js?v=neon21';
-import { el, pair, back, action, thumb, medal } from './visuals.js?v=neon21';
-import { buildLevel, currentGame } from './game.js?v=neon21';
-import { buildResult } from './receipt.js?v=neon21';
-import { buildShop } from './shop.js?v=neon21';
+import { LEARN, PLAY, DAILY } from './levels.js?v=neon22';
+import { settings } from './sfx.js?v=neon22';
+import { available, dailyIndex } from './engine.js?v=neon22';
+import { isSolved, bestOf, medalFor } from './scores.js?v=neon22';
+import { el, pair, back, action, thumb, medal } from './visuals.js?v=neon22';
+import { buildLevel, currentGame } from './game.js?v=neon22';
+import { buildResult } from './receipt.js?v=neon22';
+import { buildShop } from './shop.js?v=neon22';
 // LIFT (12-16): Play is the service lift (lift.js, maps3/01 flipped);
 // false restores the old two-column Play list.
-import { buildLift, pairImage, pairPx } from './lift.js?v=neon21';
+import { buildLift, pairImage, pairPx } from './lift.js?v=neon22';
 const LIFT_PLAY = true;
 let lastPlay = null;      // floor the car waits at after a Play level
 
-import { paletteFor } from './palette.js?v=neon21';
+import { paletteFor } from './palette.js?v=neon22';
 
-export const LISTS = { learn: LEARN, play: PLAY, daily: DAILY };
-export const PARENT = { learn:'main',play:'main',daily:'main',settings:'main',
+// LEVEL_ZERO (12-16): no Learn menu. The campaign ('play') starts with
+// the old Learn levels (Line = level zero at floor G, the only level
+// with tips; then two plain ones, opening one by one) followed by PLAY.
+// Scores, medals and wallet payouts are keyed by level id, so they carry
+// over; only lift 'seen' keys shift (migrateSeen below).
+export const CAMPAIGN = [...LEARN, ...PLAY];
+export const LEAD = LEARN.length;
+export const LISTS = { play: CAMPAIGN, daily: DAILY };
+export const PARENT = { play:'main',daily:'main',settings:'main',
   about:'settings', shop:'play' };
-const TITLES = { learn:'Learn',play:'Play',daily:'Daily',settings:'Settings',
+const TITLES = { play:'Play',daily:'Daily',settings:'Settings',
   about:'About' };
 export const openLevels = list => available(list, LISTS[list], isSolved,
-  settings.get('god'));
+  settings.get('god'), list === 'play' ? LEAD : 0);
+// Old lift keys were 'play:i' over PLAY alone; they become 'play:i+LEAD'.
+// Learn levels the player already had open count as seen. Runs once.
+export function migrateSeen(store = localStorage) {
+  const FLAG = 'bt-neon.campaign', SEEN = 'bt-neon.liftseen';
+  try {
+    if (store.getItem(FLAG) === '1') return;
+    const raw = store.getItem(SEEN);
+    if (raw) {
+      const old = JSON.parse(raw) || [];
+      const out = old.map(k => /^play:\d+$/.test(k)
+        ? 'play:' + (+k.slice(5) + LEAD) : k);
+      LEARN.forEach((lv, i) => {
+        if (i === 0 || isSolved(lv.id) || isSolved(LEARN[i - 1].id)) {
+          out.push('play:' + i);
+        }
+      });
+      store.setItem(SEEN, JSON.stringify([...new Set(out)]));
+    }
+    store.setItem(FLAG, '1');
+  } catch (_) { /* storage off: nothing to migrate */ }
+}
+migrateSeen();
 const templates = new Map();
 function levelButton(list, level) {
   const i = LISTS[list].indexOf(level), key = `${list}:${i}`;
@@ -52,8 +81,10 @@ export function warm() {
   else setTimeout(() => jobs.forEach(f=>f()),100);
 }
 export function build(id,arg) {
+  if (id==='learn') id='play';           // LEVEL_ZERO: old route
   if (id==='level') {
-    const [list,n] = String(arg).split(':');
+    let [list,n] = String(arg).split(':');
+    if (list==='learn') list='play';       // learn:i is campaign index i
     const lv = LISTS[list]?.[+n];
     if (!lv || !openLevels(list).includes(lv)) return build(list || 'main');
     if (list === 'play') lastPlay = `play:${+n}`;
@@ -66,7 +97,7 @@ export function build(id,arg) {
   if(id==='main') {
     s.append(el('h1','title','Ball\nTwister'));
     const menu=el('ul','body menu');
-    for(const k of ['learn','play','daily']) {
+    for(const k of ['play','daily']) {
       const li=el('li'), b=el('button','item word',TITLES[k]);
       b.dataset.go=k; b.dataset.key=k; li.append(b); menu.append(li);
     }
@@ -78,15 +109,15 @@ export function build(id,arg) {
     s.classList.add('liftscreen');
     s.append(el('h2','title',TITLES[id]));
     buildLift(s, { levels: openLevels('play'), list: 'play',
-      index: lv => PLAY.indexOf(lv), solved: lv => isSolved(lv.id),
+      index: lv => CAMPAIGN.indexOf(lv), solved: lv => isSolved(lv.id),
       best: lv => bestOf(lv.id),
       medal: lv => isSolved(lv.id) ? medalFor(bestOf(lv.id),lv.optimal) : null,
-      park: lastPlay });
+      park: lastPlay, ground: true });
     s.append(back()); return s;
   }
   s.append(el('h2','title',TITLES[id]));
   let body;
-  if(id==='learn'||id==='play') {
+  if(id==='play') {
     body=el('div','body scroll');
     const levels=el('div','levels '+id);
     for(const lv of openLevels(id)) levels.append(levelButton(id,lv));

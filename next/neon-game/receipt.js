@@ -1,10 +1,10 @@
 // Result screen: layout 20 'Luminous glass' (design/results) as a
 // frosted card over the dimmed background. Counts come from this device
 // or the real score service.
-import { walletEl, tickTo, fmt } from './shop.js?v=neon21';
-import { csfx } from './coinsfx.js?v=neon21';
-import { el, pair, medal } from './visuals.js?v=neon21';
-import { localCounts, submitSolve, medalFor } from './scores.js?v=neon21';
+import { walletEl, tickTo, fmt } from './shop.js?v=neon22';
+import { csfx } from './coinsfx.js?v=neon22';
+import { el, pair, medal } from './visuals.js?v=neon22';
+import { localCounts, submitSolve, medalFor } from './scores.js?v=neon22';
 const submissions = new Map();
 const time = s => {
   s = Math.round(s);

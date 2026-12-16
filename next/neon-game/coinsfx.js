@@ -1,7 +1,7 @@
 // Shop sounds (from design/shop/lib/sfx.js): glass coin ticks, a calm
 // purchase chord, a muted 'not enough'. Follows the game's Sound switch;
 // starts on the first gesture.
-import { settings } from './sfx.js?v=neon21';
+import { settings } from './sfx.js?v=neon22';
 
 const VOL = 0.18;
 let ac = null, master = null, wet = null;

@@ -38,6 +38,21 @@ test('only available Learn and branch-by-three Play levels appear', () => {
     [...PLAY.slice(0,3), PLAY[4]]);
   assert.equal(engine.available('play', PLAY, yes, true).length, PLAY.length);
 });
+test('campaign: Line alone first, lead levels one by one, then by three',
+  () => {
+  const C = [...LEARN, ...PLAY], L = LEARN.length;
+  const done = new Set(), yes = id => done.has(id);
+  const open = () => engine.available('play', C, yes, false, L);
+  assert.deepEqual(open(), [C[0]]);
+  done.add(C[0].id); assert.deepEqual(open(), C.slice(0, 2));
+  done.add(C[1].id); assert.deepEqual(open(), C.slice(0, 3));
+  done.add(C[2].id); assert.deepEqual(open(), C.slice(0, L + 3));
+  done.add(C[L + 1].id);
+  assert.deepEqual(open(), [...C.slice(0, L + 3), C[L + 4]]);
+  // old progress: Play solved, Learn not -> first Play row still open
+  done.clear(); done.add(PLAY[0].id);
+  assert.deepEqual(open(), [C[0], ...C.slice(L, L + 3), C[L + 3]]);
+});
 test('all shipped solutions replay and serialize in the server format', () => {
   for (const lv of [...LEARN, ...PLAY, ...DAILY]) {
     const run = engine.createRun(lv);

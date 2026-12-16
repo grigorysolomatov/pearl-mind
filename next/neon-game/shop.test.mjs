@@ -9,10 +9,10 @@ globalThis.localStorage = {
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: (k) => store.delete(k),
 };
-const W = await import('./economy.js?v=neon21');
-const H = await import('./hints.js?v=neon21');
-const E = await import('./engine.js?v=neon21');
-const { LEARN, PLAY, DAILY } = await import('./levels.js?v=neon21');
+const W = await import('./economy.js?v=neon22');
+const H = await import('./hints.js?v=neon22');
+const E = await import('./engine.js?v=neon22');
+const { LEARN, PLAY, DAILY } = await import('./levels.js?v=neon22');
 
 test('first clear pays by medal, replays pay only the upgrade', () => {
   W.reset();
@@ -52,7 +52,7 @@ test('every stored path ends in the target', () => {
 });
 
 test('on-path: following the plan solves in optimal moves', async () => {
-  const { decodeTurn } = await import('./vendor/board.js?v=neon21');
+  const { decodeTurn } = await import('./vendor/board.js?v=neon22');
   for (const lv of all) {
     const run = E.createRun(lv);
     let guard = 0;
@@ -70,7 +70,7 @@ test('on-path: following the plan solves in optimal moves', async () => {
 });
 
 test('off-path: rewind to the last on-path spot, then continue', async () => {
-  const { decodeTurn } = await import('./vendor/board.js?v=neon21');
+  const { decodeTurn } = await import('./vendor/board.js?v=neon22');
   let checked = 0;
   for (const lv of all.filter((l) => l.optimal >= 2)) {
     const run = E.createRun(lv);
