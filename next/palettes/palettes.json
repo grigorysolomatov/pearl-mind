@@ -1079,5 +1079,187 @@
    "tritan": 53,
    "darkL": 42
   }
+ },
+ {
+  "n": "13",
+  "name": "Background family",
+  "why": "The menu background's own balls: one smoothstep rainbow, full saturation, hues on its 11.25-degree diagonal grid. Picture ball = a background ball lit harder, other ball = one dimmed; pairs follow 08 (cyan, amber, pink, violet).",
+  "worst": {
+   "normal": 118,
+   "protan": 63,
+   "deutan": 41,
+   "tritan": 61,
+   "darkL": 35
+  },
+  "pairs": [
+   {
+    "light": "#18e7e7",
+    "dark": "#a50076",
+    "check": {
+     "normal": 118,
+     "protan": 63,
+     "deutan": 41,
+     "tritan": 124,
+     "darkL": 37
+    }
+   },
+   {
+    "light": "#e7dd18",
+    "dark": "#a50076",
+    "check": {
+     "normal": 139,
+     "protan": 130,
+     "deutan": 103,
+     "tritan": 70,
+     "darkL": 37
+    }
+   },
+   {
+    "light": "#e7dd18",
+    "dark": "#8c00a5",
+    "check": {
+     "normal": 166,
+     "protan": 153,
+     "deutan": 137,
+     "tritan": 61,
+     "darkL": 35
+    }
+   },
+   {
+    "light": "#b5e718",
+    "dark": "#a100a5",
+    "check": {
+     "normal": 174,
+     "protan": 151,
+     "deutan": 124,
+     "tritan": 81,
+     "darkL": 38
+    }
+   },
+   {
+    "light": "#18e7e7",
+    "dark": "#8c00a5",
+    "check": {
+     "normal": 127,
+     "protan": 76,
+     "deutan": 54,
+     "tritan": 103,
+     "darkL": 35
+    }
+   },
+   {
+    "light": "#18e71e",
+    "dark": "#a100a5",
+    "check": {
+     "normal": 195,
+     "protan": 148,
+     "deutan": 113,
+     "tritan": 111,
+     "darkL": 38
+    }
+   },
+   {
+    "light": "#18e7e2",
+    "dark": "#a50095",
+    "check": {
+     "normal": 125,
+     "protan": 70,
+     "deutan": 42,
+     "tritan": 117,
+     "darkL": 38
+    }
+   },
+   {
+    "light": "#e5e718",
+    "dark": "#a50048",
+    "check": {
+     "normal": 124,
+     "protan": 113,
+     "deutan": 83,
+     "tritan": 77,
+     "darkL": 35
+    }
+   }
+  ]
+ },
+ {
+  "n": "14",
+  "name": "Background, quiet",
+  "why": "Same background recipe, calmer: the picture ball is exactly a background ball, the other ball a deep dim one only 6-10 diagonals away, as neighbours sit in the background (no deep blue: it vanishes on black). Lightness carries it.",
+  "worst": {
+   "normal": 107,
+   "protan": 75,
+   "deutan": 51,
+   "tritan": 40,
+   "darkL": 22
+  },
+  "pairs": [
+   {
+    "light": "#cfc100",
+    "dark": "#89007a",
+    "check": {
+     "normal": 138,
+     "protan": 128,
+     "deutan": 109,
+     "tritan": 58,
+     "darkL": 31
+    }
+   },
+   {
+    "light": "#00cfcf",
+    "dark": "#520089",
+    "check": {
+     "normal": 117,
+     "protan": 75,
+     "deutan": 62,
+     "tritan": 81,
+     "darkL": 22
+    }
+   },
+   {
+    "light": "#00cf05",
+    "dark": "#850089",
+    "check": {
+     "normal": 179,
+     "protan": 134,
+     "deutan": 106,
+     "tritan": 101,
+     "darkL": 31
+    }
+   },
+   {
+    "light": "#cf6900",
+    "dark": "#7d0081",
+    "check": {
+     "normal": 107,
+     "protan": 105,
+     "deutan": 101,
+     "tritan": 40,
+     "darkL": 29
+    }
+   },
+   {
+    "light": "#00cfae",
+    "dark": "#890088",
+    "check": {
+     "normal": 127,
+     "protan": 77,
+     "deutan": 51,
+     "tritan": 103,
+     "darkL": 32
+    }
+   },
+   {
+    "light": "#cccf00",
+    "dark": "#890037",
+    "check": {
+     "normal": 114,
+     "protan": 103,
+     "deutan": 78,
+     "tritan": 71,
+     "darkL": 28
+    }
+   }
+  ]
  }
 ]

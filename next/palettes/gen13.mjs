@@ -1,0 +1,117 @@
+// Writes options 13 'Background family' and 14 'Background, quiet' and
+// adds them to palettes.json. Both use the menu background's own colour
+// recipe (design/neon-game/bg.js): every ball is hue(h), the same
+// smoothstep rainbow, fully saturated, no white mixed in; neighbouring
+// diagonals of the background differ by 1/32 turn = 11.25 degrees, so
+// every hue here sits on that grid. The background balls are all equally
+// bright (drive 1); a level needs a picture ball and a background ball,
+// so the picture ball is the background ball driven a little harder and
+// the other ball the background ball dimmed, hue and saturation kept.
+// Colour-blind floor as gen.mjs: min CIELAB distance >= 40 under
+// simulated protan, deutan and tritan; the dark ball is dimmed further
+// until a pair passes.
+// Run: node gen13.mjs   (from design/palettes, after gen.mjs)
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const CORE = 1.68, MIN_CVD = 40, STEP = 11.25;
+const hue = (deg) => [0, 2 / 3, 1 / 3].map((k) => {
+  const f = ((deg / 360 + k) % 1 + 1) % 1;
+  const x = Math.max(0, Math.min(1, Math.abs(f * 6 - 3) - 1));
+  return x * x * (3 - 2 * x);
+});
+const lin = (v) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+const shown = (d) => d.map((c) => 1 - Math.exp(-CORE * c));
+const hex = (rgb) => '#' + rgb.map((v) => Math.round(Math.max(0,
+  Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+const CVD = {
+  protan: [[.152286, 1.052583, -.204868], [.114503, .786281, .099216],
+    [-.003882, -.048116, 1.051998]],
+  deutan: [[.367322, .860646, -.227968], [.280085, .672501, .047413],
+    [-.01182, .04294, .968881]],
+  tritan: [[1.255528, -.076749, -.178779], [-.078411, .930809, .147602],
+    [.004733, .691367, .3039]],
+};
+function lab(c) {
+  const [r, g, b] = c.map((v) => Math.max(0, Math.min(1, v)));
+  const X = (.4124 * r + .3576 * g + .1805 * b) / .95047;
+  const Y = .2126 * r + .7152 * g + .0722 * b;
+  const Z = (.0193 * r + .1192 * g + .9505 * b) / 1.08883;
+  const f = (t) => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
+}
+const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+function checks(a, b) {
+  const A = a.map(lin), B = b.map(lin);
+  const o = { normal: dE(lab(A), lab(B)) };
+  for (const [k, M] of Object.entries(CVD)) {
+    const m = (v) => M.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+    o[k] = dE(lab(m(A)), lab(m(B)));
+  }
+  o.darkL = lab(B)[0];
+  for (const k in o) o[k] = Math.round(o[k]);
+  return o;
+}
+const r3 = (v) => +v.toFixed(3);
+
+// hues as background diagonal steps (k * 11.25 degrees)
+const OPTIONS = [
+  { n: '13', name: 'Background family',
+    why: 'The menu background\'s own balls: one smoothstep rainbow, full '
+      + 'saturation, hues on its 11.25-degree diagonal grid. Picture ball = '
+      + 'a background ball lit harder, other ball = one dimmed; pairs follow '
+      + '08 (cyan, amber, pink, violet).',
+    A: 1.35, W: .06, B: .62,
+    pairs: [[16, 29], [4, 29], [4, 25], [8, 26], [16, 25], [11, 26],
+      [15, 28], [6, 30]] },
+  { n: '14', name: 'Background, quiet',
+    why: 'Same background recipe, calmer: the picture ball is exactly a '
+      + 'background ball, the other ball a deep dim one only 6-10 diagonals '
+      + 'away, as neighbours sit in the background (no deep blue: it' + ' vanishes on black). Lightness carries it.',
+    A: 1.0, W: 0, B: .46,
+    pairs: [[4, 28], [16, 24], [11, 26], [2, 26], [14, 27], [6, 30]] },
+];
+const SEED = `export function paletteFor(id) {
+  let seed = 2166136261;
+  for (const c of id) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619);
+  seed >>>= 0;
+  const [light, dark] = PAIRS[seed % PAIRS.length];
+  return { key: id, light, dark };
+}
+`;
+const meta = JSON.parse(readFileSync('./palettes.json', 'utf8'))
+  .filter((m) => !OPTIONS.some((o) => o.n === m.n));
+for (const o of OPTIONS) {
+  const rows = o.pairs.map(([kl, kd]) => {
+    const hl = kl * STEP, hd = kd * STEP;
+    const L = hue(hl).map((v) => r3(o.A * v + o.W));
+    let b = o.B, D, c;
+    for (;;) {
+      D = hue(hd).map((v) => r3(b * v));
+      c = checks(shown(L), shown(D));
+      if (Math.min(c.protan, c.deutan, c.tritan) >= MIN_CVD || b <= .3) break;
+      b -= .02;
+    }
+    return { L, D, hl, hd, light: hex(shown(L)), dark: hex(shown(D)),
+      check: c };
+  });
+  const body = rows.map((r) => `  [[${r.L.join(', ')}], [${r.D.join(', ')}]],`
+    + ` // hue ${r.hl} / ${r.hd}: ${r.light} / ${r.dark}`).join('\n');
+  const head = o.why.match(/.{1,74}(\s|$)/g).map((l) => '// ' + l.trim());
+  const src = `// Level palette option ${o.n}: ${o.name}.\n${head.join('\n')}\n`
+    + '// Drop-in for design/neon-game/palette.js. Each pair is [light, dark]\n'
+    + '// as disc drive values (core shows 1 - exp(-1.68 * v)); the picture\n'
+    + '// ball is light. Pairs are picked per level id, stable across order.\n'
+    + '// Generated by gen13.mjs.\n'
+    + `const PAIRS = [\n${body}\n];\n${SEED}`;
+  writeFileSync(`./${o.n}.js`, src);
+  const worst = {};
+  for (const k of ['normal', 'protan', 'deutan', 'tritan', 'darkL']) {
+    worst[k] = Math.min(...rows.map((r) => r.check[k]));
+  }
+  meta.push({ n: o.n, name: o.name, why: o.why, worst,
+    pairs: rows.map(({ light, dark, check }) => ({ light, dark, check })) });
+  console.log(o.n, JSON.stringify(worst));
+  rows.forEach((r) => console.log('  ', r.hl, r.hd, r.light, r.dark,
+    JSON.stringify(r.check)));
+}
+writeFileSync('./palettes.json', JSON.stringify(meta, null, 1) + '\n');

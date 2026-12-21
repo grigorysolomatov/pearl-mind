@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Ball Twister · palettes in the lift</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="liftlib/base.css">
+<link rel="stylesheet" href="liftlib/game.css">
+<style>
+/* Palette preview chrome: one row of chips at the bottom, out of the
+   lift's way (the game's Back button sits there; it is not needed). */
+#bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgba(0,0,0,.92) 35%);
+  display: flex; flex-direction: column; gap: 6px; align-items: center;
+  font-size: 15px; }
+#bar .row { display: flex; gap: 5px; flex-wrap: wrap;
+  justify-content: center; }
+#bar a { color: #8fb3bf; text-decoration: none; padding: 5px 9px;
+  border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(143,179,191,.3); }
+#bar a.on { color: #fff; background: #662288;
+  box-shadow: inset 0 0 0 1.5px #ff0088; }
+#bar .name { color: #c8e9f2; font-size: 14px; }
+.screen.liftscreen .back { display: none; }
+.lifthost { bottom: 92px; }
+/* level view: the game hides the background on the level screen */
+html[data-view="level"] #bg { opacity: 0; }
+#levels { position: fixed; inset: 0 0 92px; overflow-y: auto; z-index: 5;
+  display: none; padding: 18px 0 24px; box-sizing: border-box; }
+html[data-view="level"] #levels { display: block; }
+html[data-view="level"] #stage { display: none; }
+.lvv { display: flex; flex-direction: column; align-items: center;
+  margin: 0 0 26px; }
+.lvv h3 { margin: 0 0 6px; font-weight: 400; color: #78f0ff;
+  font-size: 22px; }
+.lvv .pairimg { margin: 0 0 6px; }
+.lvv canvas.big { width: min(86vw, 340px); height: min(86vw, 340px); }
+</style>
+</head><body><div id="shade"></div><main id="stage"></main>
+<div id="levels"></div>
+<nav id="bar"><div class="row" id="pals"></div><div class="row" id="views">
+</div><div class="name" id="name"></div></nav>
+<script type="module" src="liftlib/bg.js"></script>
+<script type="module">
+// Real level select (a copy of design/neon-game/lift.js in liftlib/) over
+// the real menu background, with the level palette chosen by ?pal=NN and
+// the progress by ?at=early|mid|late; ?view=level shows boards instead.
+import { PAL, paletteFor } from './liftlib/palette.js';
+import { buildLift, pairImage, pairPx } from './liftlib/lift.js';
+import { paintBall } from './liftlib/visuals.js';
+import { LEARN, PLAY } from './liftlib/levels.js';
+import { available } from './liftlib/engine.js';
+
+const OPTIONS = ['13', '14', '08', '10', '01'];
+const q = new URLSearchParams(location.search);
+const AT = ['early', 'mid', 'late'].includes(q.get('at')) ? q.get('at')
+  : 'mid';
+const VIEW = q.get('view') === 'level' ? 'level' : 'lift';
+document.documentElement.dataset.view = VIEW;
+document.documentElement.dataset.screen = 'play';
+
+const meta = await (await fetch('palettes.json')).json();
+const url = (o) => {
+  const p = new URLSearchParams({ pal: PAL, at: AT, view: VIEW, ...o });
+  return '?' + p;
+};
+const chip = (label, href, on) => {
+  const a = document.createElement('a'); a.textContent = label;
+  a.href = href; if (on) a.className = 'on'; return a;
+};
+const pals = document.getElementById('pals');
+for (const n of OPTIONS) pals.append(chip(n, url({ pal: n }), n === PAL));
+const views = document.getElementById('views');
+for (const a of ['early', 'mid', 'late']) {
+  views.append(chip(a, url({ at: a, view: 'lift' }),
+    VIEW === 'lift' && a === AT));
+}
+views.append(chip('boards', url({ view: 'level' }), VIEW === 'level'));
+const m = meta.find((x) => x.n === PAL);
+document.getElementById('name').textContent = m ? `${m.n} ${m.name}`
+  : PAL;
+
+// Progress presets over the real campaign: solve the first N levels in
+// campaign order, then open what the game's own unlock rule opens.
+const CAMPAIGN = [...LEARN, ...PLAY], LEAD = LEARN.length;
+const SOLVED = { early: 3, mid: 16, late: CAMPAIGN.length - 4 }[AT];
+const done = new Set(CAMPAIGN.slice(0, SOLVED).map((l) => l.id));
+const isSolved = (id) => done.has(id);
+const open = available('play', CAMPAIGN, isSolved, false, LEAD);
+// medals as scores.js medalFor; best varies a little per level
+function medalFor(n, optimal) {
+  if (!optimal || !Number.isFinite(n)) return 'bronze';
+  if (n <= optimal) return 'diamond';
+  if (n <= optimal + Math.max(1, Math.round(0.25 * optimal))) return 'gold';
+  if (n <= optimal + Math.max(3, Math.round(0.75 * optimal)))
+    return 'silver';
+  return 'bronze';
+}
+const bestOf = (lv) => isSolved(lv.id) ? lv.optimal
+  + [0, 0, 1, 2, 4, 7][CAMPAIGN.indexOf(lv) % 6] : null;
+
+window.nav = { state: () => ({ busy: false }),
+  go: (to, key) => { location.href = url({ view: 'level' }) + '#' + key; } };
+
+if (VIEW === 'lift') {
+  try { localStorage.removeItem('bt-palettes.liftseen'); } catch (_) {}
+  const s = document.createElement('section');
+  s.className = 'screen liftscreen'; s.dataset.screen = 'play';
+  const h = document.createElement('h2'); h.className = 'title';
+  h.textContent = 'Play'; s.append(h);
+  document.getElementById('stage').append(s);
+  buildLift(s, { levels: open, list: 'play',
+    index: (lv) => CAMPAIGN.indexOf(lv), solved: (lv) => isSolved(lv.id),
+    best: bestOf,
+    medal: (lv) => isSolved(lv.id) ? medalFor(bestOf(lv), lv.optimal)
+      : null,
+    park: null, ground: true });
+} else {
+  // three boards from the current preset's open levels, as the game
+  // draws them (paintBall on black, same cell size rule)
+  const root = document.getElementById('levels');
+  const pick = [open[Math.min(1, open.length - 1)],
+    open[Math.floor(open.length / 2)], open[open.length - 1]];
+  const hk = decodeURIComponent(location.hash.slice(1));
+  const tapped = hk && CAMPAIGN[+hk.split(':')[1]];
+  if (tapped) pick.unshift(tapped);
+  for (const lv of [...new Set(pick)].slice(0, 3)) {
+    const d = document.createElement('div'); d.className = 'lvv';
+    const h = document.createElement('h3');
+    h.textContent = lv.name; d.append(h);
+    const pi = pairImage(lv, pairPx(innerWidth) * 1.1 | 0);
+    const im = document.createElement('canvas');
+    im.className = 'pairimg'; im.width = pi.cv.width;
+    im.height = pi.cv.height; im.style.width = pi.w + 'px';
+    im.style.height = pi.h + 'px'; im.getContext('2d').drawImage(pi.cv, 0, 0);
+    d.append(im);
+    const cv = document.createElement('canvas'); cv.className = 'big';
+    d.append(cv); root.append(d);
+    const size = Math.min(innerWidth * .86, 340), dpr = 2;
+    cv.width = cv.height = size * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const cell = size / 7.4, x = (size - 6 * cell) / 2;
+    const set = new Set(lv.start.map(([r, c]) => (r + 3) * 7 + c + 3));
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+      paintBall(g, x + c * cell, x + r * cell, cell, set.has(r * 7 + c),
+        paletteFor(lv.id));
+    }
+  }
+}
+window.liftPreviewReady = true;
+</script>
+</body></html>

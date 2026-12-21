@@ -1,0 +1,221 @@
+/* One neon type system; restrained, static light during play. */
+:root { --cyan:#dcfdff; --pink:#ffe6fb; --amber:#fff0c8; }
+[hidden] { display:none !important; }
+h1 { white-space:pre-line; }
+#bg { transition:opacity 420ms ease; }
+/* Levels play on black: the background fades out. */
+html[data-screen="level"] #bg { opacity:0; }
+/* Result (12-16): the background returns dimmed behind the frosted card;
+   the menu's dark oval thins so the balls read through the glass. */
+html[data-screen="result"] #bg { filter:brightness(.5); }
+#shade { transition:opacity 420ms ease; }
+html[data-screen="result"] #shade { opacity:.45; }
+.screen { height:100dvh; }
+.screen h2.title { font-size:clamp(42px,12vw,64px); }
+.lv { padding:10px 12px; background:#020106;
+  box-shadow:inset 0 0 0 1px rgba(120,230,255,.12); }
+.thumb { border-radius:9px; }
+.levels.play { gap:16px 12px; }
+.list-medal { width:24px;height:24px;position:absolute;left:50%;
+  top:17%;transform:translateX(-50%);object-fit:contain; }
+.levels.play .list-medal { width:20px;height:20px;top:13%; }
+.reset { min-height:44px;font-size:16px;color:#aeb6c6;margin-top:4px; }
+.game { justify-content:center;gap:0;padding:14px 0 max(12px,env(safe-area-inset-bottom)); }
+.game-head { display:flex;flex-direction:column;align-items:center; }
+.logo { color:var(--pink);font-size:clamp(28px,8vw,42px);
+  font-weight:400;line-height:1.1;margin:0 0 14px;
+  text-shadow:0 0 2px #fff,0 0 8px #ff4fd877; }
+.game-head .pair { gap:16px; }
+.moves { color:#7c99a5;font-size:16px;margin:9px 0 0;height:20px; }
+.board-wrap { position:relative;width:min(96vw,48dvh,480px);
+  height:min(96vw,48dvh,480px);flex-shrink:0;margin:8px 0 0; }
+.board { width:100%;height:100%;display:block;touch-action:none; }
+.wheel { position:absolute;pointer-events:none;opacity:0;
+  transform:translate(-50%,-50%) scale(0);
+  transition:transform 380ms cubic-bezier(.5,0,.75,0),
+    opacity 120ms ease 260ms; }
+.wheel.on { opacity:1;transform:translate(-50%,-50%) scale(1);
+  transition:transform 480ms cubic-bezier(.2,.9,.3,1),opacity 90ms; }
+.wheel svg { width:100%;height:100%;overflow:visible;fill:none;
+  stroke:var(--cyan);stroke-width:5;
+  filter:drop-shadow(0 0 2px #2fe6ff66); }
+.wheel .rim { stroke-width:4; }
+.guide { height:24px;margin:2px 0 10px;text-align:center;
+  font-size:17px;color:#a9c0cb;text-shadow:none; }
+.game-actions { display:flex;flex-direction:column;align-items:center;
+  height:188px;flex-shrink:0; }
+.action { color:var(--cyan);font-size:24px;min-height:44px;
+  padding:6px 20px;text-shadow:0 0 7px #2fe6ff33; }
+.game .back { position:static;transform:none;font-size:23px; }
+.game [data-action="restart"],.game [data-action="watch"] {
+  font-size:16px;min-height:34px;color:#9dabb9;text-shadow:none; }
+.game.solved .guide { color:var(--cyan); }
+/* REDO (12-16): Undo | Redo, equal halves so the pair is centred; the
+   arrows mirror each other; a side with nothing to do dims. */
+.history { display:flex;justify-content:center;gap:10px; }
+.history[hidden] { display:none; }
+.history .action { display:flex;align-items:center;justify-content:center;
+  gap:7px;width:132px;min-height:48px;padding:4px 10px; }
+.history svg { width:24px;height:24px;flex-shrink:0;fill:none;
+  stroke:currentColor;stroke-width:2.4;stroke-linecap:round;
+  stroke-linejoin:round;filter:drop-shadow(0 0 4px #2fe6ff44); }
+.history [data-action="redo"] svg { transform:scaleX(-1); }
+.history .action.off { opacity:.3;text-shadow:none;pointer-events:none; }
+/* ENTER key (12-16, unlock2/01): a neon pill under the board, dim
+   until the picture is right, then lit in pink-white. Outline 1.4x the
+   gallery's tube (his 'lines a bit thicker'); tap target >= 48 px. */
+.game .action.enter { min-height:50px;min-width:156px;margin:4px 0 6px;
+  padding:4px 26px;border-radius:25px;letter-spacing:.08em;
+  font-size:22px;color:#5f8b96;text-shadow:none;
+  border:2.8px solid rgba(110,200,225,.38);
+  transition:color 300ms ease,border-color 300ms ease,box-shadow 300ms ease; }
+.game.solved .action.enter { color:#fff4fd;border-color:#ff9ee8;
+  text-shadow:0 0 6px #ff4fd899;
+  box-shadow:0 0 10px #ff4fd855,inset 0 0 8px #ff4fd833; }
+/* Result screen = design/results/20 'Luminous glass', frosted (12-16):
+   the dimmed background shows blurred through a translucent card. */
+.receipt { padding:16px 22px max(12px,env(safe-area-inset-bottom));
+  justify-content:center; }
+.r20 { display:flex;flex-direction:column;align-items:center;gap:14px;
+  width:100%;max-width:336px;max-height:100%;overflow:auto;
+  scrollbar-width:none; }
+.r20::-webkit-scrollbar { display:none; }
+.r20 > * { flex-shrink:0; }
+.r20 p, .r20 h1 { margin:0; }
+.glass { position:relative;width:100%;box-sizing:border-box;
+  padding:22px 14px 18px;display:flex;flex-direction:column;
+  align-items:center;gap:16px;border-radius:30px;
+  background:radial-gradient(ellipse at 0 0,rgba(120,60,120,.34),transparent 70%),
+    linear-gradient(150deg,rgba(40,80,105,.26),rgba(10,24,40,.34));
+  border:1px solid rgba(215,250,255,.34);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 0 22px rgba(200,240,255,.07),0 20px 50px rgba(0,0,0,.35);
+  -webkit-backdrop-filter:blur(16px) saturate(1.6);
+          backdrop-filter:blur(16px) saturate(1.6); }
+/* no backdrop blur: a denser, still glassy fill keeps text readable */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .glass { background:radial-gradient(ellipse at 0 0,#63365c99,transparent 70%),
+    linear-gradient(150deg,#1a3543e0,#0b1827e8); }
+}
+.receipt .hero { display:flex;flex-direction:column;align-items:center;
+  gap:11px; }
+.receipt .t-label { color:#c0d0da;font-size:11px;letter-spacing:.13em;
+  text-transform:uppercase;text-shadow:0 1px 3px #000; }
+.receipt .award { width:108px;height:108px;object-fit:contain; }
+.receipt .t-title { font-weight:400;font-size:33px;line-height:1.12;
+  text-align:center;color:var(--pink);
+  text-shadow:0 0 2px #fff,0 0 8px #ff4fd8,0 0 20px rgba(255,40,200,.45); }
+.receipt .hero .pair { gap:8px; }
+.receipt .metrics { display:flex;justify-content:center;width:100%;
+  padding-block:11px;border-block:1px solid rgba(196,238,255,.2); }
+.metric { display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:3px;flex:1;min-width:74px; }
+.metric strong { font-size:29px;font-weight:400;color:#dcfdff;
+  text-shadow:0 1px 4px rgba(0,0,0,.6); }
+.metric span { color:#b4c8d4;font-size:13px;text-shadow:0 1px 3px #000; }
+.metric + .metric { border-left:1px solid rgba(167,234,255,.18); }
+.records { display:flex;flex-direction:column;align-items:center;gap:8px; }
+.receipt .best { margin:0;display:flex;align-items:center;gap:6px;
+  color:#c4d3dc;font-size:15px;text-shadow:0 1px 3px #000; }
+.receipt .best .reveal { margin-left:10px;color:var(--amber); }
+.mini-medal { width:22px;height:22px;object-fit:contain; }
+.hist { display:flex;flex-direction:column;align-items:center;gap:5px; }
+.hist .bars { display:flex;justify-content:center;align-items:flex-end;gap:8px; }
+.hist .col { display:flex;flex-direction:column;align-items:center;gap:2px;
+  font-size:11px;color:#9fb0bb;min-width:20px; }
+.hist .col i { display:block;width:13px;background:rgba(80,110,135,.7);
+  border-radius:8px; }
+.hist .col.mine i { background:#7fe9f6;box-shadow:0 0 8px #2fe6ff88; }
+.hist .col.mine { color:var(--cyan); }
+.receipt .unlock { display:flex;align-items:center;justify-content:center;
+  gap:8px;min-height:50px;padding:5px 10px;border-radius:16px;
+  box-sizing:border-box;background:rgba(255,190,60,.08);
+  box-shadow:inset 0 0 0 1.5px rgba(255,200,110,.32); }
+.unlock-label { font-size:13px;color:var(--amber);white-space:nowrap; }
+.receipt .unlock .pair { gap:3px; }
+.receipt .unlock .arrow { width:18px; }
+.receipt .acts { display:flex;flex-direction:column;align-items:stretch;
+  gap:9px;width:100%;max-width:320px; }
+.receipt .acts .row { display:flex;gap:12px; }
+.receipt .acts .row .btn { flex:1;padding:0 10px; }
+.receipt .btn { display:flex;align-items:center;justify-content:center;
+  min-height:52px;min-width:56px;padding:0 22px;box-sizing:border-box;
+  border-radius:28px;font-size:20px;color:var(--cyan);
+  border:2.6px solid rgba(120,230,255,.55);background:rgba(0,10,20,.25);
+  box-shadow:0 0 8px rgba(47,230,255,.18),inset 0 0 8px rgba(47,230,255,.1);
+  text-shadow:0 0 6px rgba(47,230,255,.4);white-space:nowrap; }
+.receipt .btn.primary { color:#fff4fd;border-color:#ff9ee8;min-height:56px;
+  font-size:23px;
+  box-shadow:0 0 12px rgba(255,79,216,.35),inset 0 0 10px rgba(255,79,216,.2);
+  text-shadow:0 0 7px rgba(255,79,216,.7); }
+.receipt .btn.plain { border-color:transparent;box-shadow:none;background:none;
+  color:var(--amber);align-self:center;min-height:48px;font-size:16px;
+  text-shadow:0 0 6px rgba(255,190,60,.6),0 1px 3px #000; }
+.receipt .btn svg { width:22px;height:22px;margin-right:8px;fill:none;
+  stroke:currentColor;stroke-width:2.4;stroke-linecap:round;
+  stroke-linejoin:round; }
+.receipt .share-status { margin:-6px 0 0;min-height:14px; }
+.share-status { margin:0;max-width:80vw;text-align:center;color:#aeb6c6;
+  font-size:13px;overflow-wrap:anywhere; }
+@media (max-height:720px) {
+  .game { padding-top:8px; }
+  .logo { font-size:27px;margin-bottom:6px; }
+  .game-head .thumb { width:48px;height:48px; }
+  .board-wrap { width:min(94vw,46dvh,480px);height:min(94vw,46dvh,480px);margin:0; }
+  .guide { margin:0 0 3px;font-size:15px; }
+  .moves { margin-top:3px; }
+  .game-actions { min-height:100px; }
+  .action,.game .back { font-size:21px;min-height:36px;padding:5px 18px; }
+  .game .action.enter { min-height:48px;margin:2px 0 3px;font-size:20px; }
+  .game [data-action="restart"],.game [data-action="watch"] { min-height:28px; }
+  .history .action { min-height:48px;padding:2px 10px; }
+  .medal { width:65px;height:65px; }
+  .receipt .award { width:84px;height:84px; }
+  .glass { gap:10px;padding:14px 12px 12px; }
+  .r20 { gap:9px; }
+  .receipt .hero { gap:7px; }
+  .receipt .t-title { font-size:28px; }
+  .receipt .metrics { padding-block:7px; }
+  .metric strong { font-size:24px; }
+  .receipt .btn { min-height:48px; }
+  .receipt .btn.primary { min-height:50px;font-size:21px; }
+}
+@media (min-width:800px) {
+  .word { min-width:360px; }
+  .game { padding:12px 0; }
+}
+#fireworks { position:fixed;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:4; }
+/* Vertical passage never animates the anchored bottom controls.
+   Margin centering also survives a transform being cleared by WAAPI. */
+.screen > .back, .screen > .setbtn {
+  position:fixed;left:0;right:0;margin-inline:auto;width:max-content;
+  transform:none;
+}
+.word.pressed, .word:active, .lv.pressed, .lv:active,
+.toggle.pressed, .toggle:active { transform:none; }
+/* Unlock celebration (celebrate.js): full screen behind the level text. */
+#celebration { position:fixed;inset:0;width:100%;height:100%;
+  display:block;pointer-events:none; }
+/* The locked door behind a level (celebrate.js mountDoor): behind the
+   text, taller than the screen so the passage's slide shows no edge. */
+.door-still { position:absolute;left:0;right:0;top:-120px;bottom:-120px;
+  width:100%;height:calc(100% + 240px);display:block;z-index:-1;
+  pointer-events:none; }
+
+/* LIFT (12-16): Play level select = service lift, shaft on the LEFT
+   (lift.js). The canvas fills the screen; the title floats over it. */
+.screen.liftscreen { justify-content: flex-start; padding: 0; }
+.liftscreen h2.title { position: relative; z-index: 2; margin: 4.2vh 0 0;
+  pointer-events: none; }
+.lifthost { position: absolute; inset: 0; z-index: 1; overflow: hidden;
+  touch-action: none; }
+.liftcanvas { position: absolute; left: 0; top: 0; display: block; }
+.liftlayer { position: absolute; left: 0; top: 0; right: 0; height: 0;
+  will-change: transform; }
+.vault { position: absolute; border-radius: 14px; }
+.screen .vault:focus-visible { outline-offset: -3px; }
+.screen .vault.pressed, .screen .vault:active { opacity: 1; }
+.liftscreen .back { z-index: 3; }
+.shopdoor { position: absolute; border-radius: 14px; }
+.screen .shopdoor.pressed, .screen .shopdoor:active { opacity: 1; }
