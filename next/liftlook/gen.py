@@ -10,6 +10,9 @@ T = '''<!doctype html>
 <title>Ball Twister lift look {n:02d}: {name}</title>
 <link rel="icon" href="data:,">
 <link rel="preload" href="lib/fonts/tilt-neon-400.woff2" as="font" type="font/woff2" crossorigin>
+<script type="importmap">{{"imports":{{
+  "./lib/palette.js":"./lib/palette.js?v={v}"
+}}}}</script>
 </head><body>
 <script type="module" src="{n:02d}.js?v={v}"></script>
 </body></html>

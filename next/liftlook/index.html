@@ -8,7 +8,10 @@
     font: 14px/1.35 system-ui, sans-serif; padding: 12px; }
   h1 { font-weight: 500; color: #fff; font-size: 19px; margin: 0 0 4px; }
   p.lead { color: #999; margin: 0 0 12px; max-width: 62em; }
-  #bar { display: flex; gap: 10px; margin: 0 0 12px; }
+  #bar { display: flex; flex-wrap:wrap; align-items:center; gap:8px;
+    margin:0 0 12px; }
+  #bar select { color:#def; background:#10151e; border:1px solid #345;
+    border-radius:9px; padding:8px; font:inherit; }
   #bar button { font: inherit; color: #ddd; background: #111;
     border: 1px solid #333; border-radius: 8px; padding: 6px 12px;
     cursor: pointer; }
@@ -34,7 +37,7 @@
   @media (max-width: 560px) {
     body { padding: 8px; } main { gap: 10px;
       grid-template-columns: repeat(2, 1fr); }
-    figcaption .desc { display: none; }
+    figcaption .desc { display: block; font-size:12px; }
   }
 </style></head>
 <body>
@@ -49,6 +52,12 @@ doors open, a placeholder level opens, Back returns. Demo bar in full
 screen: early / mid / late and +1 (watch the new floor draw in). Only ONE
 tile plays at a time (pink frame); tap it or 'Open' for full screen
 (sound plays there, not in tiles). Answer by number.</p>
+<div id="bar"><label for="pal">Level colors</label>
+<select id="pal" aria-label="Level color palette">
+<option value="13">13 · Background family</option>
+<option value="14">14 · Background, quiet</option>
+<option value="08">08 · Menu neons</option>
+</select><span>00 keeps the current game colors.</span></div>
 <main id="grid"></main>
 <p class="lead" style="margin-top:14px">Mockups only, nothing is wired
 into the game; demo progress is simulated (stored separately from your
@@ -56,6 +65,15 @@ game progress). Levels and thumbnails are the real neon-game ones.
 Font: Tilt Neon, SIL Open Font License (lib/fonts/OFL.txt).</p>
 <script type="module">
 const grid = document.getElementById('grid');
+const params = new URLSearchParams(location.search);
+const rawPal = params.get('pal') || '13';
+const pal = ['08', '13', '14'].includes(rawPal) ? rawPal : '13';
+const selector = document.getElementById('pal');
+selector.value = pal;
+selector.addEventListener('change', () => {
+  params.set('pal', selector.value); location.search = params.toString();
+});
+const pageURL = file => `${file}?pal=${pal}&v=ll2`;
 let list = [];
 try { list = await (await fetch('looks.json', { cache: 'no-store' })).json(); }
 catch (e) { console.error('looks.json', e); }
@@ -67,12 +85,12 @@ const tiles = list.map((m) => {
       </figcaption>`;
     grid.append(fig); return null;
   }
-  fig.innerHTML = `<div class="stage"><a class="open" href="${m.file}"
+  fig.innerHTML = `<div class="stage"><a class="open" href="${pageURL(m.file)}"
     >Open</a></div><figcaption><b>${String(m.n).padStart(2, '0')}</b> <span class="nm">${m.name}
     </span><span class="desc"> &ndash; ${m.desc}</span></figcaption>`;
   grid.append(fig);
   const st = fig.querySelector('.stage');
-  st.style.backgroundImage = `url(posters/${m.file.replace('.html',
+  st.style.backgroundImage = `url(posters/${pal}/${m.file.replace('.html',
     '.jpg')}?v=${m.v || ''})`;
   return { ...m, st, frame: null, vis: false };
 }).filter(Boolean);
@@ -89,7 +107,7 @@ function setLive(t) {
   live = t;
   if (!t) return;
   t.frame = document.createElement('iframe');
-  t.frame.src = t.file + '?tile=1&p=mid';
+  t.frame.src = pageURL(t.file) + '&tile=1&p=mid';
   t.frame.tabIndex = -1; t.frame.setAttribute('aria-hidden', 'true');
   t.st.prepend(t.frame); t.st.classList.add('live'); fit(t);
 }
@@ -116,7 +134,7 @@ tiles.forEach((t) => {
   io.observe(t.st);
   t.st.addEventListener('click', (e) => {
     if (e.target.closest('.open')) return;
-    if (live === t) { location.href = t.file; return; }
+    if (live === t) { location.href = pageURL(t.file); return; }
     pinned = t; setLive(t);
   });
 });

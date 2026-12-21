@@ -94,3 +94,46 @@ Calm, phone first (393x851), smooth (one canvas, dpr <= 2).
    Look at the shots in `$SHOTS` (default scratch/liftlook) and fix what
    looks off. Then commit only `design/liftlook/` paths and run
    `~/.hermes/scripts/publish-pearl-mind-next.sh`.
+
+## Second set and palette comparison
+
+Versions 11–20 use `lib/partsB.js` for quiet shared chrome; each `NN.js`
+owns its silhouette and room drawing. 11 Tide pools, 12 Moon recess,
+13 Neon address, 14 Satin ribbon, 15 Suspended layers, 16 Observatory,
+17 Light inlay, 18 Dusk descent, 19 Pocket vaults, 20 Soft porcelain.
+The shared chrome masks scrolling floors under the title and Back.
+All input, unlock ordering, travel and doors still use the unedited
+scaffold engine; nothing is installed in `design/neon-game/`.
+
+`?pal=NN` accepts palette 01–14; the default is 13, Background family.
+Palette 00 is not an option. The **look** numbered 00 always retains the
+original palette and drawing, even when the gallery palette is changed.
+`lib/palettes/` contains independent snapshots of `design/palettes/NN.js`;
+refresh these together if the source palettes change. Palette 13 and 14
+use the background shader's smoothstep rainbow and diagonal hue spacing.
+The gallery offers 13 / 14 / 08 and uses matching static posters, including
+on phones; its only iframe gets the same query. Other palette URLs work
+on individual version pages. No game progress is changed.
+
+`gen.py` writes an import map for the palette module with `version.json`'s
+cache key, so a visitor to the earlier 01–10 gallery sees the new palette
+without manual cache clearing. The drawing and harness files are intact.
+
+QA commands (run serially, not simultaneously):
+
+```
+NUMS=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 \
+  nice -n 19 uv run --no-project --with playwright python shoot.py
+nice -n 19 uv run --no-project --with playwright python postersB.py
+nice -n 19 uv run --no-project --with playwright python qaB.py
+```
+
+`shoot.py` covers rides, doors, Back and shaft drag. Read `report.json`
+and require every `ok` (the inherited shooter itself does not fail its
+process for recorded failures). `qaB.py` fails closed: real touchscreen
+preset, unlock, G and shop taps; exact visible/frontier keys; DPR cap;
+393x851, 360x740 and 1280x900 screenshots; all 21 tiles including 00;
+exactly one live tile while scrolling; palette controls and error logs.
+`postersB.py` builds separate posters for 13 / 14 / 08 and rejects console
+errors or a wrong palette. Set `URL` for the live site and `SHOTS` for
+external evidence. All browser processes must be nice'd and closed.
