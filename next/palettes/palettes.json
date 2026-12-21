@@ -1,0 +1,1083 @@
+[
+ {
+  "n": "01",
+  "name": "Current (reference)",
+  "why": "Today's palette.js: 14 hue pairs >= 128 degrees apart on a smoothstep rainbow, dark ball at 62 % brightness.",
+  "pairs": [
+   {
+    "light": "#d8d72f",
+    "dark": "#0808a8",
+    "check": {
+     "normal": 181,
+     "protan": 162,
+     "deutan": 161,
+     "tritan": 67,
+     "darkL": 20
+    }
+   },
+   {
+    "light": "#2fd6d8",
+    "dark": "#a80808",
+    "check": {
+     "normal": 121,
+     "protan": 69,
+     "deutan": 73,
+     "tritan": 130,
+     "darkL": 35
+    }
+   },
+   {
+    "light": "#8cd82f",
+    "dark": "#9e08a8",
+    "check": {
+     "normal": 171,
+     "protan": 145,
+     "deutan": 113,
+     "tritan": 85,
+     "darkL": 38
+    }
+   },
+   {
+    "light": "#d8c32f",
+    "dark": "#0815a8",
+    "check": {
+     "normal": 168,
+     "protan": 154,
+     "deutan": 154,
+     "tritan": 66,
+     "darkL": 22
+    }
+   },
+   {
+    "light": "#2fd8c3",
+    "dark": "#a8081b",
+    "check": {
+     "normal": 119,
+     "protan": 59,
+     "deutan": 60,
+     "tritan": 128,
+     "darkL": 35
+    }
+   },
+   {
+    "light": "#d8d12f",
+    "dark": "#4b08a8",
+    "check": {
+     "normal": 170,
+     "protan": 157,
+     "deutan": 149,
+     "tritan": 65,
+     "darkL": 25
+    }
+   },
+   {
+    "light": "#2fd1d8",
+    "dark": "#a80815",
+    "check": {
+     "normal": 117,
+     "protan": 66,
+     "deutan": 73,
+     "tritan": 128,
+     "darkL": 35
+    }
+   },
+   {
+    "light": "#c7d82f",
+    "dark": "#a808a8",
+    "check": {
+     "normal": 158,
+     "protan": 145,
+     "deutan": 116,
+     "tritan": 69,
+     "darkL": 40
+    }
+   },
+   {
+    "light": "#d8d82f",
+    "dark": "#8108a8",
+    "check": {
+     "normal": 163,
+     "protan": 152,
+     "deutan": 134,
+     "tritan": 60,
+     "darkL": 33
+    }
+   },
+   {
+    "light": "#2fd878",
+    "dark": "#6508a8",
+    "check": {
+     "normal": 165,
+     "protan": 120,
+     "deutan": 102,
+     "tritan": 81,
+     "darkL": 29
+    }
+   },
+   {
+    "light": "#d8a52f",
+    "dark": "#1b08a8",
+    "check": {
+     "normal": 156,
+     "protan": 142,
+     "deutan": 147,
+     "tritan": 70,
+     "darkL": 21
+    }
+   },
+   {
+    "light": "#78d82f",
+    "dark": "#a8089e",
+    "check": {
+     "normal": 169,
+     "protan": 139,
+     "deutan": 102,
+     "tritan": 96,
+     "darkL": 40
+    }
+   },
+   {
+    "light": "#2fd8d3",
+    "dark": "#a8080d",
+    "check": {
+     "normal": 121,
+     "protan": 66,
+     "deutan": 71,
+     "tritan": 130,
+     "darkL": 35
+    }
+   },
+   {
+    "light": "#d3d82f",
+    "dark": "#0829a8",
+    "check": {
+     "normal": 168,
+     "protan": 156,
+     "deutan": 153,
+     "tritan": 63,
+     "darkL": 25
+    }
+   }
+  ],
+  "worst": {
+   "normal": 117,
+   "protan": 59,
+   "deutan": 60,
+   "tritan": 60,
+   "darkL": 20
+  }
+ },
+ {
+  "n": "02",
+  "name": "Curated duos",
+  "why": "Eight hand-picked neon-sign pairs, each tuned by eye in OKLCH so both balls glow and no pair is muddy.",
+  "pairs": [
+   {
+    "light": "#ede566",
+    "dark": "#9b48ed",
+    "check": {
+     "normal": 158,
+     "protan": 145,
+     "deutan": 135,
+     "tritan": 48,
+     "darkL": 49
+    }
+   },
+   {
+    "light": "#71eded",
+    "dark": "#bf0479",
+    "check": {
+     "normal": 114,
+     "protan": 61,
+     "deutan": 40,
+     "tritan": 131,
+     "darkL": 42
+    }
+   },
+   {
+    "light": "#edd396",
+    "dark": "#3f62ed",
+    "check": {
+     "normal": 119,
+     "protan": 110,
+     "deutan": 118,
+     "tritan": 60,
+     "darkL": 47
+    }
+   },
+   {
+    "light": "#c4ed77",
+    "dark": "#5e51e9",
+    "check": {
+     "normal": 157,
+     "protan": 139,
+     "deutan": 134,
+     "tritan": 52,
+     "darkL": 44
+    }
+   },
+   {
+    "light": "#edd4e3",
+    "dark": "#0280b8",
+    "check": {
+     "normal": 53,
+     "protan": 43,
+     "deutan": 55,
+     "tritan": 54,
+     "darkL": 51
+    }
+   },
+   {
+    "light": "#7cedd4",
+    "dark": "#9a3ce5",
+    "check": {
+     "normal": 133,
+     "protan": 91,
+     "deutan": 76,
+     "tritan": 77,
+     "darkL": 47
+    }
+   },
+   {
+    "light": "#edd0b2",
+    "dark": "#036fd7",
+    "check": {
+     "normal": 88,
+     "protan": 82,
+     "deutan": 94,
+     "tritan": 58,
+     "darkL": 47
+    }
+   },
+   {
+    "light": "#caeded",
+    "dark": "#ed2941",
+    "check": {
+     "normal": 101,
+     "protan": 56,
+     "deutan": 59,
+     "tritan": 116,
+     "darkL": 52
+    }
+   }
+  ],
+  "worst": {
+   "normal": 53,
+   "protan": 43,
+   "deutan": 40,
+   "tritan": 48,
+   "darkL": 42
+  }
+ },
+ {
+  "n": "03",
+  "name": "Analogous glide",
+  "why": "Neighbouring hues (60-90 degrees apart), pale vs deep: calm, sunset-like pairs that never clash; lightness keeps them apart.",
+  "pairs": [
+   {
+    "light": "#edea6b",
+    "dark": "#d71808",
+    "check": {
+     "normal": 94,
+     "protan": 59,
+     "deutan": 40,
+     "tritan": 90,
+     "darkL": 46
+    }
+   },
+   {
+    "light": "#b2ed86",
+    "dark": "#088187",
+    "check": {
+     "normal": 68,
+     "protan": 69,
+     "deutan": 68,
+     "tritan": 40,
+     "darkL": 49
+    }
+   },
+   {
+    "light": "#8eeded",
+    "dark": "#2b59df",
+    "check": {
+     "normal": 99,
+     "protan": 78,
+     "deutan": 78,
+     "tritan": 47,
+     "darkL": 43
+    }
+   },
+   {
+    "light": "#bde9ed",
+    "dark": "#952ee2",
+    "check": {
+     "normal": 115,
+     "protan": 85,
+     "deutan": 75,
+     "tritan": 63,
+     "darkL": 44
+    }
+   },
+   {
+    "light": "#e6daed",
+    "dark": "#c80484",
+    "check": {
+     "normal": 80,
+     "protan": 57,
+     "deutan": 40,
+     "tritan": 84,
+     "darkL": 44
+    }
+   },
+   {
+    "light": "#ede3bf",
+    "dark": "#e13a01",
+    "check": {
+     "normal": 87,
+     "protan": 57,
+     "deutan": 54,
+     "tritan": 91,
+     "darkL": 51
+    }
+   }
+  ],
+  "worst": {
+   "normal": 68,
+   "protan": 57,
+   "deutan": 40,
+   "tritan": 40,
+   "darkL": 43
+  }
+ },
+ {
+  "n": "04",
+  "name": "Jewel tones",
+  "why": "Deep gemstones (sapphire, amethyst, ruby, emerald) against pale gem light (citrine, aquamarine, rose quartz): rich, never neon-cheap.",
+  "pairs": [
+   {
+    "light": "#ede47e",
+    "dark": "#1f5ed9",
+    "check": {
+     "normal": 133,
+     "protan": 126,
+     "deutan": 130,
+     "tritan": 60,
+     "darkL": 43
+    }
+   },
+   {
+    "light": "#90eded",
+    "dark": "#892ecf",
+    "check": {
+     "normal": 118,
+     "protan": 82,
+     "deutan": 69,
+     "tritan": 76,
+     "darkL": 41
+    }
+   },
+   {
+    "light": "#edd9e6",
+    "dark": "#06915f",
+    "check": {
+     "normal": 69,
+     "protan": 44,
+     "deutan": 41,
+     "tritan": 56,
+     "darkL": 53
+    }
+   },
+   {
+    "light": "#ede5b0",
+    "dark": "#cc103d",
+    "check": {
+     "normal": 87,
+     "protan": 58,
+     "deutan": 43,
+     "tritan": 88,
+     "darkL": 44
+    }
+   },
+   {
+    "light": "#d1ed85",
+    "dark": "#7a31ca",
+    "check": {
+     "normal": 151,
+     "protan": 130,
+     "deutan": 121,
+     "tritan": 58,
+     "darkL": 39
+    }
+   },
+   {
+    "light": "#deeded",
+    "dark": "#cc086c",
+    "check": {
+     "normal": 90,
+     "protan": 60,
+     "deutan": 44,
+     "tritan": 99,
+     "darkL": 44
+    }
+   }
+  ],
+  "worst": {
+   "normal": 69,
+   "protan": 44,
+   "deutan": 41,
+   "tritan": 56,
+   "darkL": 39
+  }
+ },
+ {
+  "n": "05",
+  "name": "Pastel neon",
+  "why": "A near-white pastel picture ball over one saturated neon ball: airy and soft, the colour lives in one ball only.",
+  "pairs": [
+   {
+    "light": "#c8eded",
+    "dark": "#ce0082",
+    "check": {
+     "normal": 98,
+     "protan": 62,
+     "deutan": 40,
+     "tritan": 105,
+     "darkL": 45
+    }
+   },
+   {
+    "light": "#ededbd",
+    "dark": "#923ded",
+    "check": {
+     "normal": 131,
+     "protan": 111,
+     "deutan": 106,
+     "tritan": 52,
+     "darkL": 46
+    }
+   },
+   {
+    "light": "#ede7ed",
+    "dark": "#0584b8",
+    "check": {
+     "normal": 54,
+     "protan": 47,
+     "deutan": 57,
+     "tritan": 51,
+     "darkL": 52
+    }
+   },
+   {
+    "light": "#e0edc5",
+    "dark": "#da08d3",
+    "check": {
+     "normal": 125,
+     "protan": 96,
+     "deutan": 72,
+     "tritan": 81,
+     "darkL": 52
+    }
+   },
+   {
+    "light": "#ededde",
+    "dark": "#325dec",
+    "check": {
+     "normal": 104,
+     "protan": 91,
+     "deutan": 99,
+     "tritan": 54,
+     "darkL": 45
+    }
+   },
+   {
+    "light": "#edebed",
+    "dark": "#048681",
+    "check": {
+     "normal": 54,
+     "protan": 40,
+     "deutan": 46,
+     "tritan": 54,
+     "darkL": 50
+    }
+   }
+  ],
+  "worst": {
+   "normal": 54,
+   "protan": 40,
+   "deutan": 40,
+   "tritan": 51,
+   "darkL": 45
+  }
+ },
+ {
+  "n": "06",
+  "name": "Limited six",
+  "why": "Only six colours in the whole game (ice, gold, mint vs magenta, violet, blue), mixed into six pairs: a coherent signature set.",
+  "pairs": [
+   {
+    "light": "#b8eded",
+    "dark": "#d105a2",
+    "check": {
+     "normal": 107,
+     "protan": 67,
+     "deutan": 40,
+     "tritan": 108,
+     "darkL": 47
+    }
+   },
+   {
+    "light": "#eddf7c",
+    "dark": "#8e3eed",
+    "check": {
+     "normal": 151,
+     "protan": 135,
+     "deutan": 130,
+     "tritan": 50,
+     "darkL": 46
+    }
+   },
+   {
+    "light": "#93edcb",
+    "dark": "#8e3eed",
+    "check": {
+     "normal": 136,
+     "protan": 99,
+     "deutan": 88,
+     "tritan": 65,
+     "darkL": 46
+    }
+   },
+   {
+    "light": "#eddf7c",
+    "dark": "#2063e6",
+    "check": {
+     "normal": 134,
+     "protan": 127,
+     "deutan": 132,
+     "tritan": 60,
+     "darkL": 45
+    }
+   },
+   {
+    "light": "#b8eded",
+    "dark": "#8e3eed",
+    "check": {
+     "normal": 116,
+     "protan": 87,
+     "deutan": 79,
+     "tritan": 58,
+     "darkL": 46
+    }
+   },
+   {
+    "light": "#93edcb",
+    "dark": "#e503b2",
+    "check": {
+     "normal": 129,
+     "protan": 76,
+     "deutan": 40,
+     "tritan": 122,
+     "darkL": 52
+    }
+   }
+  ],
+  "worst": {
+   "normal": 107,
+   "protan": 67,
+   "deutan": 40,
+   "tritan": 50,
+   "darkL": 45
+  }
+ },
+ {
+  "n": "07",
+  "name": "OKLCH uniform",
+  "why": "Every light ball at one perceptual lightness and chroma, every dark ball at another: only hue changes, so no level looks heavier.",
+  "pairs": [
+   {
+    "light": "#eddbab",
+    "dark": "#3e73ed",
+    "check": {
+     "normal": 103,
+     "protan": 96,
+     "deutan": 105,
+     "tritan": 56,
+     "darkL": 51
+    }
+   },
+   {
+    "light": "#ede36d",
+    "dark": "#9355ed",
+    "check": {
+     "normal": 147,
+     "protan": 137,
+     "deutan": 130,
+     "tritan": 47,
+     "darkL": 51
+    }
+   },
+   {
+    "light": "#c2ed8e",
+    "dark": "#047ded",
+    "check": {
+     "normal": 120,
+     "protan": 112,
+     "deutan": 115,
+     "tritan": 41,
+     "darkL": 53
+    }
+   },
+   {
+    "light": "#7aedca",
+    "dark": "#7960ed",
+    "check": {
+     "normal": 120,
+     "protan": 90,
+     "deutan": 81,
+     "tritan": 52,
+     "darkL": 50
+    }
+   },
+   {
+    "light": "#7beded",
+    "dark": "#c039ba",
+    "check": {
+     "normal": 111,
+     "protan": 65,
+     "deutan": 40,
+     "tritan": 107,
+     "darkL": 49
+    }
+   },
+   {
+    "light": "#bde9ed",
+    "dark": "#c90f78",
+    "check": {
+     "normal": 95,
+     "protan": 58,
+     "deutan": 40,
+     "tritan": 107,
+     "darkL": 44
+    }
+   }
+  ],
+  "worst": {
+   "normal": 95,
+   "protan": 58,
+   "deutan": 40,
+   "tritan": 41,
+   "darkL": 44
+  }
+ },
+ {
+  "n": "08",
+  "name": "Menu neons",
+  "why": "Built from the menu's own pink, cyan and amber tubes plus violet, so every level matches the title and buttons.",
+  "pairs": [
+   {
+    "light": "#a1eded",
+    "dark": "#c60090",
+    "check": {
+     "normal": 108,
+     "protan": 65,
+     "deutan": 40,
+     "tritan": 116,
+     "darkL": 44
+    }
+   },
+   {
+    "light": "#ededc3",
+    "dark": "#ed07b0",
+    "check": {
+     "normal": 111,
+     "protan": 82,
+     "deutan": 53,
+     "tritan": 89,
+     "darkL": 53
+    }
+   },
+   {
+    "light": "#ededc3",
+    "dark": "#8f38ed",
+    "check": {
+     "normal": 131,
+     "protan": 110,
+     "deutan": 106,
+     "tritan": 53,
+     "darkL": 45
+    }
+   },
+   {
+    "light": "#eddded",
+    "dark": "#0886b0",
+    "check": {
+     "normal": 51,
+     "protan": 40,
+     "deutan": 50,
+     "tritan": 52,
+     "darkL": 52
+    }
+   },
+   {
+    "light": "#a1eded",
+    "dark": "#923ced",
+    "check": {
+     "normal": 120,
+     "protan": 86,
+     "deutan": 75,
+     "tritan": 65,
+     "darkL": 46
+    }
+   }
+  ],
+  "worst": {
+   "normal": 51,
+   "protan": 40,
+   "deutan": 40,
+   "tritan": 52,
+   "darkL": 44
+  }
+ },
+ {
+  "n": "09",
+  "name": "Sunset over sea",
+  "why": "Warm sunset lights (gold, apricot, rose) over cool sea darks (ocean, indigo, cyan blue): one landscape, many levels.",
+  "pairs": [
+   {
+    "light": "#ede38d",
+    "dark": "#4d53d9",
+    "check": {
+     "normal": 130,
+     "protan": 120,
+     "deutan": 123,
+     "tritan": 61,
+     "darkL": 43
+    }
+   },
+   {
+    "light": "#edd5b2",
+    "dark": "#037ac0",
+    "check": {
+     "normal": 75,
+     "protan": 69,
+     "deutan": 80,
+     "tritan": 57,
+     "darkL": 49
+    }
+   },
+   {
+    "light": "#edd1d3",
+    "dark": "#087e9b",
+    "check": {
+     "normal": 54,
+     "protan": 40,
+     "deutan": 50,
+     "tritan": 57,
+     "darkL": 49
+    }
+   },
+   {
+    "light": "#edd8c8",
+    "dark": "#3655cd",
+    "check": {
+     "normal": 94,
+     "protan": 85,
+     "deutan": 94,
+     "tritan": 58,
+     "darkL": 41
+    }
+   },
+   {
+    "light": "#eded85",
+    "dark": "#7855df",
+    "check": {
+     "normal": 139,
+     "protan": 128,
+     "deutan": 124,
+     "tritan": 53,
+     "darkL": 47
+    }
+   }
+  ],
+  "worst": {
+   "normal": 54,
+   "protan": 40,
+   "deutan": 50,
+   "tritan": 53,
+   "darkL": 41
+  }
+ },
+ {
+  "n": "10",
+  "name": "Tonal glow",
+  "why": "One hue per level: a pale tint and its own deep neon. The most restful option; lightness alone separates the balls.",
+  "pairs": [
+   {
+    "light": "#ede8ed",
+    "dark": "#d2036f",
+    "check": {
+     "normal": 85,
+     "protan": 58,
+     "deutan": 43,
+     "tritan": 91,
+     "darkL": 45
+    }
+   },
+   {
+    "light": "#ede9e6",
+    "dark": "#ed0429",
+    "check": {
+     "normal": 98,
+     "protan": 62,
+     "deutan": 65,
+     "tritan": 105,
+     "darkL": 50
+    }
+   },
+   {
+    "light": "#d0eddd",
+    "dark": "#029957",
+    "check": {
+     "normal": 56,
+     "protan": 43,
+     "deutan": 41,
+     "tritan": 43,
+     "darkL": 56
+    }
+   },
+   {
+    "light": "#c0eded",
+    "dark": "#0a8282",
+    "check": {
+     "normal": 44,
+     "protan": 41,
+     "deutan": 43,
+     "tritan": 42,
+     "darkL": 49
+    }
+   },
+   {
+    "light": "#dceded",
+    "dark": "#077fa8",
+    "check": {
+     "normal": 52,
+     "protan": 48,
+     "deutan": 54,
+     "tritan": 47,
+     "darkL": 50
+    }
+   },
+   {
+    "light": "#e7eded",
+    "dark": "#2c61ed",
+    "check": {
+     "normal": 95,
+     "protan": 84,
+     "deutan": 92,
+     "tritan": 51,
+     "darkL": 46
+    }
+   },
+   {
+    "light": "#edebed",
+    "dark": "#8f38ed",
+    "check": {
+     "normal": 111,
+     "protan": 90,
+     "deutan": 87,
+     "tritan": 52,
+     "darkL": 45
+    }
+   },
+   {
+    "light": "#ede5ed",
+    "dark": "#bd0db7",
+    "check": {
+     "normal": 96,
+     "protan": 75,
+     "deutan": 57,
+     "tritan": 74,
+     "darkL": 45
+    }
+   }
+  ],
+  "worst": {
+   "normal": 44,
+   "protan": 41,
+   "deutan": 41,
+   "tritan": 42,
+   "darkL": 45
+  }
+ },
+ {
+  "n": "11",
+  "name": "White and colour",
+  "why": "The picture is always warm white; each level is named by one radiant colour. Clearest picture, simplest look.",
+  "pairs": [
+   {
+    "light": "#edede6",
+    "dark": "#e10195",
+    "check": {
+     "normal": 94,
+     "protan": 65,
+     "deutan": 41,
+     "tritan": 92,
+     "darkL": 50
+    }
+   },
+   {
+    "light": "#edede6",
+    "dark": "#9c44ed",
+    "check": {
+     "normal": 109,
+     "protan": 90,
+     "deutan": 85,
+     "tritan": 51,
+     "darkL": 49
+    }
+   },
+   {
+    "light": "#edede6",
+    "dark": "#3e73ed",
+    "check": {
+     "normal": 86,
+     "protan": 79,
+     "deutan": 86,
+     "tritan": 51,
+     "darkL": 51
+    }
+   },
+   {
+    "light": "#edede6",
+    "dark": "#028cbc",
+    "check": {
+     "normal": 56,
+     "protan": 49,
+     "deutan": 58,
+     "tritan": 50,
+     "darkL": 54
+    }
+   },
+   {
+    "light": "#edede6",
+    "dark": "#02985f",
+    "check": {
+     "normal": 63,
+     "protan": 43,
+     "deutan": 42,
+     "tritan": 53,
+     "darkL": 56
+    }
+   },
+   {
+    "light": "#edede6",
+    "dark": "#ed0413",
+    "check": {
+     "normal": 104,
+     "protan": 68,
+     "deutan": 69,
+     "tritan": 108,
+     "darkL": 50
+    }
+   },
+   {
+    "light": "#edede6",
+    "dark": "#ce1cc7",
+    "check": {
+     "normal": 105,
+     "protan": 80,
+     "deutan": 60,
+     "tritan": 76,
+     "darkL": 50
+    }
+   }
+  ],
+  "worst": {
+   "normal": 56,
+   "protan": 43,
+   "deutan": 41,
+   "tritan": 50,
+   "darkL": 49
+  }
+ },
+ {
+  "n": "12",
+  "name": "Cool night",
+  "why": "Only the cool half of the wheel (ice, aqua, lilac, mint vs blue, violet, magenta): a calm nocturnal set without warm clashes.",
+  "pairs": [
+   {
+    "light": "#b8eded",
+    "dark": "#e206bc",
+    "check": {
+     "normal": 113,
+     "protan": 70,
+     "deutan": 40,
+     "tritan": 108,
+     "darkL": 52
+    }
+   },
+   {
+    "light": "#7aeded",
+    "dark": "#8f38ed",
+    "check": {
+     "normal": 128,
+     "protan": 85,
+     "deutan": 73,
+     "tritan": 74,
+     "darkL": 45
+    }
+   },
+   {
+    "light": "#ecdded",
+    "dark": "#2261dd",
+    "check": {
+     "normal": 80,
+     "protan": 71,
+     "deutan": 82,
+     "tritan": 53,
+     "darkL": 44
+    }
+   },
+   {
+    "light": "#a1edd6",
+    "dark": "#6841ed",
+    "check": {
+     "normal": 129,
+     "protan": 98,
+     "deutan": 94,
+     "tritan": 53,
+     "darkL": 42
+    }
+   },
+   {
+    "light": "#b8eded",
+    "dark": "#dc0375",
+    "check": {
+     "normal": 102,
+     "protan": 56,
+     "deutan": 40,
+     "tritan": 116,
+     "darkL": 48
+    }
+   },
+   {
+    "light": "#7aeded",
+    "dark": "#d00aca",
+    "check": {
+     "normal": 127,
+     "protan": 74,
+     "deutan": 43,
+     "tritan": 118,
+     "darkL": 49
+    }
+   }
+  ],
+  "worst": {
+   "normal": 80,
+   "protan": 56,
+   "deutan": 40,
+   "tritan": 53,
+   "darkL": 42
+  }
+ }
+]
