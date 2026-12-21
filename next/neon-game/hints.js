@@ -3,9 +3,9 @@
 // optimal path. A board on that path gets its next moves; a board off
 // it first rewinds (undo) to the last position of this run that was on
 // the path.
-import { picture } from './engine.js?v=neon22';
+import { picture } from './engine.js?v=neon23';
 import { encodeTurn, applyTurn, pushTurn, sameBoard }
-  from './vendor/board.js?v=neon22';
+  from './vendor/board.js?v=neon23';
 
 const cache = new Map();
 // The optimal path as boards[0..n] (boards[0] = start) and turns[0..n-1]

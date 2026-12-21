@@ -1,21 +1,21 @@
 // Neon presentation of the existing 7x7 twist rules.
-import * as E from './engine.js?v=neon22';
-import { decodeTurn } from './vendor/board.js?v=neon22';
-import { el, pair, action, back, paintBall } from './visuals.js?v=neon22';
-import { sfx, settings } from './sfx.js?v=neon22';
+import * as E from './engine.js?v=neon23';
+import { decodeTurn } from './vendor/board.js?v=neon23';
+import { el, pair, action, back, paintBall } from './visuals.js?v=neon23';
+import { sfx, settings } from './sfx.js?v=neon23';
 // UNLOCK (12-16): Access granted 01 'Typed, four wedges' (unlock2/01).
 // An ENTER key under the board lights up when the picture is right;
 // pressing it runs trace -> dark balls first -> ACCESS GRANTED typed in
 // the lock -> four wedges part -> result. (12-15 celebrations3/04 ran on
 // its own at the solve, then Submit; the fireworks.js file is kept.)
 import { startCelebration, stopCelebration, mountDoor, armSound }
-  from './celebrate.js?v=neon22';
+  from './celebrate.js?v=neon23';
 
-import { paletteFor } from './palette.js?v=neon22';
+import { paletteFor } from './palette.js?v=neon23';
 // SHOP (12-16): gadgets bought in the shop play stored optimal moves.
-import { ITEMS, owned, use } from './economy.js?v=neon22';
-import { plan, movesFor } from './hints.js?v=neon22';
-import { icon } from './shop.js?v=neon22';
+import { ITEMS, owned, use } from './economy.js?v=neon23';
+import { plan, movesFor } from './hints.js?v=neon23';
+import { icon } from './shop.js?v=neon23';
 
 const TIPS = new Set(['line']);
 const Q = Math.PI / 2, PLAY_MS = 450, SETTLE_MS = 260;

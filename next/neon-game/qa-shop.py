@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 OUT = Path(os.environ.get('SHOTS', 'shots-shop'))
 OUT.mkdir(parents=True, exist_ok=True)
 URL = os.environ.get('URL', 'http://127.0.0.1:8187/design/neon-game/')
-V = 'neon22'
+V = 'neon23'
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/etc/profiles/per-user/'
@@ -184,14 +184,14 @@ with sync_playwright() as pw:
         for r, c in [(5, 5), (1, 1), (5, 1), (1, 5), (3, 3)]:
             pivot(r, c); drag(math.pi / 2)
             p = page.evaluate(
-                "import('./game.js?v=neon22').then(m=>m.currentGame()"
+                "import('./game.js?v=neon23').then(m=>m.currentGame()"
                 ".hintPlan().kind)")
             if p == 'off':
                 detour = (r, c); break
         report['detour'] = detour
         assert detour, 'no off-path detour found'
         shot('07-offpath')
-        hp = page.evaluate("import('./game.js?v=neon22').then(m=>{"
+        hp = page.evaluate("import('./game.js?v=neon23').then(m=>{"
             "const p=m.currentGame().hintPlan();"
             "return {at:p.at,rewind:p.rewind,left:p.next.length}})")
         report['off_plan'] = hp

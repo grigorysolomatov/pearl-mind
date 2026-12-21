@@ -41,7 +41,8 @@ lift(kit, { dir: 'down' | 'up', park: 'ground'?, FH, SW, PX, theme,
   the shaft and rails end at `x.front` and `kit.voidBeyond` fades it.
 - Preview arrows point RIGHT (start -> target), never down.
 - Colours: menu neons PINK/CYAN/AMBER, `kit.hue`, and the level palette
-  (lib/palette.js = design/neon-game/palette.js, radiant since neon18).
+  (lib/palette.js = the active set of design/neon-game/palette.js;
+  palette 14 'Background, quiet' since neon23).
   No grey panels, scanlines, retro grids; no flashing, no per-frame
   shadowBlur; one canvas, dpr <= 2.
 - Thumbs >= 72 px (ball core >= 6 CSS px at 393x851).

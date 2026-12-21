@@ -40,7 +40,7 @@
 //   kit.now()          clock (frozen by map.freeze(ms) for screenshots)
 // window.map = { kit, unlockNext, preset(p), freeze(ms|null), audit() }.
 import { LEARN, PLAY } from './levels.js?v=maps3a';
-import { paletteFor } from './palette.js?v=maps3a';
+import { paletteFor } from './palette.js?v=maps3b';
 import { thumb, pair } from './visuals.js?v=maps3a';
 
 export const REVEAL_MS = 1600;

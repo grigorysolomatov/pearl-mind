@@ -61,7 +61,7 @@ with sync_playwright() as pw:
             }''')
 
         def open_count():
-            return page.evaluate('''import('./tree.js?v=neon22')
+            return page.evaluate('''import('./tree.js?v=neon23')
               .then(m => m.openLevels('play').length)''')
 
         def check_no_leak(a, n):
@@ -130,7 +130,7 @@ with sync_playwright() as pw:
             page.wait_for_timeout(160); page.mouse.up()
             page.wait_for_function('!neon.state().animation')
 
-        sol = page.evaluate("import('./tree.js?v=neon22')"
+        sol = page.evaluate("import('./tree.js?v=neon23')"
             ".then(m=>m.CAMPAIGN[0].solution)")
         for r, c, d in sol:
             pivot(r, c); drag(d * math.pi / 2)

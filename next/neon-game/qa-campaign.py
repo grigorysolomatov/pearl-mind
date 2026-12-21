@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 OUT = Path(os.environ.get('SHOTS', 'shots-campaign'))
 OUT.mkdir(parents=True, exist_ok=True)
 URL = os.environ.get('URL', 'http://127.0.0.1:8187/design/neon-game/')
-V = 'neon22'
+V = 'neon23'
 
 OLD = {
     'bt-neon.lv.line': {'best': 1, 'runs': [1]},

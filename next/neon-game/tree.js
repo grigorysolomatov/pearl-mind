@@ -1,19 +1,19 @@
 // Vertical-passage screen tree. Lists contain only playable picture pairs.
-import { LEARN, PLAY, DAILY } from './levels.js?v=neon22';
-import { settings } from './sfx.js?v=neon22';
-import { available, dailyIndex } from './engine.js?v=neon22';
-import { isSolved, bestOf, medalFor } from './scores.js?v=neon22';
-import { el, pair, back, action, thumb, medal } from './visuals.js?v=neon22';
-import { buildLevel, currentGame } from './game.js?v=neon22';
-import { buildResult } from './receipt.js?v=neon22';
-import { buildShop } from './shop.js?v=neon22';
+import { LEARN, PLAY, DAILY } from './levels.js?v=neon23';
+import { settings } from './sfx.js?v=neon23';
+import { available, dailyIndex } from './engine.js?v=neon23';
+import { isSolved, bestOf, medalFor } from './scores.js?v=neon23';
+import { el, pair, back, action, thumb, medal } from './visuals.js?v=neon23';
+import { buildLevel, currentGame } from './game.js?v=neon23';
+import { buildResult } from './receipt.js?v=neon23';
+import { buildShop } from './shop.js?v=neon23';
 // LIFT (12-16): Play is the service lift (lift.js, maps3/01 flipped);
 // false restores the old two-column Play list.
-import { buildLift, pairImage, pairPx } from './lift.js?v=neon22';
+import { buildLift, pairImage, pairPx } from './lift.js?v=neon23';
 const LIFT_PLAY = true;
 let lastPlay = null;      // floor the car waits at after a Play level
 
-import { paletteFor } from './palette.js?v=neon22';
+import { paletteFor } from './palette.js?v=neon23';
 
 // LEVEL_ZERO (12-16): no Learn menu. The campaign ('play') starts with
 // the old Learn levels (Line = level zero at floor G, the only level

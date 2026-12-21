@@ -1,29 +1,20 @@
-// Stable level identity, independent of screen, order and saved progress.
-// Both balls are radiant neon like the background's discs. The picture
-// (light) ball takes a high-luminance hue (yellow, amber, lime, mint,
-// cyan), the other ball a deep saturated hue (blue, violet, magenta,
-// red) at least 128 degrees away and clearly darker, so the two stay
-// apart for common colour-vision deficiencies too (simulated deutan /
-// protan CIELAB distance >= 55 for every pair).
-const PAIRS = [
-  [55, 240], [186, 0], [96, 288], [40, 232], [160, 350], [48, 262],
-  [192, 352], [78, 300], [62, 276], [140, 268], [30, 250], [100, 312],
-  [170, 355], [70, 226],
-];
-const hue = (deg) => [0, 2 / 3, 1 / 3].map((k) => {
-  const f = ((deg / 360 + k) % 1 + 1) % 1;
-  const x = Math.max(0, Math.min(1, Math.abs(f * 6 - 3) - 1));
-  return x * x * (3 - 2 * x);
-});
+// Level colours (12-21): picked per level id, stable across order.
+// PALETTE 14 = 'Background, quiet' (design/palettes/14.js): colours from
+// the menu background shader's own rainbow, deep dim other ball.
+// 13 = 'Background family' (louder magenta dark balls); 'old' = the
+// neon18-22 radiant pairs. Hidden ?pal=13 | 14 | old switches for one
+// visit only (nothing is stored).
+import * as P14 from './palette-14.js?v=neon23';
+import * as P13 from './palette-13.js?v=neon23';
+import * as POLD from './palette-old.js?v=neon23';
+
+export const PALETTE = 14;                  // 14 | 13 | 'old'
+const SETS = { 14: P14, 13: P13, old: POLD };
+const q = typeof location === 'undefined' ? null
+  : new URLSearchParams(location.search).get('pal');
+export const paletteId = q && SETS[q] ? q : String(PALETTE);
+const set = SETS[paletteId] || P14;
 export function paletteFor(id) {
-  let seed = 2166136261;
-  for (const c of id) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619);
-  seed >>>= 0;
-  const [hl, hd] = PAIRS[seed % PAIRS.length];
-  const j = (((seed >>> 8) & 255) / 255 - .5) * 12;
-  return {
-    key: id,
-    light: hue(hl + j).map((v) => .12 + v),
-    dark: hue(hd - j).map((v) => .02 + .62 * v),
-  };
+  const p = set.paletteFor(id);
+  return { ...p, key: paletteId + ':' + p.key };
 }
